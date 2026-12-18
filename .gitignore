@@ -26,3 +26,7 @@ yarn-error.log*
 Thumbs.db
 
 doc
+
+# Local data & reference files
+data_blogs.txt
+srikode-api/referencebefolderstructure.zip

@@ -9,10 +9,21 @@
 function parseFrontmatter(rawYaml) {
   const meta = {};
   const lines = rawYaml.split(/\r?\n/);
+  let lastKey = null;
 
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;
+
+    // Multi-line YAML list item under the previous key, e.g.
+    // tags:
+    //   - React
+    if (/^-\s+/.test(trimmed) && lastKey && (meta[lastKey] === "" || Array.isArray(meta[lastKey]))) {
+      const item = trimmed.replace(/^-\s+/, "").trim().replace(/^['"]|['"]$/g, "");
+      if (!Array.isArray(meta[lastKey])) meta[lastKey] = [];
+      if (item) meta[lastKey].push(item);
+      continue;
+    }
 
     const colonIndex = trimmed.indexOf(":");
     if (colonIndex === -1) continue;
@@ -38,6 +49,7 @@ function parseFrontmatter(rawYaml) {
     }
 
     meta[key] = val;
+    lastKey = key;
   }
 
   return meta;
@@ -129,6 +141,7 @@ export function parseBlogInput(rawInput) {
         tags: Array.isArray(blogData.tags) ? blogData.tags : (blogData.tags ? String(blogData.tags).split(",").map(t => t.trim()) : []),
         difficulty: blogData.difficulty || "Beginner",
         coverImage: blogData.coverImage || "",
+        coverImagePrompt: blogData.coverImagePrompt || "",
         githubUrl: blogData.githubUrl || "",
         liveUrl: blogData.liveUrl || "",
         videoUrl: blogData.videoUrl || "",
@@ -180,6 +193,8 @@ export function parseBlogInput(rawInput) {
   while (i < bodyLines.length) {
     const line = bodyLines[i];
     const trimmedLine = line.trim();
+    // Remember where this iteration started so the loop can never stall on a line
+    const iterationStart = i;
 
     // Skip empty lines
     if (!trimmedLine) {
@@ -224,6 +239,28 @@ export function parseBlogInput(rawInput) {
     }
 
     // ── HEADINGS ────────────────────────────────────────────
+    // H1: skip it if it just repeats the title, otherwise keep it as an H2
+    // (the editor supports H2–H4 only)
+    if (trimmedLine.startsWith("# ")) {
+      const headingText = trimmedLine.replace(/^#\s+/, "").trim();
+      inFaqSection = false;
+      if (headingText && headingText.toLowerCase() !== title.trim().toLowerCase()) {
+        contentBlocks.push({ type: "heading", level: 2, text: headingText });
+      }
+      i++;
+      continue;
+    }
+
+    // H5/H6 and deeper: clamp to H4
+    if (/^#{5,}\s+/.test(trimmedLine)) {
+      const headingText = trimmedLine.replace(/^#{5,}\s+/, "").trim();
+      if (headingText) {
+        contentBlocks.push({ type: "heading", level: 4, text: headingText });
+      }
+      i++;
+      continue;
+    }
+
     if (trimmedLine.startsWith("#### ")) {
       const headingText = trimmedLine.replace(/^####\s+/, "").trim();
       contentBlocks.push({ type: "heading", level: 4, text: headingText });
@@ -439,6 +476,14 @@ export function parseBlogInput(rawInput) {
       !/^(\-{3,}|\*{3,}|_{3,})$/.test(bodyLines[i].trim())
     ) {
       paraLines.push(bodyLines[i].trim());
+      i++;
+    }
+
+    // Safety net: if no branch consumed this line (e.g. "#hashtag" or a malformed
+    // "![image" line), keep it as plain paragraph text and move on, so the
+    // loop can never get stuck on the same line and freeze the browser.
+    if (i === iterationStart) {
+      paraLines.push(trimmedLine);
       i++;
     }
 

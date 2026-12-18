@@ -17,7 +17,9 @@ import {
   ChevronRight,
   Filter,
   CalendarClock,
-  ChevronDown
+  ChevronDown,
+  Upload,
+  History
 } from "lucide-react";
 import useBlogStore from "../store/blogStore.js";
 import { toast } from "sonner";
@@ -28,7 +30,18 @@ import QuickScheduleModal from "../components/QuickScheduleModal.jsx";
 const isScheduled = (blog) => !blog.isPublished && !!blog.scheduledAt;
 
 export default function Blogs() {
-  const { blogs, loading, error, fetchBlogs, deleteBlog } = useBlogStore();
+  const { blogs, loading, error, fetchBlogs, deleteBlog, deleteManyBlogs } = useBlogStore();
+
+  // Multi-select for bulk delete (ids; kept across pages and filter changes)
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const toggleSelected = (id) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const navigate = useNavigate();
   const clientBaseUrl = getClientBaseUrl();
 
@@ -59,7 +72,7 @@ export default function Blogs() {
   }, [fetchBlogs]);
 
   const handleDelete = async (id, title) => {
-    if (window.confirm(`Are you sure you want to permanently delete "${title}"?`)) {
+    if (window.confirm(`Permanently delete "${title}"?\n\nIts images are also deleted from ImageKit. This cannot be undone.`)) {
       const res = await deleteBlog(id);
       if (!res.success) {
         toast.error(res.message);
@@ -67,6 +80,28 @@ export default function Blogs() {
         toast.success(`Deleted "${title}"`);
       }
     }
+  };
+
+  const handleBulkDelete = async () => {
+    const chosen = blogs.filter((b) => selectedIds.has(b._id));
+    if (!chosen.length) return;
+    const live = chosen.filter((b) => b.isPublished).length;
+    const summary = `${chosen.length} post${chosen.length === 1 ? "" : "s"}${live ? ` (${live} live on your site)` : ""}`;
+    if (live) {
+      const typed = window.prompt(`Permanently delete ${summary}? Live posts disappear from your site, and their images are deleted from ImageKit.\n\nType DELETE to confirm.`);
+      if (typed !== "DELETE") return;
+    } else if (!window.confirm(`Permanently delete ${summary}? Their images are also deleted from ImageKit. This cannot be undone.`)) {
+      return;
+    }
+    setBulkDeleting(true);
+    const res = await deleteManyBlogs(chosen.map((b) => b._id));
+    setBulkDeleting(false);
+    if (!res.success) {
+      toast.error(res.message);
+      return;
+    }
+    setSelectedIds(new Set());
+    toast.success(`Deleted ${res.deleted} post${res.deleted === 1 ? "" : "s"}${res.imagesDeleted ? ` and ${res.imagesDeleted} image${res.imagesDeleted === 1 ? "" : "s"}` : ""}.`);
   };
 
   const handleTogglePublish = async (blog) => {
@@ -126,6 +161,19 @@ export default function Blogs() {
     return filteredBlogs.slice(startIndex, startIndex + pageSize);
   }, [filteredBlogs, currentPage, pageSize]);
 
+  // Select-all works on everything matching the current search/filters (all pages)
+  const selectedInView = filteredBlogs.filter((b) => selectedIds.has(b._id)).length;
+  const allInViewSelected = filteredBlogs.length > 0 && selectedInView === filteredBlogs.length;
+  const toggleSelectAllInView = () =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allInViewSelected) filteredBlogs.forEach((b) => next.delete(b._id));
+      else filteredBlogs.forEach((b) => next.add(b._id));
+      return next;
+    });
+  // Ignore ids of posts that no longer exist (e.g. deleted elsewhere)
+  const selectedCount = blogs.filter((b) => selectedIds.has(b._id)).length;
+
   // Unique categories for filter dropdown
   const categories = useMemo(() => {
     const set = new Set();
@@ -151,13 +199,29 @@ export default function Blogs() {
             Write, review, publish, and monetize web development tutorials and articles.
           </p>
         </div>
-        <Link
-          to="/blogs/new"
-          className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm px-5 py-3 shadow-md shadow-blue-600/10 active:scale-[0.98] transition self-start sm:self-auto cursor-pointer"
-        >
-          <Plus className="h-4 w-4" />
-          Write Article
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <Link
+            to="/blogs/imports"
+            className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm px-5 py-3 active:scale-[0.98] transition cursor-pointer"
+          >
+            <History className="h-4 w-4 text-indigo-600" />
+            Import History
+          </Link>
+          <Link
+            to="/blogs/bulk"
+            className="flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-sm px-5 py-3 active:scale-[0.98] transition cursor-pointer"
+          >
+            <Upload className="h-4 w-4" />
+            Bulk Import
+          </Link>
+          <Link
+            to="/blogs/new"
+            className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm px-5 py-3 shadow-md shadow-blue-600/10 active:scale-[0.98] transition cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            Write Article
+          </Link>
+        </div>
       </div>
 
       {error && (
@@ -249,11 +313,51 @@ export default function Blogs() {
         </div>
       ) : (
         <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+          {selectedCount > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 bg-blue-50/70 px-4 py-2.5">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-blue-900">
+                <span className="font-bold">{selectedCount} selected</span>
+                {selectedCount > selectedInView && (
+                  <span className="text-blue-700/70">({selectedCount - selectedInView} hidden by the current filter)</span>
+                )}
+                {!allInViewSelected && filteredBlogs.length > selectedInView && (
+                  <button type="button" onClick={toggleSelectAllInView} className="font-bold text-blue-700 underline-offset-2 hover:underline cursor-pointer">
+                    Select all {filteredBlogs.length} matching
+                  </button>
+                )}
+                <button type="button" onClick={() => setSelectedIds(new Set())} className="font-semibold text-slate-500 hover:text-slate-700 cursor-pointer">
+                  Clear
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={handleBulkDelete}
+                disabled={bulkDeleting}
+                className="flex items-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 px-3.5 py-2 text-xs font-bold text-white shadow-md shadow-rose-600/20 transition cursor-pointer disabled:opacity-60"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {bulkDeleting ? "Deleting…" : `Delete selected (${selectedCount})`}
+              </button>
+            </div>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                  <th className="w-10 py-3.5 pl-4 pr-0"><span className="sr-only">Expand</span></th>
+                  <th className="w-8 py-3.5 pl-4 pr-0">
+                    <input
+                      type="checkbox"
+                      checked={allInViewSelected}
+                      ref={(el) => {
+                        if (el) el.indeterminate = selectedInView > 0 && !allInViewSelected;
+                      }}
+                      onChange={toggleSelectAllInView}
+                      className="h-4 w-4 rounded border-slate-300 accent-blue-600 cursor-pointer align-middle"
+                      aria-label="Select all matching posts"
+                      title={`Select all ${filteredBlogs.length} matching posts`}
+                    />
+                  </th>
+                  <th className="w-10 py-3.5 pl-2 pr-0"><span className="sr-only">Expand</span></th>
                   <th className="px-4 py-3.5 w-full min-w-70">Article</th>
                   <th className="px-4 py-3.5">Category</th>
                   <th className="px-4 py-3.5">Read</th>
@@ -275,8 +379,17 @@ export default function Blogs() {
                       isOpen ? "border-transparent bg-blue-50/60" : "border-slate-100 hover:bg-slate-50"
                     }`}
                   >
-                    {/* Expand toggle (left accent bar when open) */}
                     <td className={`py-3.5 pl-4 pr-0 align-middle ${isOpen ? "shadow-[inset_3px_0_0_0_#2563eb]" : ""}`}>
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(blog._id)}
+                        onChange={() => toggleSelected(blog._id)}
+                        className="h-4 w-4 rounded border-slate-300 accent-blue-600 cursor-pointer align-middle"
+                        aria-label={`Select ${blog.title}`}
+                      />
+                    </td>
+                    {/* Expand toggle */}
+                    <td className="py-3.5 pl-2 pr-0 align-middle">
                       <button
                         type="button"
                         onClick={() => toggleExpanded(blog._id)}
@@ -437,7 +550,7 @@ export default function Blogs() {
 
                   {/* Compact detail strip: always rendered, height animates via grid rows 0fr -> 1fr */}
                   <tr className={isOpen ? "border-b border-slate-200" : ""} aria-hidden={!isOpen}>
-                      <td colSpan={7} className="bg-blue-50/60 p-0 shadow-[inset_3px_0_0_0_#2563eb]">
+                      <td colSpan={8} className="bg-blue-50/60 p-0 shadow-[inset_3px_0_0_0_#2563eb]">
                         <div
                           className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
                             isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"

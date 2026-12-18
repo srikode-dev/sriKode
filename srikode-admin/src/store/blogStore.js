@@ -76,6 +76,18 @@ const useBlogStore = create((set) => ({
     }
   },
 
+  // Deletes several blogs in one request; returns { success, deleted } or { success: false, message }
+  deleteManyBlogs: async (ids) => {
+    try {
+      const { data } = await axiosInstance.post("/blogs/admin/posts/bulk-delete", { ids });
+      const removed = new Set(data.ids || ids);
+      set((state) => ({ blogs: state.blogs.filter((b) => !removed.has(b._id)) }));
+      return { success: true, deleted: data.deleted, imagesDeleted: data.imagesDeleted || 0 };
+    } catch (error) {
+      return { success: false, message: error.response?.data?.message || "Failed to delete the selected posts." };
+    }
+  },
+
   deleteBlog: async (id) => {
     set({ loading: true, error: null });
     try {

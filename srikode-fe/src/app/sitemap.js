@@ -1,7 +1,7 @@
 import { getBlogs } from "@/lib/api";
 
 export default async function sitemap() {
-  const baseUrl = "https://srikode.dev";
+  const baseUrl = "https://srikode.srikantsahu.in";
 
   // Static routes
   const routes = [

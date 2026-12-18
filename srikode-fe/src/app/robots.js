@@ -5,6 +5,6 @@ export default function robots() {
       allow: "/",
       disallow: "/admin",
     },
-    sitemap: "https://srikode.dev/sitemap.xml",
+    sitemap: "https://srikode.srikantsahu.in/sitemap.xml",
   };
 }

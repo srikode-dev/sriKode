@@ -2,9 +2,11 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
+import swaggerUi from "swagger-ui-express";
 import logger, { logStream } from "./config/logger.js";
 import { API_VERSION } from "./config/envConfig.js";
 import corsOptions from "./config/cors.js";
+import swaggerSpec from "./config/swagger.js";
 import router from "./routes/index.js";
 import errorHandler from "./middlewares/errorHandler.js";
 import mongoSanitize from "express-mongo-sanitize";
@@ -17,8 +19,13 @@ const apiVersion = API_VERSION;
 // Trust reverse proxy (Vercel, Cloudflare, Nginx, AWS)
 app.set("trust proxy", true);
 
-// security middleware
-app.use(helmet());
+// security middleware (relax CSP only for Swagger UI assets)
+app.use((req, res, next) => {
+  if (req.path.startsWith("/api-docs")) {
+    return helmet({ contentSecurityPolicy: false })(req, res, next);
+  }
+  return helmet()(req, res, next);
+});
 
 //logger middleware
 app.use(morgan("combined", { stream: logStream }));
@@ -44,7 +51,7 @@ app.use((req, res, next) => {
 });
 
 // Data sanitization against XSS (Whitelist fields that need to retain HTML/special characters)
-app.use(xss({ allowedKeys: ['content', 'faq', 'title', 'excerpt', 'category', 'description', 'seo', 'seo.title', 'seo.description', 'seo.keywords', 'tags'] }));
+app.use(xss({ allowedKeys: ['content', 'faq', 'title', 'excerpt', 'category', 'description', 'seo', 'seo.title', 'seo.description', 'seo.keywords', 'tags', 'socialCaption', 'credentials'] }));
 
 // Prevent HTTP parameter pollution
 app.use(hpp());
@@ -62,14 +69,30 @@ app.get("/", (req, res) => {
     version: `api/${apiVersion}`,
     status: "🟢 I am Online",
     docs: `Use /api/${apiVersion}/ to access the API endpoints.`,
+    swaggerDocs: "/api-docs",
+    openApiSpec: "/api-docs.json",
     author: {
       name: "SriKode",
-      website: "https://srikode.dev",
+      website: "https://srikode.srikantsahu.in",
       github: "https://github.com/srikode",
     },
     timestamp: new Date().toISOString(),
   });
 });
+
+// Swagger OpenAPI JSON & Interactive UI
+app.get("/api-docs.json", (req, res) => {
+  res.setHeader("Content-Type", "application/json");
+  res.send(swaggerSpec);
+});
+app.use(
+  "/api-docs",
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec, {
+    explorer: true,
+    customSiteTitle: "SriKode API Docs",
+  })
+);
 
 // api routes
 app.use(`/api/${apiVersion}`, router);

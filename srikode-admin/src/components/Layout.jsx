@@ -55,6 +55,7 @@ export default function Layout() {
     { name: "Dashboard", href: "/", icon: LayoutDashboard },
     { name: "Analytics", href: "/analytics", icon: BarChart2 },
     { name: "Blogs", href: "/blogs", icon: FileText },
+    { name: "Social Sharing", href: "/social", icon: Share2 },
     { 
       name: "CMS", 
       icon: PanelsTopLeft, 
@@ -91,6 +92,8 @@ export default function Layout() {
     const current = menuItems.find(item => item.href === location.pathname);
     if (current) return current.name;
     if (location.pathname.startsWith("/blogs/new")) return "Create New Blog";
+    if (location.pathname.startsWith("/blogs/bulk")) return "Bulk Import Blogs";
+    if (location.pathname.startsWith("/blogs/imports")) return "Import History";
     if (location.pathname.startsWith("/blogs/edit") || location.pathname.includes("/edit")) return "Edit Blog Post";
     return "Admin Panel";
   };

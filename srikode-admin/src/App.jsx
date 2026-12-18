@@ -12,6 +12,9 @@ import Dashboard from "./pages/Dashboard.jsx";
 import Analytics from "./pages/Analytics.jsx";
 import Blogs from "./pages/Blogs.jsx";
 import BlogEditor from "./pages/BlogEditor.jsx";
+import BulkImport from "./pages/BulkImport.jsx";
+import ImportHistory from "./pages/ImportHistory.jsx";
+import Social from "./pages/Social.jsx";
 import Videos from "./pages/Videos.jsx";
 import Comments from "./pages/Comments.jsx";
 import Contacts from "./pages/Contacts.jsx";
@@ -62,6 +65,9 @@ export default function App() {
           {/* Blogs CRUD routes */}
           <Route path="blogs" element={<Blogs />} />
           <Route path="blogs/new" element={<BlogEditor />} />
+          <Route path="blogs/bulk" element={<BulkImport />} />
+          <Route path="blogs/imports" element={<ImportHistory />} />
+          <Route path="social" element={<Social />} />
           <Route path="blogs/edit/:id" element={<BlogEditor />} />
 
           {/* Cached YouTube Video feeds */}
