@@ -29,3 +29,12 @@ export const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
 // youtube
 export const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
 export const YOUTUBE_CHANNEL_ID = process.env.YOUTUBE_CHANNEL_ID;
+// cloudflare workers ai (free AI image generation)
+export const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID;
+export const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
+export const CLOUDFLARE_IMAGE_MODEL = process.env.CLOUDFLARE_IMAGE_MODEL || "@cf/black-forest-labs/flux-2-klein-9b";
+export const CLOUDFLARE_IMAGE_STEPS = Math.min(8, Math.max(1, Number(process.env.CLOUDFLARE_IMAGE_STEPS) || 6));
+
+// daily image autofill (Vercel Cron). Keep the budget below your Vercel function time limit.
+export const CRON_SECRET = process.env.CRON_SECRET;
+export const IMAGE_AUTOFILL_BUDGET_MS = Number(process.env.IMAGE_AUTOFILL_BUDGET_MS) || 50 * 1000;

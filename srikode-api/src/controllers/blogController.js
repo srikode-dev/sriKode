@@ -3,6 +3,10 @@ import Subscriber from "../models/Subscriber.js";
 import BlogAnalytics from "../models/BlogAnalytics.js";
 import logger from "../config/logger.js";
 import { sendNewBlogNotificationEmail } from "../services/resendService.js";
+import ImportTask from "../models/ImportTask.js";
+import mongoose from "mongoose";
+import { deleteUnusedImages, blogImageUrls } from "../services/imageCleanupService.js";
+import { queueSocialShares, forgetUnsentShares } from "../services/social/index.js";
 
 // Helper to slugify a string with accent stripping, lowercasing, and clean hyphenation
 const slugify = (text) => {
@@ -40,6 +44,7 @@ const generateTableOfContents = (content) => {
 const applyScheduleRules = (data) => {
   if (data.isPublished === true) {
     data.scheduledAt = null;
+    data.pausedScheduleAt = null; // a paused post that is published by hand is no longer paused
     return null;
   }
   if (!("scheduledAt" in data)) return null;
@@ -54,6 +59,7 @@ const applyScheduleRules = (data) => {
   if (date.getTime() <= Date.now()) return "Scheduled publish time must be in the future.";
 
   data.scheduledAt = date;
+  data.pausedScheduleAt = null; // a new explicit schedule replaces a paused one
   data.isPublished = false;
   return null;
 };
@@ -350,6 +356,7 @@ export const createBlogAdmin = async (req, res) => {
 
     // If published immediately, notify subscribers asynchronously
     if (newBlog.isPublished) {
+      queueSocialShares(newBlog._id, "publish");
       Subscriber.find({ isActive: true })
         .then(subscribers => {
           const emails = subscribers.map(sub => sub.email);
@@ -435,6 +442,7 @@ export const updateBlogAdmin = async (req, res) => {
 
     // If it was just published (Draft -> Published), notify subscribers asynchronously
     if (updateData.isPublished === true && blog.isPublished === false) {
+      queueSocialShares(updatedBlog._id, "publish");
       Subscriber.find({ isActive: true })
         .then(subscribers => {
           const emails = subscribers.map(sub => sub.email);
@@ -444,6 +452,11 @@ export const updateBlogAdmin = async (req, res) => {
         })
         .catch(err => logger.error(`Error fetching subscribers for blog notification: ${err.message}`));
     }
+
+    // Images taken off the blog in this save are deleted from ImageKit (unless used elsewhere)
+    const kept = new Set(blogImageUrls(updatedBlog));
+    const dropped = blogImageUrls(blog).filter((url) => !kept.has(url));
+    if (dropped.length) await deleteUnusedImages(dropped, { reason: `edited "${updatedBlog.slug}"` });
 
     logger.info(`Blog updated by admin: "${updatedBlog.title}" (slug: ${updatedBlog.slug}, published: ${updatedBlog.isPublished})`);
 
@@ -472,16 +485,48 @@ export const deleteBlogAdmin = async (req, res) => {
     }
 
     await Blog.findByIdAndDelete(id);
+    await forgetUnsentShares([blog._id]);
+    await ImportTask.updateMany({ "items.blog": blog._id }, { $pull: { items: { blog: blog._id } } });
+    const images = await deleteUnusedImages(blogImageUrls(blog), { reason: `deleted "${blog.slug}"` });
 
-    logger.info(`Blog deleted by admin: "${blog.title}"`);
+    logger.info(`Blog deleted by admin: "${blog.title}" (${images.deleted} image(s) removed from ImageKit)`);
 
     return res.status(200).json({
       success: true,
       message: "Blog deleted successfully",
+      imagesDeleted: images.deleted,
     });
   } catch (error) {
     logger.error(`deleteBlogAdmin error: ${error.message}`);
     return res.status(500).json({ success: false, message: "Server Error" });
+  }
+};
+
+/**
+ * Admin: delete several blogs at once. Body: { ids: string[] } (max 200).
+ * Also removes them from the bulk-import history.
+ */
+export const deleteManyBlogsAdmin = async (req, res) => {
+  try {
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((id) => mongoose.Types.ObjectId.isValid(id)) : [];
+    if (!ids.length) return res.status(400).json({ success: false, message: "No valid blog ids given." });
+    if (ids.length > 200) return res.status(400).json({ success: false, message: "Delete at most 200 blogs at a time." });
+
+    const blogs = await Blog.find({ _id: { $in: ids } }).select("_id title slug isPublished coverImage content").lean();
+    const found = blogs.map((b) => b._id);
+    const result = await Blog.deleteMany({ _id: { $in: found } });
+    await forgetUnsentShares(found);
+
+    await ImportTask.updateMany({ "items.blog": { $in: found } }, { $pull: { items: { blog: { $in: found } } } });
+    await ImportTask.deleteMany({ items: { $size: 0 } });
+    const images = await deleteUnusedImages(blogs.flatMap(blogImageUrls), { reason: `bulk delete of ${blogs.length} blog(s)` });
+
+    const live = blogs.filter((b) => b.isPublished).length;
+    logger.warn(`Bulk delete by admin: ${result.deletedCount} blog(s) (${live} were live): ${blogs.map((b) => b.title).join(" | ").slice(0, 500)}`);
+    return res.status(200).json({ success: true, deleted: result.deletedCount, ids: found, imagesDeleted: images.deleted });
+  } catch (error) {
+    logger.error(`deleteManyBlogsAdmin error: ${error.message}`);
+    return res.status(500).json({ success: false, message: "Bulk delete failed." });
   }
 };
 

@@ -51,7 +51,7 @@ app.use((req, res, next) => {
 });
 
 // Data sanitization against XSS (Whitelist fields that need to retain HTML/special characters)
-app.use(xss({ allowedKeys: ['content', 'faq', 'title', 'excerpt', 'category', 'description', 'seo', 'seo.title', 'seo.description', 'seo.keywords', 'tags'] }));
+app.use(xss({ allowedKeys: ['content', 'faq', 'title', 'excerpt', 'category', 'description', 'seo', 'seo.title', 'seo.description', 'seo.keywords', 'tags', 'socialCaption', 'credentials'] }));
 
 // Prevent HTTP parameter pollution
 app.use(hpp());
@@ -73,7 +73,7 @@ app.get("/", (req, res) => {
     openApiSpec: "/api-docs.json",
     author: {
       name: "SriKode",
-      website: "https://srikode.dev",
+      website: "https://srikode.srikantsahu.in",
       github: "https://github.com/srikode",
     },
     timestamp: new Date().toISOString(),

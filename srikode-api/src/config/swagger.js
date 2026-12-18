@@ -13,7 +13,7 @@ const options = {
         "Admin endpoints require a JWT Bearer token. Obtain one via `POST /auth/login`, then click **Authorize** and paste the token (without the `Bearer ` prefix — Swagger adds it automatically, or copy the raw JWT).",
       contact: {
         name: "SriKode",
-        url: "https://srikode.dev",
+        url: "https://srikode.srikantsahu.in",
       },
     },
     servers: [

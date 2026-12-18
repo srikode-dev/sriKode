@@ -32,8 +32,10 @@ import ImageCropperModal from "../components/ImageCropperModal.jsx";
 import SchedulePicker from "../components/SchedulePicker.jsx";
 import { toLocalInputValue, localInputToIso, formatScheduleDate, defaultScheduleValue } from "../utils/schedule.js";
 import BlogAiImportModal from "../components/BlogAiImportModal.jsx";
+import SocialShareCard from "../components/SocialShareCard.jsx";
 import { toast } from "sonner";
 import { getClientBaseUrl, slugify } from "../utils/urlHelper.js";
+import { generateAiImage } from "../utils/bulkImport.js";
 
 export default function BlogEditor() {
   const { id } = useParams();
@@ -62,6 +64,11 @@ export default function BlogEditor() {
   // Cover Image
   const [coverImage, setCoverImage] = useState("");
   const [coverImagePrompt, setCoverImagePrompt] = useState("");
+  // Social auto-posting for this post
+  const [socialCaption, setSocialCaption] = useState("");
+  const [skipSocial, setSkipSocial] = useState(false);
+  // "cover" or an image block index while an AI image is being generated
+  const [aiGenerating, setAiGenerating] = useState(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingBlockIndex, setUploadingBlockIndex] = useState(null);
 
@@ -100,6 +107,9 @@ export default function BlogEditor() {
           setTagsInput(blog.tags?.join(", ") || "");
           setDifficulty(blog.difficulty || "Beginner");
           setCoverImage(blog.coverImage || "");
+          setCoverImagePrompt(blog.coverImagePrompt || "");
+          setSocialCaption(blog.socialCaption || "");
+          setSkipSocial(Boolean(blog.skipSocial));
           setGithubUrl(blog.githubUrl || "");
           setLiveUrl(blog.liveUrl || "");
           setVideoUrl(blog.videoUrl || "");
@@ -248,6 +258,33 @@ export default function BlogEditor() {
     setContent(content.filter((_, idx) => idx !== index));
   };
 
+  // Generate an image from its AI prompt (Cloudflare Workers AI, free) and drop the URL in place.
+  // kind: "cover" for the cover image, "inline" for an image block at `index`.
+  const handleAiGenerate = async (kind, prompt, index = null) => {
+    if (!prompt || aiGenerating !== null) return;
+    const key = kind === "cover" ? "cover" : index;
+    const baseName = slugify(slug || title) || "blog";
+    setAiGenerating(key);
+    try {
+      const url = await generateAiImage({
+        prompt,
+        kind,
+        name: kind === "cover" ? `${baseName}-cover` : `${baseName}-figure-${index + 1}`,
+      });
+      if (kind === "cover") {
+        setCoverImage(url);
+      } else {
+        // Functional update: the user may have edited other blocks while the image was generating
+        setContent((prev) => prev.map((block, idx) => (idx === index ? { ...block, src: url } : block)));
+      }
+      toast.success("AI image generated. Save the article to keep it.");
+    } catch (err) {
+      toast.error(err.message || "AI image generation failed.");
+    } finally {
+      setAiGenerating(null);
+    }
+  };
+
   const moveBlock = (index, direction) => {
     if (direction === "up" && index === 0) return;
     if (direction === "down" && index === content.length - 1) return;
@@ -366,6 +403,9 @@ export default function BlogEditor() {
       tags: tagsInput.split(",").map(t => t.trim()).filter(Boolean),
       difficulty,
       coverImage,
+      coverImagePrompt,
+      socialCaption,
+      skipSocial,
       githubUrl,
       liveUrl,
       videoUrl,
@@ -716,13 +756,22 @@ export default function BlogEditor() {
                     Generate a complete tutorial with Claude or ChatGPT using our template, then import it here. All headings, code blocks, tables, and FAQs auto-populate into sections!
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setIsAiModalOpen(true)}
-                  className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition cursor-pointer shrink-0"
-                >
-                  Import Markdown / JSON
-                </button>
+                <div className="flex flex-col items-stretch gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsAiModalOpen(true)}
+                    className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition cursor-pointer"
+                  >
+                    Import Markdown / JSON
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/blogs/bulk")}
+                    className="px-4 py-2 rounded-xl border border-blue-200 bg-white hover:bg-blue-50 text-blue-700 text-xs font-bold transition cursor-pointer"
+                  >
+                    Bulk import many blogs →
+                  </button>
+                </div>
               </div>
             )}
             
@@ -862,16 +911,27 @@ export default function BlogEditor() {
                                 <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
                                 AI Diagram Prompt
                               </span>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  navigator.clipboard.writeText(block.imagePrompt);
-                                  toast.success("Diagram prompt copied to clipboard!");
-                                }}
-                                className="px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-[10px] font-bold text-indigo-700 hover:bg-indigo-100 transition cursor-pointer"
-                              >
-                                Copy Prompt
-                              </button>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={aiGenerating !== null}
+                                  onClick={() => handleAiGenerate("inline", block.imagePrompt, index)}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-600 text-[10px] font-bold text-white hover:bg-indigo-500 transition cursor-pointer disabled:opacity-60"
+                                >
+                                  {aiGenerating === index ? <Loader className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
+                                  {aiGenerating === index ? "Generating…" : block.src ? "Regenerate" : "Generate with AI"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard.writeText(block.imagePrompt);
+                                    toast.success("Diagram prompt copied to clipboard!");
+                                  }}
+                                  className="px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-[10px] font-bold text-indigo-700 hover:bg-indigo-100 transition cursor-pointer"
+                                >
+                                  Copy Prompt
+                                </button>
+                              </div>
                             </div>
                             <p className="text-slate-650 font-mono text-[11px] leading-relaxed break-words bg-white/80 p-2 rounded-lg border border-indigo-100/80 select-all">
                               {block.imagePrompt}
@@ -1478,6 +1538,17 @@ export default function BlogEditor() {
             </div>
           </div>
 
+          {/* Social sharing (auto-post on go-live) */}
+          <SocialShareCard
+            blogId={id}
+            isPublished={isPublished}
+            blog={{ title, excerpt, slug: slug || title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), tags: tagsInput.split(",").map((t) => t.trim()).filter(Boolean) }}
+            socialCaption={socialCaption}
+            setSocialCaption={setSocialCaption}
+            skipSocial={skipSocial}
+            setSkipSocial={setSkipSocial}
+          />
+
           {/* 2. Cover Image Upload Card */}
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
@@ -1495,16 +1566,27 @@ export default function BlogEditor() {
                     <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
                     AI Cover Prompt
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(coverImagePrompt);
-                      toast.success("Cover image prompt copied to clipboard!");
-                    }}
-                    className="px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-[10px] font-bold text-indigo-700 hover:bg-indigo-100 transition cursor-pointer"
-                  >
-                    Copy Prompt
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={aiGenerating !== null}
+                      onClick={() => handleAiGenerate("cover", coverImagePrompt)}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-600 text-[10px] font-bold text-white hover:bg-indigo-500 transition cursor-pointer disabled:opacity-60"
+                    >
+                      {aiGenerating === "cover" ? <Loader className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
+                      {aiGenerating === "cover" ? "Generating…" : coverImage ? "Regenerate" : "Generate with AI"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(coverImagePrompt);
+                        toast.success("Cover image prompt copied to clipboard!");
+                      }}
+                      className="px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-[10px] font-bold text-indigo-700 hover:bg-indigo-100 transition cursor-pointer"
+                    >
+                      Copy Prompt
+                    </button>
+                  </div>
                 </div>
                 <p className="text-slate-650 font-mono text-[11px] leading-relaxed break-words bg-white/80 p-2 rounded-lg border border-indigo-100/80 select-all">
                   {coverImagePrompt}

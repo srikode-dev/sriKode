@@ -145,7 +145,7 @@ export const sendNewBlogNotificationEmail = async (blogTitle, blogSlug, bccEmail
     // Use APP_URL explicitly since CLIENT_URLS order is not guaranteed.
     // Ensure you set APP_URL="https://sri-kode-fe.vercel.app" in your production .env!
     const frontendDomain = APP_URL || "https://sri-kode-fe.vercel.app";
-    const blogUrl = `${frontendDomain}/blogs/${blogSlug}`;
+    const blogUrl = `${frontendDomain}/blog/${blogSlug}`; // the article page lives at /blog/[slug]
     const htmlContent = await renderTemplate("newBlogNotificationEmail", { blogTitle: cleanTitle, blogUrl });
 
     // Use Batch API so every subscriber sees their own email in the "To" field

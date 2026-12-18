@@ -137,25 +137,25 @@ export default async function BlogDetailPage({ params, searchParams }) {
     "@type": "BlogPosting",
     "headline": blog.title,
     "description": blog.excerpt,
-    "image": blog.coverImage || "https://srikode.dev/placeholder-banner.webp",
+    "image": blog.coverImage || "https://srikode.srikantsahu.in/placeholder-banner.webp",
     "datePublished": blog.createdAt,
     "dateModified": blog.updatedAt || blog.createdAt,
     "author": {
       "@type": "Person",
       "name": blog.author?.name || "SriKode Team",
-      "url": "https://srikode.dev/about"
+      "url": "https://srikode.srikantsahu.in/about"
     },
     "publisher": {
       "@type": "Organization",
       "name": "SriKode",
       "logo": {
         "@type": "ImageObject",
-        "url": "https://srikode.dev/favicon.ico"
+        "url": "https://srikode.srikantsahu.in/favicon.ico"
       }
     },
     "mainEntityOfPage": {
       "@type": "WebPage",
-      "@id": `https://srikode.dev/blog/${blog.slug}`
+      "@id": `https://srikode.srikantsahu.in/blog/${blog.slug}`
     }
   };
 

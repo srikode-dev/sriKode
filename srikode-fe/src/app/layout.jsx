@@ -19,7 +19,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  metadataBase: new URL("https://srikode.dev"),
+  metadataBase: new URL("https://srikode.srikantsahu.in"),
   title: {
     default: "SriKode — Web Development Tutorials & Guides",
     template: "%s | SriKode",
@@ -39,7 +39,7 @@ export const metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://srikode.dev",
+    url: "https://srikode.srikantsahu.in",
     siteName: "SriKode",
     title: "SriKode — Web Development Tutorials & Guides",
     description: "Learn HTML, CSS, JavaScript, React, Next.js, and modern full-stack web development through step-by-step practical guides.",

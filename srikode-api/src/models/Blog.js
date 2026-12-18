@@ -27,6 +27,7 @@ const contentBlockSchema = new mongoose.Schema({
   src: String,         // For image
   alt: String,         // For image
   caption: String,     // For image
+  imagePrompt: String, // For image: AI generation prompt (kept so the image can be (re)generated)
   variant: String,     // For callout (info, success, warning, danger)
   style: String,       // For list (ordered, unordered)
   items: [String],     // For list
@@ -67,6 +68,22 @@ const blogSchema = new mongoose.Schema({
     type: String,
     trim: true 
   }, // SEO meta description
+  // Social auto-posting: optional custom caption ({url} = link to the post) and an opt-out
+  socialCaption: {
+    type: String,
+    trim: true,
+    default: ""
+  },
+  skipSocial: {
+    type: Boolean,
+    default: false
+  },
+  // AI prompt for the cover image, kept so the cover can be (re)generated later
+  coverImagePrompt: {
+    type: String,
+    trim: true,
+    default: ""
+  },
   coverImage: { 
     type: String 
   },
@@ -137,6 +154,11 @@ const blogSchema = new mongoose.Schema({
   },
   // Future publish time for scheduled drafts; cleared once the post goes live
   scheduledAt: {
+    type: Date,
+    default: null
+  },
+  // Set by "Pause all scheduled": the go-live time to restore on "Resume" (scheduledAt is cleared meanwhile)
+  pausedScheduleAt: {
     type: Date,
     default: null
   },
