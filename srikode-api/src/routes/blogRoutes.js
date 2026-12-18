@@ -41,21 +41,249 @@ const handleImageUpload = (req, res, next) => {
 router.use(publishScheduledMiddleware);
 
 // --- PUBLIC ROUTES ---
+
+/**
+ * @swagger
+ * /blogs:
+ *   get:
+ *     summary: List published blogs
+ *     description: Returns paginated published blog posts with optional category, tag, and search filtering.
+ *     tags: [Blogs]
+ *     parameters:
+ *       - in: query
+ *         name: category
+ *         schema: { type: string }
+ *         description: Filter by category (case-insensitive)
+ *       - in: query
+ *         name: tag
+ *         schema: { type: string }
+ *         description: Filter by tag (case-insensitive)
+ *       - in: query
+ *         name: search
+ *         schema: { type: string }
+ *         description: Search in title and excerpt
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, default: 1 }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, default: 8, maximum: 100 }
+ *     responses:
+ *       200:
+ *         description: Paginated list of published blogs
+ */
 router.get("/", getAllBlogsPublic);
+
+/**
+ * @swagger
+ * /blogs/featured:
+ *   get:
+ *     summary: List featured blogs
+ *     tags: [Blogs]
+ *     responses:
+ *       200:
+ *         description: List of featured published blogs
+ */
 router.get("/featured", getFeaturedBlogs);
+
+/**
+ * @swagger
+ * /blogs/post/{slug}:
+ *   get:
+ *     summary: Get a single blog by slug
+ *     description: Fetches full blog content by slug and increments view analytics. Pass `?preview=true` to preview unpublished drafts.
+ *     tags: [Blogs]
+ *     parameters:
+ *       - in: path
+ *         name: slug
+ *         required: true
+ *         schema: { type: string }
+ *       - in: query
+ *         name: preview
+ *         schema: { type: boolean }
+ *         description: Set to true to preview draft posts
+ *     responses:
+ *       200:
+ *         description: Full blog post
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean, example: true }
+ *                 blog: { $ref: "#/components/schemas/Blog" }
+ *       404:
+ *         description: Blog not found
+ */
 router.get("/post/:slug", getBlogBySlug); // /api/v1/blogs/post/:slug
 
 // --- ADMIN ROUTES ---
 // Protect all routes below with Authentication and Role Check
 router.use(isAuthenticated, authorizeRoles("admin"));
 
+/**
+ * @swagger
+ * /blogs/admin/imagekit/auth:
+ *   get:
+ *     summary: Get ImageKit upload auth parameters
+ *     tags: [Blogs]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: ImageKit signature, token, and expire parameters
+ *       401:
+ *         description: Unauthorized
+ */
 router.get("/admin/imagekit/auth", getImageKitAuthParams);
+
+/**
+ * @swagger
+ * /blogs/admin/upload-image:
+ *   post:
+ *     summary: Upload and convert image to WebP
+ *     description: Accepts a PNG/JPEG/WebP/GIF/AVIF image (max 4MB), optimizes it to WebP with Sharp, and uploads to ImageKit.
+ *     tags: [Blogs]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [image]
+ *             properties:
+ *               image:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: Uploaded WebP image URL and dimensions
+ *       400:
+ *         description: Missing or invalid image file
+ *       413:
+ *         description: File exceeds 4MB limit
+ */
 router.post("/admin/upload-image", handleImageUpload, convertAndUploadImage);
+
+/**
+ * @swagger
+ * /blogs/admin/analytics:
+ *   get:
+ *     summary: Get blog traffic analytics
+ *     description: Returns daily views, country demographics, and top metro cities.
+ *     tags: [Blogs]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Aggregated blog analytics
+ */
 router.get("/admin/analytics", getAnalyticsAdmin);
+
+/**
+ * @swagger
+ * /blogs/admin/all:
+ *   get:
+ *     summary: List all blogs (admin)
+ *     description: Returns all drafts, scheduled posts, and published blogs.
+ *     tags: [Blogs]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Array of all blog metadata
+ */
 router.get("/admin/all", getAllBlogsAdmin);
+
+/**
+ * @swagger
+ * /blogs/admin/post/{id}:
+ *   get:
+ *     summary: Get blog by ID (admin)
+ *     tags: [Blogs]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: Full blog document
+ *       404:
+ *         description: Blog not found
+ */
 router.get("/admin/post/:id", getBlogByIdAdmin);
+
+/**
+ * @swagger
+ * /blogs/admin/post:
+ *   post:
+ *     summary: Create a new blog post
+ *     tags: [Blogs]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: "#/components/schemas/BlogInput" }
+ *     responses:
+ *       201:
+ *         description: Blog created successfully
+ *       400:
+ *         description: Validation or schedule error
+ */
 router.post("/admin/post", createBlogAdmin);
+
+/**
+ * @swagger
+ * /blogs/admin/post/{id}:
+ *   put:
+ *     summary: Update an existing blog post
+ *     tags: [Blogs]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: "#/components/schemas/BlogInput" }
+ *     responses:
+ *       200:
+ *         description: Blog updated successfully
+ *       404:
+ *         description: Blog not found
+ */
 router.put("/admin/post/:id", updateBlogAdmin);
+
+/**
+ * @swagger
+ * /blogs/admin/post/{id}:
+ *   delete:
+ *     summary: Delete a blog post
+ *     tags: [Blogs]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: Blog deleted successfully
+ *       404:
+ *         description: Blog not found
+ */
 router.delete("/admin/post/:id", deleteBlogAdmin);
 
 export default router;

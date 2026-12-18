@@ -11,13 +11,102 @@ import { contactLimiter } from "../middlewares/rateLimiter.js";
 const router = express.Router();
 
 // --- PUBLIC ROUTES ---
+
+/**
+ * @swagger
+ * /contact:
+ *   post:
+ *     summary: Submit a contact message
+ *     description: Stores the message in MongoDB and sends an email notification to the admin (rate-limited).
+ *     tags: [Contact]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name, email, subject, message]
+ *             properties:
+ *               name: { type: string, example: "John Smith" }
+ *               email: { type: string, format: email, example: "john@example.com" }
+ *               subject: { type: string, example: "Collaboration" }
+ *               message: { type: string, example: "Would love to work together." }
+ *     responses:
+ *       201:
+ *         description: Message submitted successfully
+ *       400:
+ *         description: Missing required fields
+ *       429:
+ *         description: Too many requests
+ */
 router.post("/", contactLimiter, submitContact);
 
 // --- ADMIN ROUTES ---
 router.use(isAuthenticated, authorizeRoles("admin"));
 
+/**
+ * @swagger
+ * /contact/admin/all:
+ *   get:
+ *     summary: List all contact messages (admin)
+ *     tags: [Contact]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of contact messages
+ */
 router.get("/admin/all", getAllContactsAdmin);
+
+/**
+ * @swagger
+ * /contact/admin/read/{id}:
+ *   put:
+ *     summary: Mark contact message as read/unread
+ *     tags: [Contact]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [isRead]
+ *             properties:
+ *               isRead: { type: boolean, example: true }
+ *     responses:
+ *       200:
+ *         description: Read status updated
+ *       404:
+ *         description: Message not found
+ */
 router.put("/admin/read/:id", markContactAsRead);
+
+/**
+ * @swagger
+ * /contact/admin/delete/{id}:
+ *   delete:
+ *     summary: Delete a contact message
+ *     tags: [Contact]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: Message deleted
+ *       404:
+ *         description: Message not found
+ */
 router.delete("/admin/delete/:id", deleteContact);
 
 export default router;
