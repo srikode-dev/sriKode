@@ -1,5 +1,7 @@
 import resend from "../config/resend.js";
-import { RESEND_FROM_EMAIL, ADMIN_EMAIL, APP_URL, APP_NAME } from "../config/envConfig.js";
+import { RESEND_FROM_EMAIL, ADMIN_EMAIL, APP_NAME } from "../config/envConfig.js";
+import { recordEmailUsage } from "./emailUsage.js";
+import { preferencesUrl } from "../utils/newsletterToken.js";
 import logger from "../config/logger.js";
 import ejs from "ejs";
 import path from "path";
@@ -11,16 +13,16 @@ const __dirname = path.dirname(__filename);
 
 // Construct the sender address using APP_NAME to prevent 'no-reply' from showing as the name
 const defaultAppName = APP_NAME || "SriKode";
-const senderAddress = RESEND_FROM_EMAIL ? `${defaultAppName} <${RESEND_FROM_EMAIL}>` : `${defaultAppName} <onboarding@resend.dev>`;
+export const senderAddress = RESEND_FROM_EMAIL ? `${defaultAppName} <${RESEND_FROM_EMAIL}>` : `${defaultAppName} <onboarding@resend.dev>`;
 
 // Helper to render EJS templates
-const renderTemplate = async (templateName, data) => {
+export const renderTemplate = async (templateName, data) => {
   const templatePath = path.join(__dirname, `../templates/emails/${templateName}.ejs`);
   return await ejs.renderFile(templatePath, data);
 };
 
 // Helper to unescape HTML entities saved in the DB by xss-sanitizer
-const unescapeHtml = (str) => {
+export const unescapeHtml = (str) => {
   if (!str) return '';
   return str
     .replace(/&amp;/g, '&')
@@ -56,6 +58,8 @@ export const sendContactEmail = async (name, email, subject, message) => {
       return null;
     }
 
+    await recordEmailUsage(1);
+
     logger.info(`Notification email sent to admin successfully. Email ID: ${data?.id}`);
     return data;
   } catch (error) {
@@ -88,6 +92,8 @@ export const sendCommentThankYouEmail = async (email, name, blogTitle) => {
       return null;
     }
 
+    await recordEmailUsage(1);
+
     logger.info(`Guest comment thank-you email sent to ${email}. ID: ${data?.id}`);
     return data;
   } catch (error) {
@@ -106,7 +112,7 @@ export const sendNewsletterWelcomeEmail = async (email) => {
       return null;
     }
 
-    const htmlContent = await renderTemplate("newsletterWelcomeEmail", {});
+    const htmlContent = await renderTemplate("newsletterWelcomeEmail", { prefsUrl: preferencesUrl(email) });
 
     const { data, error } = await resend.emails.send({
       from: senderAddress,
@@ -120,6 +126,8 @@ export const sendNewsletterWelcomeEmail = async (email) => {
       return null;
     }
 
+    await recordEmailUsage(1);
+
     logger.info(`Newsletter welcome email sent to: ${email}. ID: ${data?.id}`);
     return data;
   } catch (error) {
@@ -128,45 +136,4 @@ export const sendNewsletterWelcomeEmail = async (email) => {
   }
 };
 
-/**
- * Sends an email notification to all active subscribers when a new blog is published.
- */
-export const sendNewBlogNotificationEmail = async (blogTitle, blogSlug, bccEmailsArray) => {
-  try {
-    if (!process.env.RESEND_API_KEY) {
-      logger.warn("Resend email API key is not set. Skipping new blog notification dispatch.");
-      return null;
-    }
-
-    if (!bccEmailsArray || bccEmailsArray.length === 0) return null;
-
-    // Unescape title because xss-sanitizer saved it as HTML entities in MongoDB
-    const cleanTitle = unescapeHtml(blogTitle);
-    // Use APP_URL explicitly since CLIENT_URLS order is not guaranteed.
-    // Ensure you set APP_URL="https://sri-kode-fe.vercel.app" in your production .env!
-    const frontendDomain = APP_URL || "https://sri-kode-fe.vercel.app";
-    const blogUrl = `${frontendDomain}/blog/${blogSlug}`; // the article page lives at /blog/[slug]
-    const htmlContent = await renderTemplate("newBlogNotificationEmail", { blogTitle: cleanTitle, blogUrl });
-
-    // Use Batch API so every subscriber sees their own email in the "To" field
-    const emailsToSend = bccEmailsArray.map(email => ({
-      from: senderAddress,
-      to: email,
-      subject: `✨ New Blog Post: ${cleanTitle}`,
-      html: htmlContent
-    }));
-
-    const { data, error } = await resend.batch.send(emailsToSend);
-
-    if (error) {
-      logger.error(`Resend sendNewBlogNotificationEmail error details: ${JSON.stringify(error)}`);
-      return null;
-    }
-
-    logger.info(`New blog notification email sent to ${bccEmailsArray.length} subscribers. ID: ${data?.id}`);
-    return data;
-  } catch (error) {
-    logger.error(`Resend sendNewBlogNotificationEmail error: ${error.message}`);
-    return null;
-  }
-};
+// New-post emails, digests and announcements go through the email outbox (services/emailOutbox.js)

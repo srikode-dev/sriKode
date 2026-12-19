@@ -1407,7 +1407,7 @@ export default function BlogEditor() {
 
               {publishMode === "scheduled" && (
                 <div className="mt-3">
-                  <SchedulePicker value={scheduledAt} onChange={setScheduledAt} />
+                  <SchedulePicker value={scheduledAt} onChange={setScheduledAt} excludeId={id} />
                 </div>
               )}
             </div>

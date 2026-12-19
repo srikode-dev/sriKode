@@ -455,7 +455,20 @@ export default function Blogs() {
                       {(blog.viewCount || 0).toLocaleString()}
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap text-sm font-medium text-slate-500">
-                      {new Date(blog.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+                      {(() => {
+                        // Not live yet: show when it goes live (the date becomes the go-live date once published)
+                        const due = !blog.isPublished && (blog.scheduledAt || blog.pausedScheduleAt);
+                        const fmt = (d) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+                        if (!due) return fmt(blog.createdAt);
+                        return (
+                          <span className="flex flex-col leading-tight">
+                            <span className={blog.scheduledAt ? "text-indigo-700" : "text-amber-700"}>{fmt(due)}</span>
+                            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                              {blog.scheduledAt ? "Goes live" : "Paused"}
+                            </span>
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className={`sticky right-0 px-4 py-3.5 whitespace-nowrap text-right shadow-[-8px_0_12px_-10px_rgba(15,23,42,0.25)] transition ${
                       isOpen ? "bg-[#f5f9ff]" : "bg-white group-hover:bg-slate-50"

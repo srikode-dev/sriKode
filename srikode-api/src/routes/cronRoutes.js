@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { CRON_SECRET } from "../config/envConfig.js";
 import { checkScheduledBlogs } from "../services/scheduleService.js";
 import { processPendingShares } from "../services/social/index.js";
+import { processEmailOutbox } from "../services/emailOutbox.js";
 import logger from "../config/logger.js";
 
 const router = express.Router();
@@ -34,8 +35,10 @@ router.get("/publish", async (req, res) => {
   }
   try {
     await checkScheduledBlogs({ force: true });
+    // Daily digest + any emails held back yesterday by the quota (the UTC day has reset by now)
+    const emails = await processEmailOutbox().catch((err) => ({ error: err.message }));
     const shares = await processPendingShares({ timeBudgetMs: 45000 });
-    return res.status(200).json({ success: true, shares });
+    return res.status(200).json({ success: true, emails, shares });
   } catch (error) {
     logger.error(`Cron publish error: ${error.message}`);
     return res.status(500).json({ success: false, message: "Publish run failed." });

@@ -24,6 +24,8 @@ export const RESEND_API_KEY = process.env.RESEND_API_KEY;
 export const RESEND_FROM_EMAIL = process.env.RESEND_FROM_EMAIL;
 export const APP_NAME = process.env.APP_NAME;
 export const APP_URL = process.env.APP_URL;
+// Public address of this API (used in email preference / unsubscribe links)
+export const API_PUBLIC_URL = process.env.API_PUBLIC_URL || "https://sri-kode.vercel.app";
 export const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
 
 // youtube

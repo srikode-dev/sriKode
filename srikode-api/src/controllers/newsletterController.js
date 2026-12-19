@@ -28,6 +28,16 @@ export const subscribe = async (req, res) => {
 
     if (existingSubscriber) {
       if (existingSubscriber.isActive) {
+        // Subscribed but had turned new-post emails off: signing up again turns them back on
+        if (existingSubscriber.postEmails === false) {
+          existingSubscriber.postEmails = true;
+          existingSubscriber.postEmailsPausedAt = null;
+          await existingSubscriber.save();
+          return res.status(200).json({
+            success: true,
+            message: "You're subscribed, and new-post emails are back on!"
+          });
+        }
         return res.status(200).json({
           success: true,
           message: "You are already subscribed to our newsletter!"
@@ -36,6 +46,9 @@ export const subscribe = async (req, res) => {
 
       // Re-activate inactive subscriber
       existingSubscriber.isActive = true;
+      existingSubscriber.postEmails = true;
+      existingSubscriber.unsubscribedAt = null;
+      existingSubscriber.postEmailsPausedAt = null;
       existingSubscriber.subscribedAt = new Date();
       await existingSubscriber.save();
       
@@ -65,44 +78,6 @@ export const subscribe = async (req, res) => {
     });
   } catch (error) {
     logger.error(`subscribe error: ${error.message}`);
-    return res.status(500).json({ success: false, message: "Server Error" });
-  }
-};
-
-/**
- * Public: Unsubscribe from newsletter
- */
-export const unsubscribe = async (req, res) => {
-  try {
-    const { email } = req.query;
-
-    if (!email) {
-      return res.status(400).json({
-        success: false,
-        message: "Email parameter is required"
-      });
-    }
-
-    const subscriber = await Subscriber.findOne({ email: email.toLowerCase() });
-
-    if (!subscriber || !subscriber.isActive) {
-      return res.status(200).json({
-        success: true,
-        message: "Email is not subscribed or already unsubscribed."
-      });
-    }
-
-    subscriber.isActive = false;
-    await subscriber.save();
-
-    logger.info(`Unsubscribed subscriber: ${email}`);
-
-    return res.status(200).json({
-      success: true,
-      message: "You have been unsubscribed from the newsletter successfully."
-    });
-  } catch (error) {
-    logger.error(`unsubscribe error: ${error.message}`);
     return res.status(500).json({ success: false, message: "Server Error" });
   }
 };
