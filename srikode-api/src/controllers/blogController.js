@@ -1,8 +1,7 @@
 import Blog from "../models/Blog.js";
-import Subscriber from "../models/Subscriber.js";
 import BlogAnalytics from "../models/BlogAnalytics.js";
 import logger from "../config/logger.js";
-import { sendNewBlogNotificationEmail } from "../services/resendService.js";
+import { emailSubscribersAboutPost } from "../services/emailOutbox.js";
 import mongoose from "mongoose";
 import { deleteUnusedImages, blogImageUrls } from "../services/imageCleanupService.js";
 import { queueSocialShares, forgetUnsentShares } from "../services/social/index.js";
@@ -356,14 +355,7 @@ export const createBlogAdmin = async (req, res) => {
     // If published immediately, notify subscribers asynchronously
     if (newBlog.isPublished) {
       queueSocialShares(newBlog._id, "publish");
-      Subscriber.find({ isActive: true })
-        .then(subscribers => {
-          const emails = subscribers.map(sub => sub.email);
-          if (emails.length > 0) {
-            sendNewBlogNotificationEmail(newBlog.title, newBlog.slug, emails);
-          }
-        })
-        .catch(err => logger.error(`Subscriber email notification error: ${err.message}`));
+      await emailSubscribersAboutPost(newBlog._id);
     }
 
     return res.status(201).json({
@@ -442,14 +434,7 @@ export const updateBlogAdmin = async (req, res) => {
     // If it was just published (Draft -> Published), notify subscribers asynchronously
     if (updateData.isPublished === true && blog.isPublished === false) {
       queueSocialShares(updatedBlog._id, "publish");
-      Subscriber.find({ isActive: true })
-        .then(subscribers => {
-          const emails = subscribers.map(sub => sub.email);
-          if (emails.length > 0) {
-            sendNewBlogNotificationEmail(updatedBlog.title, updatedBlog.slug, emails);
-          }
-        })
-        .catch(err => logger.error(`Error fetching subscribers for blog notification: ${err.message}`));
+      await emailSubscribersAboutPost(updatedBlog._id);
     }
 
     // Images taken off the blog in this save are deleted from ImageKit (unless used elsewhere)

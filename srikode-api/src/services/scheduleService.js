@@ -1,7 +1,6 @@
 import Blog from "../models/Blog.js";
-import Subscriber from "../models/Subscriber.js";
 import logger from "../config/logger.js";
-import { sendNewBlogNotificationEmail } from "./resendService.js";
+import { queuePostEmail, processEmailOutbox } from "./emailOutbox.js";
 import { queueSocialShares } from "./social/index.js";
 
 // Vercel has no long-running process, so due posts are published lazily on public reads.
@@ -9,17 +8,6 @@ import { queueSocialShares } from "./social/index.js";
 const CHECK_INTERVAL_MS = 30 * 1000;
 let lastCheckAt = 0;
 let runningCheck = null;
-
-const notifySubscribers = (blog) => {
-  Subscriber.find({ isActive: true })
-    .then(subscribers => {
-      const emails = subscribers.map(sub => sub.email);
-      if (emails.length > 0) {
-        sendNewBlogNotificationEmail(blog.title, blog.slug, emails);
-      }
-    })
-    .catch(err => logger.error(`Scheduled publish email notification error: ${err.message}`));
-};
 
 /**
  * Publishes every draft whose scheduledAt time has passed.
@@ -45,9 +33,13 @@ export const publishDueScheduledBlogs = async () => {
     if (blog) {
       published++;
       logger.info(`Scheduled blog published: "${blog.title}" (slug: ${blog.slug})`);
-      notifySubscribers(blog);
+      await queuePostEmail(_id);
       await queueSocialShares(_id, "schedule");
     }
+  }
+  // Email subscribers about what just went live (sends as much as today's quota allows)
+  if (published) {
+    await processEmailOutbox().catch(err => logger.error(`Email outbox run failed: ${err.message}`));
   }
   return published;
 };

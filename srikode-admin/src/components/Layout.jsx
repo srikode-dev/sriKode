@@ -74,7 +74,7 @@ export default function Layout() {
     { name: "Videos", href: "/videos", icon: Video },
     { name: "Comments", href: "/comments", icon: MessageSquare },
     { name: "Contact Inbox", href: "/contacts", icon: Mail },
-    { name: "Subscribers", href: "/newsletter", icon: Send },
+    { name: "Email & Subscribers", href: "/newsletter", icon: Send },
   ];
 
   const handleLogout = () => {

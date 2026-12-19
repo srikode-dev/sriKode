@@ -17,6 +17,7 @@ import {
   convertAndUploadImage
 } from "../controllers/imagekitController.js";
 import { listImageSlots, saveImageSlots } from "../controllers/imageStudioController.js";
+import { getScheduleSlots, saveScheduleSlots } from "../controllers/scheduleSlotsController.js";
 import {
   getUpcomingSummary,
   backupUpcoming,
@@ -221,6 +222,40 @@ router.post("/admin/upload-image", handleImageUpload, convertAndUploadImage);
  *       200:
  *         description: "{ saved, failed, results, oldImagesDeleted }"
  */
+/**
+ * @swagger
+ * /blogs/admin/schedule-slots:
+ *   get:
+ *     summary: Publishing slots (e.g. Morning 10:00, Evening 16:00, IST)
+ *     tags: [Blogs]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: "{ slots: [{ id, name, time }] }"
+ *   put:
+ *     summary: Save publishing slots; optionally move queued posts when a slot's time changes
+ *     tags: [Blogs]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               slots:
+ *                 type: array
+ *                 items: { type: object, properties: { id: { type: string }, name: { type: string }, time: { type: string, example: "16:00" } } }
+ *               moveQueued: { type: boolean }
+ *     responses:
+ *       200:
+ *         description: "{ slots, moved }"
+ */
+router.get("/admin/schedule-slots", getScheduleSlots);
+router.put("/admin/schedule-slots", saveScheduleSlots);
+
 router.get("/admin/image-studio", listImageSlots);
 router.post("/admin/image-studio", saveImageSlots);
 

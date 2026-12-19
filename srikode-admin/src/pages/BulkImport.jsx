@@ -23,15 +23,12 @@ import StartFreshPanel from "../components/StartFreshPanel.jsx";
 import {
   parseBlogSources,
   slugifyTitle,
-  suggestStartDate,
-  addDays,
-  toIstDateString,
-  istSlotToIso,
   formatIst,
   toBlogPayload,
   pendingInlineImages,
-  PUBLISH_HOUR_IST,
 } from "../utils/bulkImport.js";
+import SlotsEditor from "../components/SlotsEditor.jsx";
+import { slotsApi, FREQUENCIES, istDate, istTime, slotIso, timeLabel, usedDays, suggestSlotStart, planDays } from "../utils/publishSlots.js";
 
 const STATUS_STYLES = {
   ready: "bg-slate-50 text-slate-600 border-slate-200",
@@ -59,42 +56,57 @@ export default function BulkImport() {
   const [rawText, setRawText] = useState("");
   const [items, setItems] = useState([]);
   const [startDate, setStartDate] = useState("");
+  // Publishing slot (e.g. Morning 10:00 / Evening 16:00 IST), frequency and gap filling for this batch
+  const [slots, setSlots] = useState([]);
+  const [slotId, setSlotId] = useState("");
+  const [frequency, setFrequency] = useState("daily");
+  const [fillGaps, setFillGaps] = useState(false);
+  const [editingSlots, setEditingSlots] = useState(false);
   const [running, setRunning] = useState(false);
   const stopRef = useRef(false);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    // Default start = the day after the last post already in the schedule queue
-    fetchBlogs().then(() => setStartDate((current) => current || suggestStartDate(useBlogStore.getState().blogs)));
+    // Default start = the day after the last post already queued in the first slot
+    Promise.all([fetchBlogs(), slotsApi.get()])
+      .then(([, loaded]) => {
+        setSlots(loaded);
+        setSlotId((current) => current || loaded[0]?.id || "");
+        if (loaded[0]) setStartDate((current) => current || suggestSlotStart(useBlogStore.getState().blogs, loaded[0]));
+      })
+      .catch((err) => toast.error(err.message));
   }, [fetchBlogs]);
+
+  const slot = slots.find((s) => s.id === slotId) || slots[0];
+  // Re-suggest the start date whenever the slot or gap filling changes
+  const pickSlot = (next, nextFillGaps = fillGaps) => {
+    setSlotId(next.id);
+    setStartDate(suggestSlotStart(blogs, next, { fillGaps: nextFillGaps }));
+  };
 
   const existingSlugs = useMemo(() => new Set(blogs.map((b) => b.slug)), [blogs]);
 
-  // Schedule slots: one per day at 10:00 AM IST, in file order, never on a day that already
-  // has a scheduled post (existing queue, or a blog from this import that's already saved/planned).
+  // Go-live times for this batch, in file order: in the chosen slot, honouring the frequency, never on a day
+  // that already has a post in that slot (existing queue, or a blog from this import already saved/planned).
   const schedule = useMemo(() => {
     const map = {};
-    const used = new Set(
-      blogs.filter((b) => !b.isPublished && b.scheduledAt).map((b) => toIstDateString(new Date(b.scheduledAt)))
-    );
+    if (!slot) return map;
+    const used = usedDays(blogs, slot.time);
     items.forEach((item) => {
       const fixed = item.scheduledAt || item.plannedAt;
       if (fixed) {
         map[item.key] = fixed;
-        used.add(toIstDateString(new Date(fixed)));
+        if (istTime(fixed) === slot.time) used.add(istDate(fixed));
       }
     });
     if (!startDate) return map;
-    let day = startDate;
-    items.forEach((item) => {
-      if (map[item.key] || !["ready", "failed"].includes(item.status)) return;
-      while (used.has(day)) day = addDays(day, 1);
-      map[item.key] = istSlotToIso(day);
-      used.add(day);
-      day = addDays(day, 1);
+    const pending = items.filter((item) => !map[item.key] && ["ready", "failed"].includes(item.status));
+    const days = planDays({ start: startDate, count: pending.length, used, frequency });
+    pending.forEach((item, i) => {
+      if (days[i]) map[item.key] = slotIso(days[i], slot.time);
     });
     return map;
-  }, [items, startDate, blogs]);
+  }, [items, startDate, blogs, slot, frequency]);
 
   const updateItem = (key, patch) =>
     setItems((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
@@ -219,7 +231,7 @@ export default function BulkImport() {
               <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-none">Bulk Import & Schedule</h2>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
                 <CalendarClock className="h-3 w-3" />
-                1 per day · {PUBLISH_HOUR_IST}:00 AM IST
+                {slot ? `${slot.name} · ${timeLabel(slot.time)} IST · ${FREQUENCIES.find((f) => f.id === frequency)?.label}` : "Loading slots…"}
               </span>
               {running && (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
@@ -424,7 +436,7 @@ export default function BulkImport() {
               </div>
               <p className="mt-1 text-xs text-blue-700/80 leading-relaxed">
                 Paste or upload your blogs and click <strong>Read Blogs</strong>. Check the queue, then click <strong>Import &amp; Schedule</strong>.
-                Each blog is saved as a scheduled post, one per day at {PUBLISH_HOUR_IST}:00 AM IST. Then add all the images on one screen in <strong>Image Studio</strong>.
+                Each blog is saved as a scheduled post, in the publishing slot you pick (for example Morning 10:00 AM or Evening 4:00 PM). Then add all the images on one screen in <strong>Image Studio</strong>.
                 Blogs whose slug already exists are skipped, so re-importing a file never creates duplicates.
               </p>
             </div>
@@ -436,25 +448,104 @@ export default function BulkImport() {
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Schedule</h3>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                <CalendarClock className="h-3 w-3" /> Daily
-              </span>
+              {!editingSlots && (
+                <button
+                  type="button"
+                  disabled={running || !slots.length}
+                  onClick={() => setEditingSlots(true)}
+                  className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer disabled:opacity-40"
+                >
+                  Edit slots
+                </button>
+              )}
             </div>
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">First post goes live on</label>
-              <input
-                type="date"
-                value={startDate}
-                disabled={running}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="mt-2 block w-full rounded-xl border border-slate-200 py-2.5 px-4 text-sm text-slate-800 font-semibold outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition disabled:opacity-60"
+
+            {editingSlots ? (
+              <SlotsEditor
+                slots={slots}
+                onCancel={() => setEditingSlots(false)}
+                onSaved={(saved) => {
+                  setSlots(saved);
+                  setEditingSlots(false);
+                  fetchBlogs(); // queued posts may have moved to a new time
+                  const keep = saved.find((s) => s.id === slotId) || saved[0];
+                  if (keep) pickSlot(keep);
+                }}
               />
-            </div>
-            <div className="rounded-xl bg-slate-50/60 border border-slate-200 p-3.5 space-y-1.5 text-[11px] text-slate-500 leading-relaxed">
-              <div className="flex justify-between gap-2">
-                <span>Publish time</span>
-                <span className="font-bold text-slate-700">{PUBLISH_HOUR_IST}:00 AM IST, 1 per day</span>
+            ) : (
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">Publishing slot</label>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {slots.map((s) => {
+                    const queued = usedDays(blogs, s.time);
+                    const last = [...queued].sort().pop();
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        disabled={running}
+                        onClick={() => pickSlot(s)}
+                        className={`rounded-xl border px-3 py-2 text-left transition cursor-pointer disabled:opacity-60 ${
+                          slot?.id === s.id ? "border-indigo-500 bg-indigo-50 ring-2 ring-indigo-500/15" : "border-slate-200 hover:bg-slate-50"
+                        }`}
+                      >
+                        <span className="block text-xs font-bold text-slate-800">{s.name}</span>
+                        <span className="block text-[11px] font-semibold text-indigo-700">{timeLabel(s.time)} IST</span>
+                        <span className="block text-[10px] text-slate-400">
+                          {queued.size ? `${queued.size} queued · last ${new Date(`${last}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })}` : "Empty queue"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">How often</label>
+                <select
+                  value={frequency}
+                  disabled={running}
+                  onChange={(e) => setFrequency(e.target.value)}
+                  className="mt-2 block w-full rounded-xl border border-slate-200 py-2.5 px-3 text-xs text-slate-800 font-semibold outline-none focus:border-blue-500 transition disabled:opacity-60"
+                >
+                  {FREQUENCIES.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">First post on</label>
+                <input
+                  type="date"
+                  value={startDate}
+                  disabled={running}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="mt-2 block w-full rounded-xl border border-slate-200 py-2 px-3 text-xs text-slate-800 font-semibold outline-none focus:border-blue-500 transition disabled:opacity-60"
+                />
+              </div>
+            </div>
+
+            <label className="flex items-start gap-2 text-[11px] text-slate-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={fillGaps}
+                disabled={running || !slot}
+                onChange={(e) => {
+                  setFillGaps(e.target.checked);
+                  if (slot) pickSlot(slot, e.target.checked);
+                }}
+                className="mt-0.5 accent-indigo-600"
+              />
+              <span>
+                <b>Fill gaps first</b>: use free days in this slot (e.g. after you deleted a post) before adding days at the end
+              </span>
+            </label>
+
+            <div className="rounded-xl bg-slate-50/60 border border-slate-200 p-3.5 space-y-1.5 text-[11px] text-slate-500 leading-relaxed">
               {firstSlot && (
                 <div className="flex justify-between gap-2">
                   <span>First post</span>
@@ -467,9 +558,10 @@ export default function BulkImport() {
                   <span className="font-bold text-slate-700">{formatIst(lastSlot)}</span>
                 </div>
               )}
+              {!firstSlot && <span>Read your blogs to see their go-live dates.</span>}
             </div>
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              Defaults to the day after your last scheduled post. Days that already have a scheduled post are skipped.
+              Each slot is its own queue: the start date defaults to the day after that slot&apos;s last post, so Morning and Evening posts can go out on the same day.
             </p>
           </div>
 

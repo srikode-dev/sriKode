@@ -8,6 +8,7 @@ import apiTracker from "./src/config/apiTracker.js";
 import { NODE_ENV, PORT } from "./src/config/envConfig.js";
 import { checkScheduledBlogs } from "./src/services/scheduleService.js";
 import { processPendingShares } from "./src/services/social/index.js";
+import { processEmailOutbox } from "./src/services/emailOutbox.js";
 
 // Connect to MongoDB
 connectDb();
@@ -33,6 +34,9 @@ if (process.env.VERCEL === "1") {
 
   // Retry social shares that failed for a temporary reason (they wait 15-30 minutes between tries)
   setInterval(() => processPendingShares().catch((err) => logger.error(`Social share retry error: ${err.message}`)), 5 * 60 * 1000);
+
+  // Email outbox: digests at their time, and emails the quota held back
+  setInterval(() => processEmailOutbox().catch((err) => logger.error(`Email outbox error: ${err.message}`)), 5 * 60 * 1000);
 
 }
 
