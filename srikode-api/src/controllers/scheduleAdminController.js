@@ -1,5 +1,4 @@
 import Blog from "../models/Blog.js";
-import ImportTask from "../models/ImportTask.js";
 import logger from "../config/logger.js";
 import { deleteUnusedImages, blogImageUrls } from "../services/imageCleanupService.js";
 import { forgetUnsentShares } from "../services/social/index.js";
@@ -113,9 +112,6 @@ export const deleteAllUpcoming = async (req, res) => {
     const ids = upcoming.map((b) => b._id);
     const result = await Blog.deleteMany({ _id: { $in: ids }, isPublished: false });
     await forgetUnsentShares(ids);
-    // Their history entries are no longer useful
-    await ImportTask.updateMany({ "items.blog": { $in: ids } }, { $pull: { items: { blog: { $in: ids } } } });
-    await ImportTask.deleteMany({ items: { $size: 0 } });
     // Their images go too (anything still shown on the site is kept)
     const images = await deleteUnusedImages(upcoming.flatMap(blogImageUrls), { reason: "Start Fresh delete" });
     logger.warn(`Deleted ${result.deletedCount} upcoming (unpublished scheduled/paused) blog(s) via Start Fresh, ${images.deleted} image(s) removed from ImageKit`);

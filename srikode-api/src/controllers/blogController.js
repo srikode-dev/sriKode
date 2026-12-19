@@ -3,7 +3,6 @@ import Subscriber from "../models/Subscriber.js";
 import BlogAnalytics from "../models/BlogAnalytics.js";
 import logger from "../config/logger.js";
 import { sendNewBlogNotificationEmail } from "../services/resendService.js";
-import ImportTask from "../models/ImportTask.js";
 import mongoose from "mongoose";
 import { deleteUnusedImages, blogImageUrls } from "../services/imageCleanupService.js";
 import { queueSocialShares, forgetUnsentShares } from "../services/social/index.js";
@@ -486,7 +485,6 @@ export const deleteBlogAdmin = async (req, res) => {
 
     await Blog.findByIdAndDelete(id);
     await forgetUnsentShares([blog._id]);
-    await ImportTask.updateMany({ "items.blog": blog._id }, { $pull: { items: { blog: blog._id } } });
     const images = await deleteUnusedImages(blogImageUrls(blog), { reason: `deleted "${blog.slug}"` });
 
     logger.info(`Blog deleted by admin: "${blog.title}" (${images.deleted} image(s) removed from ImageKit)`);
@@ -517,8 +515,6 @@ export const deleteManyBlogsAdmin = async (req, res) => {
     const result = await Blog.deleteMany({ _id: { $in: found } });
     await forgetUnsentShares(found);
 
-    await ImportTask.updateMany({ "items.blog": { $in: found } }, { $pull: { items: { blog: { $in: found } } } });
-    await ImportTask.deleteMany({ items: { $size: 0 } });
     const images = await deleteUnusedImages(blogs.flatMap(blogImageUrls), { reason: `bulk delete of ${blogs.length} blog(s)` });
 
     const live = blogs.filter((b) => b.isPublished).length;

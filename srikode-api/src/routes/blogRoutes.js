@@ -14,22 +14,9 @@ import {
 import multer from "multer";
 import {
   getImageKitAuthParams,
-  convertAndUploadImage,
-  generateAndUploadImage,
-  getImageGenStatus
+  convertAndUploadImage
 } from "../controllers/imagekitController.js";
-import {
-  listImportTasks,
-  createImportTask,
-  addImportItem,
-  retryImportImage,
-  scanMissingImages,
-  deleteImportItem,
-  deleteImportTask,
-  attachImportImage,
-  runAutofillNow,
-  queueImageRedo
-} from "../controllers/importTaskController.js";
+import { listImageSlots, saveImageSlots } from "../controllers/imageStudioController.js";
 import {
   getUpcomingSummary,
   backupUpcoming,
@@ -194,24 +181,23 @@ router.post("/admin/upload-image", handleImageUpload, convertAndUploadImage);
 
 /**
  * @swagger
- * /blogs/admin/generate-image/status:
+ * /blogs/admin/image-studio:
  *   get:
- *     summary: Check whether AI image generation is configured
+ *     summary: Every image slot (cover and figures) of every post, to fill images on one screen
+ *     description: A slot is listed when it has a prompt or is missing its image. Scheduled posts come first, soonest first.
  *     tags: [Blogs]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: show
+ *         schema: { type: string, enum: [missing, all], default: missing }
  *     responses:
  *       200:
- *         description: "{ configured: boolean, provider: string }"
- */
-router.get("/admin/generate-image/status", getImageGenStatus);
-
-/**
- * @swagger
- * /blogs/admin/generate-image:
+ *         description: "{ posts: [{ blogId, title, slug, status, goLiveAt, slots: [...] }], totals }"
  *   post:
- *     summary: Generate an image from a prompt with AI and upload it
- *     description: Generates an image with Cloudflare Workers AI (free tier), crops it to 1200x630 (cover) or 1200x800 (inline), converts it to WebP and uploads it to ImageKit.
+ *     summary: Save many images at once (URLs from /blogs/admin/upload-image)
+ *     description: Replaced images are deleted from ImageKit unless something else still uses them.
  *     tags: [Blogs]
  *     security:
  *       - bearerAuth: []
@@ -221,211 +207,22 @@ router.get("/admin/generate-image/status", getImageGenStatus);
  *         application/json:
  *           schema:
  *             type: object
- *             required: [prompt]
  *             properties:
- *               prompt: { type: string, maxLength: 2048 }
- *               name: { type: string, description: "Base file name, e.g. the blog slug" }
- *               kind: { type: string, enum: [cover, inline], default: cover }
+ *               items:
+ *                 type: array
+ *                 maxItems: 200
+ *                 items:
+ *                   type: object
+ *                   properties:
+ *                     blogId: { type: string }
+ *                     slot: { type: string, description: '"cover" or "block-<index>" (position of the image block in the post)' }
+ *                     url: { type: string }
  *     responses:
  *       200:
- *         description: Uploaded WebP image URL and dimensions
- *       400:
- *         description: Missing prompt or invalid kind
- *       429:
- *         description: Daily free image quota reached
- *       503:
- *         description: AI image generation not configured
+ *         description: "{ saved, failed, results, oldImagesDeleted }"
  */
-router.post("/admin/generate-image", generateAndUploadImage);
-
-/**
- * @swagger
- * /blogs/admin/import-tasks:
- *   get:
- *     summary: List bulk import history
- *     description: Returns bulk import runs with each blog's image status. Blogs that are live or deleted are removed automatically, and images added later in the editor are marked done.
- *     tags: [Blogs]
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: Import runs, newest first
- *   post:
- *     summary: Start a bulk import history run
- *     tags: [Blogs]
- *     security:
- *       - bearerAuth: []
- *     requestBody:
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               label: { type: string }
- *     responses:
- *       201:
- *         description: Created run
- */
-router.get("/admin/import-tasks", listImportTasks);
-router.post("/admin/import-tasks", createImportTask);
-
-/**
- * @swagger
- * /blogs/admin/import-tasks/scan:
- *   post:
- *     summary: Track scheduled blogs that are missing images
- *     description: Creates a history run for scheduled, not-yet-live blogs with missing cover or in-article images that are not already tracked.
- *     tags: [Blogs]
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: Nothing to track
- *       201:
- *         description: Created run
- */
-router.post("/admin/import-tasks/scan", scanMissingImages);
-
-/**
- * @swagger
- * /blogs/admin/import-tasks/{id}:
- *   delete:
- *     summary: Delete a bulk import run from history (blogs are not touched)
- *     tags: [Blogs]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - { in: path, name: id, required: true, schema: { type: string } }
- *     responses:
- *       200:
- *         description: Deleted
- */
-router.delete("/admin/import-tasks/:id", deleteImportTask);
-
-/**
- * @swagger
- * /blogs/admin/import-tasks/{id}/items:
- *   post:
- *     summary: Record one blog's result in a bulk import run
- *     tags: [Blogs]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - { in: path, name: id, required: true, schema: { type: string } }
- *     responses:
- *       200:
- *         description: Recorded item
- */
-router.post("/admin/import-tasks/:id/items", addImportItem);
-
-/**
- * @swagger
- * /blogs/admin/import-tasks/{id}/items/{itemId}:
- *   delete:
- *     summary: Remove one blog from a bulk import run's history
- *     tags: [Blogs]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - { in: path, name: id, required: true, schema: { type: string } }
- *       - { in: path, name: itemId, required: true, schema: { type: string } }
- *     responses:
- *       200:
- *         description: Removed
- */
-router.delete("/admin/import-tasks/:id/items/:itemId", deleteImportItem);
-
-/**
- * @swagger
- * /blogs/admin/import-tasks/{id}/items/{itemId}/images/{imageId}/retry:
- *   post:
- *     summary: Retry one missing or failed AI image
- *     description: Generates the image again and attaches it to the blog (cover or in-article figure).
- *     tags: [Blogs]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - { in: path, name: id, required: true, schema: { type: string } }
- *       - { in: path, name: itemId, required: true, schema: { type: string } }
- *       - { in: path, name: imageId, required: true, schema: { type: string } }
- *     responses:
- *       200:
- *         description: Image generated and attached; returns the updated item
- *       429:
- *         description: Daily free image quota reached
- *       502:
- *         description: Generation failed; returns the updated item with the error
- */
-router.post("/admin/import-tasks/:id/items/:itemId/images/:imageId/retry", retryImportImage);
-
-/**
- * @swagger
- * /blogs/admin/import-tasks/{id}/items/{itemId}/images/{imageId}/attach:
- *   post:
- *     summary: Attach an image you uploaded yourself
- *     description: Sets an already-uploaded image URL (from /blogs/admin/upload-image) as the blog's cover or in-article figure and marks it done in history.
- *     tags: [Blogs]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - { in: path, name: id, required: true, schema: { type: string } }
- *       - { in: path, name: itemId, required: true, schema: { type: string } }
- *       - { in: path, name: imageId, required: true, schema: { type: string } }
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required: [url]
- *             properties:
- *               url: { type: string }
- *     responses:
- *       200:
- *         description: Attached; returns the updated item
- */
-router.post("/admin/import-tasks/:id/items/:itemId/images/:imageId/attach", attachImportImage);
-
-/**
- * @swagger
- * /blogs/admin/import-tasks/autofill:
- *   post:
- *     summary: Generate missing images now, earliest go-live first
- *     description: Runs the same earliest-first fill as the daily job, for up to ~25 seconds or until the free quota runs out.
- *     tags: [Blogs]
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: "{ summary: { generated, failed, remaining, stoppedBy } }"
- */
-router.post("/admin/import-tasks/autofill", runAutofillNow);
-
-/**
- * @swagger
- * /blogs/admin/import-tasks/{id}/redo:
- *   post:
- *     summary: Queue images to be regenerated
- *     description: Marks images of a run (or one blog / one image) to be regenerated, e.g. with a better AI model. Current images stay on the blogs until replaced.
- *     tags: [Blogs]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - { in: path, name: id, required: true, schema: { type: string } }
- *     requestBody:
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               itemId: { type: string }
- *               imageId: { type: string }
- *     responses:
- *       200:
- *         description: "{ queued: number, task }"
- */
-router.post("/admin/import-tasks/:id/redo", queueImageRedo);
-
+router.get("/admin/image-studio", listImageSlots);
+router.post("/admin/image-studio", saveImageSlots);
 
 /**
  * @swagger

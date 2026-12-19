@@ -35,7 +35,6 @@ import BlogAiImportModal from "../components/BlogAiImportModal.jsx";
 import SocialShareCard from "../components/SocialShareCard.jsx";
 import { toast } from "sonner";
 import { getClientBaseUrl, slugify } from "../utils/urlHelper.js";
-import { generateAiImage } from "../utils/bulkImport.js";
 
 export default function BlogEditor() {
   const { id } = useParams();
@@ -67,8 +66,6 @@ export default function BlogEditor() {
   // Social auto-posting for this post
   const [socialCaption, setSocialCaption] = useState("");
   const [skipSocial, setSkipSocial] = useState(false);
-  // "cover" or an image block index while an AI image is being generated
-  const [aiGenerating, setAiGenerating] = useState(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingBlockIndex, setUploadingBlockIndex] = useState(null);
 
@@ -256,33 +253,6 @@ export default function BlogEditor() {
 
   const deleteBlock = (index) => {
     setContent(content.filter((_, idx) => idx !== index));
-  };
-
-  // Generate an image from its AI prompt (Cloudflare Workers AI, free) and drop the URL in place.
-  // kind: "cover" for the cover image, "inline" for an image block at `index`.
-  const handleAiGenerate = async (kind, prompt, index = null) => {
-    if (!prompt || aiGenerating !== null) return;
-    const key = kind === "cover" ? "cover" : index;
-    const baseName = slugify(slug || title) || "blog";
-    setAiGenerating(key);
-    try {
-      const url = await generateAiImage({
-        prompt,
-        kind,
-        name: kind === "cover" ? `${baseName}-cover` : `${baseName}-figure-${index + 1}`,
-      });
-      if (kind === "cover") {
-        setCoverImage(url);
-      } else {
-        // Functional update: the user may have edited other blocks while the image was generating
-        setContent((prev) => prev.map((block, idx) => (idx === index ? { ...block, src: url } : block)));
-      }
-      toast.success("AI image generated. Save the article to keep it.");
-    } catch (err) {
-      toast.error(err.message || "AI image generation failed.");
-    } finally {
-      setAiGenerating(null);
-    }
   };
 
   const moveBlock = (index, direction) => {
@@ -909,18 +879,9 @@ export default function BlogEditor() {
                             <div className="flex items-center justify-between">
                               <span className="font-bold text-indigo-900 flex items-center gap-1.5 text-[11px]">
                                 <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
-                                AI Diagram Prompt
+                                Image Prompt
                               </span>
                               <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  disabled={aiGenerating !== null}
-                                  onClick={() => handleAiGenerate("inline", block.imagePrompt, index)}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-600 text-[10px] font-bold text-white hover:bg-indigo-500 transition cursor-pointer disabled:opacity-60"
-                                >
-                                  {aiGenerating === index ? <Loader className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
-                                  {aiGenerating === index ? "Generating…" : block.src ? "Regenerate" : "Generate with AI"}
-                                </button>
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -1564,18 +1525,9 @@ export default function BlogEditor() {
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-indigo-900 flex items-center gap-1.5 text-[11px]">
                     <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
-                    AI Cover Prompt
+                    Cover Prompt
                   </span>
                   <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={aiGenerating !== null}
-                      onClick={() => handleAiGenerate("cover", coverImagePrompt)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-600 text-[10px] font-bold text-white hover:bg-indigo-500 transition cursor-pointer disabled:opacity-60"
-                    >
-                      {aiGenerating === "cover" ? <Loader className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
-                      {aiGenerating === "cover" ? "Generating…" : coverImage ? "Regenerate" : "Generate with AI"}
-                    </button>
                     <button
                       type="button"
                       onClick={() => {

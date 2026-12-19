@@ -1,7 +1,6 @@
 import express from "express";
 import crypto from "crypto";
-import { CRON_SECRET, IMAGE_AUTOFILL_BUDGET_MS } from "../config/envConfig.js";
-import { autofillMissingImages } from "../controllers/importTaskController.js";
+import { CRON_SECRET } from "../config/envConfig.js";
 import { checkScheduledBlogs } from "../services/scheduleService.js";
 import { processPendingShares } from "../services/social/index.js";
 import logger from "../config/logger.js";
@@ -40,32 +39,6 @@ router.get("/publish", async (req, res) => {
   } catch (error) {
     logger.error(`Cron publish error: ${error.message}`);
     return res.status(500).json({ success: false, message: "Publish run failed." });
-  }
-});
-
-/**
- * @swagger
- * /cron/fill-images:
- *   get:
- *     summary: Daily job - generate missing blog images, earliest go-live first
- *     description: Called by Vercel Cron right after the Cloudflare free quota resets. Requires "Authorization Bearer CRON_SECRET".
- *     tags: [Blogs]
- *     responses:
- *       200:
- *         description: "{ summary: { generated, failed, remaining, stoppedBy } }"
- *       401:
- *         description: Missing or wrong cron secret
- */
-router.get("/fill-images", async (req, res) => {
-  if (!isCronAuthorized(req)) {
-    return res.status(401).json({ success: false, message: "Unauthorized" });
-  }
-  try {
-    const summary = await autofillMissingImages({ timeBudgetMs: IMAGE_AUTOFILL_BUDGET_MS });
-    return res.status(200).json({ success: true, summary });
-  } catch (error) {
-    logger.error(`Cron fill-images error: ${error.message}`);
-    return res.status(500).json({ success: false, message: "Autofill failed." });
   }
 });
 
