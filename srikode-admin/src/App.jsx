@@ -13,7 +13,7 @@ import Analytics from "./pages/Analytics.jsx";
 import Blogs from "./pages/Blogs.jsx";
 import BlogEditor from "./pages/BlogEditor.jsx";
 import BulkImport from "./pages/BulkImport.jsx";
-import ImportHistory from "./pages/ImportHistory.jsx";
+import ImageStudio from "./pages/ImageStudio.jsx";
 import Social from "./pages/Social.jsx";
 import Videos from "./pages/Videos.jsx";
 import Comments from "./pages/Comments.jsx";
@@ -66,7 +66,7 @@ export default function App() {
           <Route path="blogs" element={<Blogs />} />
           <Route path="blogs/new" element={<BlogEditor />} />
           <Route path="blogs/bulk" element={<BulkImport />} />
-          <Route path="blogs/imports" element={<ImportHistory />} />
+          <Route path="images" element={<ImageStudio />} />
           <Route path="social" element={<Social />} />
           <Route path="blogs/edit/:id" element={<BlogEditor />} />
 

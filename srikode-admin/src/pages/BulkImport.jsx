@@ -14,7 +14,7 @@ import {
   Image as ImageIcon,
   FileText,
   Trash2,
-  History,
+  Images,
 } from "lucide-react";
 import { toast } from "sonner";
 import axiosInstance from "../api/axiosInstance.js";
@@ -30,9 +30,6 @@ import {
   formatIst,
   toBlogPayload,
   pendingInlineImages,
-  getImageGenStatus,
-  generateAiImage,
-  historyApi,
   PUBLISH_HOUR_IST,
 } from "../utils/bulkImport.js";
 
@@ -52,7 +49,7 @@ const STATUS_LABELS = {
   invalid: "Can't parse",
   working: "Working…",
   done: "Scheduled",
-  partial: "Scheduled, images missing",
+  partial: "Scheduled · add images",
   failed: "Failed",
 };
 
@@ -62,8 +59,6 @@ export default function BulkImport() {
   const [rawText, setRawText] = useState("");
   const [items, setItems] = useState([]);
   const [startDate, setStartDate] = useState("");
-  const [generateImages, setGenerateImages] = useState(true);
-  const [aiAvailable, setAiAvailable] = useState(null);
   const [running, setRunning] = useState(false);
   const stopRef = useRef(false);
   const fileInputRef = useRef(null);
@@ -71,10 +66,6 @@ export default function BulkImport() {
   useEffect(() => {
     // Default start = the day after the last post already in the schedule queue
     fetchBlogs().then(() => setStartDate((current) => current || suggestStartDate(useBlogStore.getState().blogs)));
-    getImageGenStatus().then((ok) => {
-      setAiAvailable(ok);
-      if (!ok) setGenerateImages(false);
-    });
   }, [fetchBlogs]);
 
   const existingSlugs = useMemo(() => new Set(blogs.map((b) => b.slug)), [blogs]);
@@ -127,7 +118,7 @@ export default function BulkImport() {
         slug,
         status: duplicate ? "exists" : "ready",
         message: duplicate ? "A blog with this slug already exists" : "",
-        imageCount: (parsed.coverImagePrompt ? 1 : 0) + pendingInlineImages(parsed.content).length,
+        imageCount: (parsed.coverImage ? 0 : 1) + pendingInlineImages(parsed.content).length,
       };
     });
     setItems(next);
@@ -146,55 +137,6 @@ export default function BulkImport() {
 
   const removeItem = (key) => setItems((prev) => prev.filter((i) => i.key !== key));
 
-  // Every AI image a blog needs: its cover and each in-article figure that has a prompt.
-  // `figure` is the 1-based position among all image blocks, matching how the server numbers them.
-  const imageJobsFor = (parsed) => {
-    const jobs = [];
-    if (parsed.coverImagePrompt && !parsed.coverImage) {
-      jobs.push({ kind: "cover", blockIndex: null, figure: null, prompt: parsed.coverImagePrompt, status: "pending", url: "", error: "" });
-    }
-    let figure = 0;
-    parsed.content.forEach((block, idx) => {
-      if (block.type !== "image") return;
-      figure++;
-      if (block.imagePrompt && !block.src) {
-        jobs.push({ kind: "inline", blockIndex: idx, figure, prompt: block.imagePrompt, status: "pending", url: "", error: "" });
-      }
-    });
-    return jobs;
-  };
-
-  // Generates one blog's images. Returns { coverImage, content, jobs, quotaHit }; each job ends
-  // as done / failed (with the reason) / pending (not attempted), which is what history records.
-  const generateImagesFor = async (item, onProgress) => {
-    const { parsed, slug } = item;
-    let coverImage = parsed.coverImage || "";
-    const content = parsed.content.map((b) => ({ ...b }));
-    const jobs = imageJobsFor(parsed);
-
-    for (let j = 0; j < jobs.length; j++) {
-      if (stopRef.current) break;
-      const job = jobs[j];
-      onProgress(`Image ${j + 1}/${jobs.length} (${job.kind === "cover" ? "cover" : `figure ${job.figure}`})…`);
-      try {
-        const url = await generateAiImage({
-          prompt: job.prompt,
-          name: job.kind === "cover" ? `${slug}-cover` : `${slug}-figure-${job.figure}`,
-          kind: job.kind,
-        });
-        job.status = "done";
-        job.url = url;
-        if (job.kind === "cover") coverImage = url;
-        else content[job.blockIndex] = { ...content[job.blockIndex], src: url };
-      } catch (err) {
-        job.status = "failed";
-        job.error = err.message || "Image generation failed";
-        if (err.quota) return { coverImage, content, jobs, quotaHit: err.message };
-      }
-    }
-    return { coverImage, content, jobs, quotaHit: null };
-  };
-
   const handleRun = async () => {
     const queue = items.filter((i) => i.status === "ready" || i.status === "failed");
     if (!queue.length) {
@@ -211,67 +153,30 @@ export default function BulkImport() {
     setItems((prev) => prev.map((i) => (slots[i.key] && queue.some((q) => q.key === i.key) ? { ...i, plannedAt: slots[i.key] } : i)));
     stopRef.current = false;
     setRunning(true);
-    let useImages = generateImages && aiAvailable;
     let created = 0;
-
-    // History record for this run; the import still works if it can't be created
-    let taskId = null;
-    try {
-      const label = `${queue.length} blog${queue.length === 1 ? "" : "s"} · ${formatIst(new Date().toISOString())}`;
-      taskId = (await historyApi.create(label))?._id || null;
-    } catch {
-      toast.warning("Couldn't start import history; blogs will still be scheduled.");
-    }
-    const record = (entry) => {
-      if (taskId) historyApi.addItem(taskId, entry).catch(() => {});
-    };
+    let imagesNeeded = 0;
 
     for (const item of queue) {
       if (stopRef.current) break;
       const scheduledAt = slots[item.key];
-      updateItem(item.key, { status: "working", message: "Starting…" });
-
-      let images = { coverImage: undefined, content: undefined, jobs: imageJobsFor(item.parsed), quotaHit: null };
-      if (useImages && images.jobs.length > 0) {
-        images = await generateImagesFor(item, (message) => updateItem(item.key, { message }));
-        if (images.quotaHit) {
-          useImages = false;
-          toast.warning(`${images.quotaHit} Remaining blogs will be scheduled without images.`);
-        }
-      }
-      const missing = images.jobs.filter((j) => j.status !== "done");
-      const historyImages = images.jobs.map(({ kind, blockIndex, figure, prompt, status, url, error }) => ({
-        kind, blockIndex, figure, prompt, status, url, error,
-      }));
-
-      updateItem(item.key, { message: "Saving & scheduling…" });
+      updateItem(item.key, { status: "working", message: "Saving & scheduling…" });
       try {
         const { data } = await axiosInstance.post(
           "/blogs/admin/post",
-          toBlogPayload(item.parsed, scheduledAt, { coverImage: images.coverImage, content: images.content })
+          toBlogPayload(item.parsed, scheduledAt)
         );
         created++;
-        const firstError = missing.find((j) => j.error)?.error;
+        const missing = item.imageCount || 0;
+        imagesNeeded += missing;
         updateItem(item.key, {
-          status: missing.length ? "partial" : "done",
+          status: missing ? "partial" : "done",
           scheduledAt: data.blog?.scheduledAt || scheduledAt,
           blogId: data.blog?._id,
-          message: missing.length
-            ? `${missing.length} image${missing.length === 1 ? "" : "s"} missing${firstError ? `: ${firstError}` : ""}. Retry from Import History.`
-            : "",
-        });
-        record({
-          blog: data.blog?._id,
-          title: item.parsed.title,
-          slug: data.blog?.slug || item.slug,
-          scheduledAt: data.blog?.scheduledAt || scheduledAt,
-          saveStatus: "saved",
-          images: historyImages,
+          message: missing ? `${missing} image${missing === 1 ? "" : "s"} to add in Image Studio.` : "",
         });
       } catch (err) {
         const message = err.response?.data?.message || err.message || "Could not save this blog";
         updateItem(item.key, { status: "failed", plannedAt: null, message });
-        record({ title: item.parsed.title, slug: item.slug, scheduledAt, saveStatus: "failed", saveError: message, images: historyImages });
       }
     }
 
@@ -281,7 +186,9 @@ export default function BulkImport() {
     fetchBlogs();
     toast.success(
       stopRef.current ? `Stopped. ${created} blog(s) scheduled.` : `Done! ${created} blog(s) scheduled.`,
-      taskId ? { action: { label: "View history", onClick: () => navigate("/blogs/imports") } } : undefined
+      imagesNeeded
+        ? { description: `${imagesNeeded} image(s) to add.`, action: { label: "Open Image Studio", onClick: () => navigate("/images") } }
+        : undefined
     );
   };
 
@@ -333,11 +240,11 @@ export default function BulkImport() {
 
         <div className="flex items-center gap-2 flex-wrap">
           <Link
-            to="/blogs/imports"
+            to="/images"
             className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-2xs active:scale-[0.98] transition cursor-pointer"
           >
-            <History className="h-3.5 w-3.5 text-indigo-600" />
-            <span>Import History</span>
+            <Images className="h-3.5 w-3.5 text-indigo-600" />
+            <span>Image Studio</span>
           </Link>
           <input
             ref={fileInputRef}
@@ -517,14 +424,14 @@ export default function BulkImport() {
               </div>
               <p className="mt-1 text-xs text-blue-700/80 leading-relaxed">
                 Paste or upload your blogs and click <strong>Read Blogs</strong>. Check the queue, then click <strong>Import &amp; Schedule</strong>.
-                Each blog is saved as a scheduled post, one per day at {PUBLISH_HOUR_IST}:00 AM IST, with its cover and in-article images generated by AI.
+                Each blog is saved as a scheduled post, one per day at {PUBLISH_HOUR_IST}:00 AM IST. Then add all the images on one screen in <strong>Image Studio</strong>.
                 Blogs whose slug already exists are skipped, so re-importing a file never creates duplicates.
               </p>
             </div>
           )}
         </div>
 
-        {/* Right sidebar: schedule + AI images */}
+        {/* Right sidebar: schedule + images */}
         <div className="space-y-6">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
@@ -566,45 +473,18 @@ export default function BulkImport() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">AI Images</h3>
-            <div className={`p-3.5 rounded-xl border transition ${generateImages ? "bg-indigo-50/70 border-indigo-200" : "bg-slate-50/60 border-slate-200"}`}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                    <Sparkles className={`h-4 w-4 ${generateImages ? "text-indigo-600" : "text-slate-400"}`} />
-                    Generate images with AI
-                  </div>
-                  <p className="text-[11px] text-slate-500 leading-relaxed">
-                    {aiAvailable === null
-                      ? "Checking server setup…"
-                      : aiAvailable
-                      ? `Free Cloudflare AI makes the cover and in-article images from each blog's prompts (${imagesToMake} ${imagesToMake === 1 ? "image" : "images"}).`
-                      : "Not set up yet. Blogs will be scheduled without images."}
-                  </p>
-                </div>
-                <label className={`relative inline-flex items-center shrink-0 mt-0.5 ${aiAvailable && !running ? "cursor-pointer" : "cursor-not-allowed opacity-60"}`}>
-                  <input
-                    type="checkbox"
-                    className="sr-only"
-                    checked={generateImages}
-                    disabled={running || !aiAvailable}
-                    onChange={(e) => setGenerateImages(e.target.checked)}
-                  />
-                  <div className={`block h-5 w-9 rounded-full transition-colors duration-200 ${generateImages ? "bg-indigo-600" : "bg-slate-300"}`}></div>
-                  <div className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform duration-200 ${generateImages ? "translate-x-4" : "translate-x-0"}`}></div>
-                </label>
-              </div>
-            </div>
-            {aiAvailable === false ? (
-              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-[11px] text-amber-800 leading-relaxed">
-                Add <code className="font-mono font-bold">CLOUDFLARE_ACCOUNT_ID</code> and <code className="font-mono font-bold">CLOUDFLARE_API_TOKEN</code> to the API <code className="font-mono font-bold">.env</code>, then restart the API.
-              </div>
-            ) : (
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                Free quota resets daily at 5:30 AM IST. If it runs out mid-import, the rest are scheduled without images: open them later and click <strong>Generate with AI</strong>.
-              </p>
-            )}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Images</h3>
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              Posts are scheduled without images ({imagesToMake} {imagesToMake === 1 ? "image" : "images"} needed). Afterwards, Image Studio lists every missing image of every post on one screen, soonest post first: copy the prompt, make the image in Gemini or ChatGPT, paste or drop it in, then save them all at once.
+            </p>
+            <Link
+              to="/images"
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition"
+            >
+              <Images className="h-3.5 w-3.5" />
+              Open Image Studio
+            </Link>
           </div>
 
           <StartFreshPanel disabled={running} onChange={() => fetchBlogs()} />

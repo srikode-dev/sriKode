@@ -19,7 +19,7 @@ import {
   CalendarClock,
   ChevronDown,
   Upload,
-  History
+  Images
 } from "lucide-react";
 import useBlogStore from "../store/blogStore.js";
 import { toast } from "sonner";
@@ -201,11 +201,11 @@ export default function Blogs() {
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <Link
-            to="/blogs/imports"
+            to="/images"
             className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm px-5 py-3 active:scale-[0.98] transition cursor-pointer"
           >
-            <History className="h-4 w-4 text-indigo-600" />
-            Import History
+            <Images className="h-4 w-4 text-indigo-600" />
+            Image Studio
           </Link>
           <Link
             to="/blogs/bulk"

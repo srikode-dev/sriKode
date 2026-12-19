@@ -159,86 +159,36 @@ export const toBlogPayload = (parsed, scheduledAtIso, { coverImage, content } = 
   },
 });
 
-/** Image blocks that have a prompt but no image yet */
+/** Image blocks that still need an image */
 export const pendingInlineImages = (content = []) =>
-  content.map((block, idx) => ({ block, idx })).filter(({ block }) => block.type === "image" && block.imagePrompt && !block.src);
+  content.map((block, idx) => ({ block, idx })).filter(({ block }) => block.type === "image" && !block.src);
 
-export const getImageGenStatus = async () => {
-  try {
-    const { data } = await axiosInstance.get("/blogs/admin/generate-image/status");
-    return !!data.configured;
-  } catch {
-    return false;
-  }
-};
+const apiError = (err, fallback) => new Error(err.response?.data?.message || err.message || fallback, { cause: err });
 
-/** Generates one AI image on the server; resolves to its URL or throws with a readable message. */
-export const generateAiImage = async ({ prompt, name, kind }) => {
-  try {
-    const { data } = await axiosInstance.post(
-      "/blogs/admin/generate-image",
-      { prompt, name, kind },
-      { timeout: 90 * 1000 }
-    );
-    return data.url;
-  } catch (err) {
-    const message = err.response?.data?.message || err.message || "Image generation failed";
-    const error = new Error(message);
-    error.quota = err.response?.status === 429;
-    throw error;
-  }
-};
+// ── Image Studio: fill every post's images on one screen ───────────────────────
 
-// ── Import history (server-side record of every bulk run) ──────────────────────
-
-const apiError = (err, fallback) => {
-  const error = new Error(err.response?.data?.message || err.message || fallback);
-  error.quota = err.response?.status === 429;
-  error.item = err.response?.data?.item;
-  return error;
-};
-
-export const historyApi = {
-  list: async () => (await axiosInstance.get("/blogs/admin/import-tasks")).data.tasks || [],
-  create: async (label) => (await axiosInstance.post("/blogs/admin/import-tasks", { label })).data.task,
-  addItem: async (taskId, item) => (await axiosInstance.post(`/blogs/admin/import-tasks/${taskId}/items`, item)).data.item,
-  scan: async () => (await axiosInstance.post("/blogs/admin/import-tasks/scan")).data,
-  removeItem: async (taskId, itemId) => axiosInstance.delete(`/blogs/admin/import-tasks/${taskId}/items/${itemId}`),
-  removeTask: async (taskId) => axiosInstance.delete(`/blogs/admin/import-tasks/${taskId}`),
-  /** Retries one image; resolves to the updated item, or throws with err.item set to the updated item. */
-  retryImage: async (taskId, itemId, imageId) => {
+export const imageStudioApi = {
+  /** show: "missing" (default) or "all". Resolves to { posts, totals }. */
+  list: async (show = "missing") => {
     try {
-      const { data } = await axiosInstance.post(
-        `/blogs/admin/import-tasks/${taskId}/items/${itemId}/images/${imageId}/retry`,
-        {},
-        { timeout: 90 * 1000 }
-      );
-      return data.item;
+      return (await axiosInstance.get("/blogs/admin/image-studio", { params: { show } })).data;
     } catch (err) {
-      throw apiError(err, "Retry failed");
+      throw apiError(err, "Couldn't load image slots");
+    }
+  },
+  /** items: [{ blogId, slot, url }]. Resolves to { saved, failed, results, oldImagesDeleted }. */
+  save: async (items) => {
+    try {
+      return (await axiosInstance.post("/blogs/admin/image-studio", { items }, { timeout: 90 * 1000 })).data;
+    } catch (err) {
+      throw apiError(err, "Saving failed");
     }
   },
 };
 
-// ── Your own images (e.g. made in ChatGPT) ─────────────────────────────────────
-
-historyApi.attach = async (taskId, itemId, imageId, url) => {
-  try {
-    const { data } = await axiosInstance.post(
-      `/blogs/admin/import-tasks/${taskId}/items/${itemId}/images/${imageId}/attach`,
-      { url }
-    );
-    return data.item;
-  } catch (err) {
-    throw apiError(err, "Attach failed");
-  }
-};
-
-historyApi.autofill = async () => (await axiosInstance.post("/blogs/admin/import-tasks/autofill", {}, { timeout: 90 * 1000 })).data.summary;
-
 const MAX_UPLOAD_BYTES = 3.8 * 1024 * 1024; // the API accepts up to 4MB
 
-/** Re-encodes big images (ChatGPT PNGs can be 3-6MB) as high-quality JPEG so they fit the upload limit. */
+/** Re-encodes big images (ChatGPT/Gemini PNGs can be 3-6MB) as high-quality JPEG so they fit the upload limit. */
 const shrinkIfNeeded = async (file) => {
   if (file.size <= MAX_UPLOAD_BYTES) return file;
   const bitmap = await createImageBitmap(file);
@@ -269,22 +219,15 @@ export const uploadImageFile = async (file) => {
   }
 };
 
-/** File name expected for an image: "<slug>-cover" or "<slug>-figure-<n>" (any image extension). */
-export const expectedImageName = (slug, image) =>
-  image.kind === "cover" ? `${slug}-cover` : `${slug}-figure-${image.figure || (image.blockIndex ?? 0) + 1}`;
+/** File name expected for a slot: "<slug>-cover" or "<slug>-figure-<n>" (any image extension). */
+export const expectedImageName = (slug, slot) => (slot.kind === "cover" ? `${slug}-cover` : `${slug}-figure-${slot.figure}`);
 
 /**
- * Matches files to history images by name. Accepts "<slug>-cover", "<slug>" (cover),
- * "<slug>-figure-2", "<slug>-fig-2" or "<slug>-2". Returns { matches: [{file, taskId, itemId, image}], unmatched: [file] }.
+ * Matches dropped files to Image Studio slots by name. Accepts "<slug>-cover", "<slug>" (cover),
+ * "<slug>-figure-2", "<slug>-fig-2" or "<slug>-2". Returns { matches: [{ file, post, slot }], unmatched: [file] }.
  */
-export const matchImageFiles = (tasks, files) => {
-  const targets = [];
-  tasks.forEach((task) =>
-    task.items.forEach((item) => {
-      if (!item.blog || !item.slug) return;
-      item.images.forEach((image) => targets.push({ taskId: task._id, itemId: item._id, slug: item.slug.toLowerCase(), image }));
-    })
-  );
+export const matchImageFiles = (posts, files) => {
+  const targets = posts.flatMap((post) => post.slots.map((slot) => ({ post, slot, slug: post.slug.toLowerCase() })));
   // Longest slug first so "react-hooks-advanced" isn't claimed by "react-hooks"
   targets.sort((a, b) => b.slug.length - a.slug.length);
 
@@ -292,21 +235,18 @@ export const matchImageFiles = (tasks, files) => {
   const unmatched = [];
   for (const file of files) {
     const base = file.name.toLowerCase().replace(/\.[a-z0-9]+$/, "").trim();
-    const target = targets.find(({ slug, image }) => {
+    const target = targets.find(({ slug, slot }) => {
       if (!base.startsWith(slug)) return false;
       const rest = base.slice(slug.length).replace(/^[-_\s]+/, "");
-      if (image.kind === "cover") return rest === "" || rest === "cover";
-      const n = String(image.figure || (image.blockIndex ?? 0) + 1);
+      if (slot.kind === "cover") return rest === "" || rest === "cover";
+      const n = String(slot.figure);
       return rest === `figure-${n}` || rest === `fig-${n}` || rest === `figure${n}` || rest === n;
     });
-    if (target) matches.push({ file, taskId: target.taskId, itemId: target.itemId, image: target.image });
+    if (target) matches.push({ file, post: target.post, slot: target.slot });
     else unmatched.push(file);
   }
   return { matches, unmatched };
 };
-
-historyApi.redo = async (taskId, { itemId, imageId } = {}) =>
-  (await axiosInstance.post(`/blogs/admin/import-tasks/${taskId}/redo`, { itemId, imageId })).data;
 
 
 // ── Start fresh: backup / pause / resume / delete upcoming posts ───────────────

@@ -20,7 +20,8 @@ import {
   Palette,
   Megaphone,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  Images
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import useAuthStore from "../store/authStore.js";
@@ -55,6 +56,7 @@ export default function Layout() {
     { name: "Dashboard", href: "/", icon: LayoutDashboard },
     { name: "Analytics", href: "/analytics", icon: BarChart2 },
     { name: "Blogs", href: "/blogs", icon: FileText },
+    { name: "Image Studio", href: "/images", icon: Images },
     { name: "Social Sharing", href: "/social", icon: Share2 },
     { 
       name: "CMS", 
@@ -93,7 +95,6 @@ export default function Layout() {
     if (current) return current.name;
     if (location.pathname.startsWith("/blogs/new")) return "Create New Blog";
     if (location.pathname.startsWith("/blogs/bulk")) return "Bulk Import Blogs";
-    if (location.pathname.startsWith("/blogs/imports")) return "Import History";
     if (location.pathname.startsWith("/blogs/edit") || location.pathname.includes("/edit")) return "Edit Blog Post";
     return "Admin Panel";
   };
