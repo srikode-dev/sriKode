@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Container from "../shared/Container";
 import Logo from "../shared/Logo";
+import AppVersion from "../shared/AppVersion";
 import { navLinks } from "@/data/navigation";
 
 export default function Footer() {
@@ -95,7 +96,8 @@ export default function Footer() {
 
         {/* Bottom Bar */}
         <div className="border-t border-sk-border py-6 text-center text-xs font-semibold text-sk-text-faint">
-          © 2026 SRIKODE. All rights reserved.
+          <p>© 2026 SRIKODE. All rights reserved.</p>
+          <AppVersion className="mt-2" />
         </div>
       </Container>
     </footer>
