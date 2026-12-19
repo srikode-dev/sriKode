@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import useAuthStore from "../store/authStore.js";
+import AppVersion from "./AppVersion.jsx";
 
 export default function Layout() {
   const { user, logout } = useAuthStore();
@@ -312,6 +313,7 @@ export default function Layout() {
                 <LogOut className="h-4 w-4" />
                 Log Out
               </button>
+              <div className="mt-2.5"><AppVersion /></div>
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
@@ -328,6 +330,7 @@ export default function Layout() {
               >
                 <LogOut className="h-4 w-4" />
               </button>
+              <AppVersion compact />
             </div>
           )}
         </div>

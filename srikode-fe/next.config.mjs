@@ -1,11 +1,21 @@
 import path from "path";
 import { fileURLToPath } from "url";
+import { getAppVersion } from "./appVersion.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Version from the git history, worked out on every build (shown in the footer)
+const app = await getAppVersion();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: {
+    NEXT_PUBLIC_APP_VERSION: app.version,
+    NEXT_PUBLIC_APP_SHA: app.sha,
+    NEXT_PUBLIC_APP_DATE: app.date,
+    NEXT_PUBLIC_APP_COMMITS_URL: app.url,
+  },
   transpilePackages: ["react-icons"],
   turbopack: {
     root: __dirname,
