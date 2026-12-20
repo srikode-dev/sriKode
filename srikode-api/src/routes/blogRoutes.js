@@ -25,6 +25,7 @@ import {
   resumeAllScheduled,
   deleteAllUpcoming
 } from "../controllers/scheduleAdminController.js";
+import { checkDraft, checkOverview } from "../controllers/contentCheckController.js";
 import { isAuthenticated, authorizeRoles } from "../middlewares/auth.js";
 import { publishScheduledMiddleware } from "../services/scheduleService.js";
 
@@ -399,6 +400,39 @@ router.get("/admin/analytics", getAnalyticsAdmin);
  *         description: Array of all blog metadata
  */
 router.get("/admin/all", getAllBlogsAdmin);
+
+/**
+ * @swagger
+ * /blogs/admin/content-check:
+ *   post:
+ *     summary: Check a post for originality (against our own posts), quality and search basics
+ *     tags: [Blogs]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: "#/components/schemas/Blog" }
+ *     responses:
+ *       200:
+ *         description: Report with score, checks, closest own posts and phrases to search on the web
+ */
+router.post("/admin/content-check", checkDraft);
+
+/**
+ * @swagger
+ * /blogs/admin/content-check/overview:
+ *   get:
+ *     summary: Score every post, worst first
+ *     tags: [Blogs]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: One row per post
+ */
+router.get("/admin/content-check/overview", checkOverview);
 
 /**
  * @swagger

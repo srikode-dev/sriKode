@@ -21,6 +21,7 @@ import Contacts from "./pages/Contacts.jsx";
 import Newsletter from "./pages/Newsletter.jsx";
 import Traffic from "./pages/Traffic.jsx";
 import Security from "./pages/Security.jsx";
+import ContentCheck from "./pages/ContentCheck.jsx";
 
 // CMS Individual Section Pages
 import CmsStats from "./pages/cms/CmsStats.jsx";
@@ -70,6 +71,7 @@ export default function App() {
           <Route path="blogs" element={<Blogs />} />
           <Route path="blogs/new" element={<BlogEditor />} />
           <Route path="blogs/bulk" element={<BulkImport />} />
+          <Route path="content-check" element={<ContentCheck />} />
           <Route path="images" element={<ImageStudio />} />
           <Route path="social" element={<Social />} />
           <Route path="blogs/edit/:id" element={<BlogEditor />} />

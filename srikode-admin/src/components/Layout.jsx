@@ -21,7 +21,7 @@ import {
   Megaphone,
   PanelLeftClose,
   PanelLeftOpen,
-  Images, Bot, ShieldCheck
+  Images, Bot, ShieldCheck, FileSearch
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import useAuthStore from "../store/authStore.js";
@@ -58,6 +58,7 @@ export default function Layout() {
     { name: "Analytics", href: "/analytics", icon: BarChart2 },
     { name: "Readers & Bots", href: "/traffic", icon: Bot },
     { name: "Blogs", href: "/blogs", icon: FileText },
+    { name: "Content Check", href: "/content-check", icon: FileSearch },
     { name: "Image Studio", href: "/images", icon: Images },
     { name: "Social Sharing", href: "/social", icon: Share2 },
     { 
