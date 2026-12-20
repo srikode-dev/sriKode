@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import { JWT_SECRET } from "../config/envConfig.js";
 import logger from "../config/logger.js";
+import { currentTokenVersion } from "../services/adminSecurity.js";
 
 /**
  * Middleware to authenticate requests using JWT.
@@ -19,13 +20,30 @@ export const isAuthenticated = (req, res, next) => {
 
     const token = authHeader.split(" ")[1];
 
-    jwt.verify(token, JWT_SECRET, (err, decoded) => {
+    jwt.verify(token, JWT_SECRET, async (err, decoded) => {
       if (err) {
         logger.warn(`Failed token verification: ${err.message}`);
         return res.status(401).json({
           success: false,
           message: "Access Denied: Invalid or expired token",
         });
+      }
+
+      // Single-purpose tickets (e.g. the 5-minute two-step login ticket) are never a login
+      if (decoded?.purpose) {
+        return res.status(401).json({ success: false, message: "Access Denied: Invalid or expired token" });
+      }
+
+      // Admin sessions end when "log out everywhere" raises the version (older tokens have none)
+      if (decoded?.role === "admin") {
+        try {
+          if (decoded.tv !== (await currentTokenVersion())) {
+            return res.status(401).json({ success: false, message: "Your session has ended. Please log in again." });
+          }
+        } catch (versionError) {
+          logger.error(`Token version check failed: ${versionError.message}`);
+          return res.status(503).json({ success: false, message: "Please try again in a moment." });
+        }
       }
 
       req.user = decoded; // Attach user payload to request

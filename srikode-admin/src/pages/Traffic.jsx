@@ -45,6 +45,50 @@ function Card({ icon: Icon, label, value, hint, tone }) {
   );
 }
 
+function LegacyCard({ legacy }) {
+  if (!legacy?.total) return null;
+  const fmt = (d) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const parts = [
+    { label: "Likely real readers", value: legacy.likelyReal, cls: "bg-emerald-500", hint: "normal towns and cities" },
+    { label: "Website's own server", value: legacy.server, cls: "bg-slate-400", hint: "Ashburn, US: the page's SEO fetch counted every visit twice" },
+    { label: "Data centres / bots", value: legacy.dataCentre, cls: "bg-rose-400", hint: "cloud server towns" },
+    { label: "No location", value: legacy.unknown, cls: "bg-amber-400", hint: "mostly bots or local testing" }
+  ];
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-sm font-bold text-slate-700">Before real-reader tracking: old data, estimated</h3>
+        <span className="text-xs text-slate-400">{fmt(legacy.from)} – {fmt(legacy.until)} · {legacy.total.toLocaleString()} views recorded</span>
+      </div>
+      <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-slate-100">
+        {parts.map((p) => (
+          <div key={p.label} className={p.cls} style={{ width: `${pct(p.value, legacy.total)}%` }} title={`${p.label}: ${p.value}`} />
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {parts.map((p) => (
+          <div key={p.label}>
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+              <span className={`h-2 w-2 rounded-full ${p.cls}`} /> {p.label}
+            </p>
+            <p className="mt-0.5 text-xl font-bold tabular-nums text-slate-800">
+              {p.value.toLocaleString()} <span className="text-xs font-semibold text-slate-400">{pct(p.value, legacy.total)}%</span>
+            </p>
+            <p className="text-[11px] leading-snug text-slate-400">{p.hint}</p>
+          </div>
+        ))}
+      </div>
+      {legacy.realCountries.length > 0 && (
+        <p className="mt-3 text-xs text-slate-500">
+          Likely real readers by country: {legacy.realCountries.map((c) => `${c.name} ${c.views}`).join(" · ")}.
+          <span className="text-slate-400"> Some of the India views are probably your own testing.</span>
+        </p>
+      )}
+      <p className="mt-1 text-[11px] text-slate-400">An estimate from where the old views came from. The old counter didn't record enough to separate bots exactly.</p>
+    </div>
+  );
+}
+
 function BarList({ title, rows, total, labelOf = (r) => r.name, valueKey = "views", color = "bg-blue-500", empty = "No data yet" }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -152,6 +196,8 @@ export default function Traffic() {
             <Card icon={Timer} label="Avg. time" value={fmtSeconds(t.avgSeconds || 0)} hint="on a page" tone="text-amber-600" />
             <Card icon={Bot} label="Bot requests" value={bots.toLocaleString()} hint={humans + bots ? `${pct(bots, humans + bots)}% of all page requests` : "none yet"} tone="text-rose-600" />
           </div>
+
+          <LegacyCard legacy={data.legacy} />
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h3 className="mb-3 text-sm font-bold text-slate-700">Real readers vs bots, per day</h3>

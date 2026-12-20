@@ -166,7 +166,7 @@ export default async function BlogDetailPage({ params, searchParams }) {
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
 
       {/* Semantic article wrapper: Chrome Reading mode keeps the <article> and drops

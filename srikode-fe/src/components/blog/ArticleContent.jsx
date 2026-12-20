@@ -159,6 +159,37 @@ function CodeBlock({ language, filename, code }) {
   );
 }
 
+/**
+ * Last safety pass over formatted text: only <strong>, <em>, <code> and <a> survive, with only
+ * class (all four) and href / target / rel (links). Links must be http(s), site-relative, # or mailto,
+ * so a "javascript:" link or an onclick="..." can't run even if it got into a post.
+ */
+const SAFE_TAGS = new Set(["strong", "em", "code", "a"]);
+const escapeAttr = (v) => String(v).replace(/&(?!amp;|lt;|gt;|quot;|#39;)/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const SAFE_HREF = /^(https?:\/\/|\/(?!\/)|#|mailto:)/i;
+
+export function sanitizeInlineHtml(html) {
+  return String(html).replace(/<(\/?)([a-zA-Z0-9]+)([^>]*)>/g, (tag, slash, rawName, rawAttrs) => {
+    const name = rawName.toLowerCase();
+    if (!SAFE_TAGS.has(name)) return tag.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    if (slash) return `</${name}>`;
+    const attrs = {};
+    rawAttrs.replace(/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g, (_, key, d, s, u) => {
+      attrs[key.toLowerCase()] = d ?? s ?? u ?? "";
+      return "";
+    });
+    const keep = [];
+    if (attrs.class) keep.push(`class="${escapeAttr(attrs.class)}"`);
+    if (name === "a") {
+      const href = (attrs.href || "").replace(/&amp;/g, "&").trim();
+      if (SAFE_HREF.test(href) && !/[\u0000-\u001f]/.test(href)) keep.push(`href="${escapeAttr(href)}"`);
+      if (attrs.target === "_blank") keep.push('target="_blank" rel="noopener noreferrer"');
+      else if (attrs.rel) keep.push(`rel="${escapeAttr(attrs.rel)}"`);
+    }
+    return `<${name}${keep.length ? " " + keep.join(" ") : ""}>`;
+  });
+}
+
 export function formatInlineMarkdown(str) {
   if (!str || typeof str !== "string") return "";
 
@@ -234,7 +265,7 @@ export function formatInlineMarkdown(str) {
     html = html.replace(`%%CODETAGPLACEHOLDER${idx}%%`, () => codeTag);
   });
 
-  return html;
+  return sanitizeInlineHtml(html);
 }
 
 function Callout({ variant, title, text }) {
