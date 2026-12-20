@@ -13,7 +13,7 @@ export default function FeaturedPost({ blog, blogs, posts }) {
     candidates = posts;
   } else if (Array.isArray(blog) && blog.length > 0) {
     candidates = blog;
-  } else if (blog) {
+  } else if (blog && !Array.isArray(blog)) {
     candidates = [blog];
   }
 
@@ -27,7 +27,7 @@ export default function FeaturedPost({ blog, blogs, posts }) {
   const day = Math.floor(new Date().setHours(0, 0, 0, 0) / 864e5);
   const selectedBlog = pool[day % pool.length];
 
-  if (!selectedBlog) return null;
+  if (!selectedBlog?.slug) return null;
 
   return (
     <div className="overflow-hidden rounded-xl border border-sk-border bg-sk-bg-card shadow-sm transition-all duration-300">
