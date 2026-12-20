@@ -87,7 +87,8 @@ export const updateCmsConfig = async (req, res) => {
       newsletter, 
       about, 
       contact, 
-      theme 
+      theme,
+      crawlers
     } = req.body;
 
     const updatePayload = {};
@@ -99,11 +100,21 @@ export const updateCmsConfig = async (req, res) => {
     if (about !== undefined) updatePayload.about = about;
     if (contact !== undefined) updatePayload.contact = contact;
     if (theme !== undefined) updatePayload.theme = theme;
+    if (crawlers !== undefined) {
+      for (const key of ["aiTraining", "aiSearch"]) {
+        if (crawlers[key] !== undefined) {
+          if (!["allow", "block"].includes(crawlers[key])) {
+            return res.status(400).json({ success: false, message: "Crawler rules must be allow or block." });
+          }
+          updatePayload[`crawlers.${key}`] = crawlers[key];
+        }
+      }
+    }
 
     const config = await SiteConfig.findOneAndUpdate(
       { key: "default" },
       { $set: updatePayload },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true, runValidators: true }
     );
 
     const liveStats = await computeLiveStats();

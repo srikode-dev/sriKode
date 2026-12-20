@@ -21,6 +21,12 @@ const subscriberSchema = new mongoose.Schema({
     default: true
   },
   postEmailsPausedAt: { type: Date, default: null },
+  // Double opt-in: a new sign-up gets nothing until it clicks the confirmation link
+  pendingConfirm: { type: Boolean, default: false },
+  confirmSentAt: { type: Date, default: null },
+  confirmedAt: { type: Date, default: null },
+  // Set only on brand-new unconfirmed sign-ups: MongoDB deletes them when this passes
+  confirmExpiresAt: { type: Date, default: undefined },
   unsubscribedAt: { type: Date, default: null },
   subscribedAt: {
     type: Date,
@@ -29,6 +35,8 @@ const subscriberSchema = new mongoose.Schema({
 }, {
   timestamps: true
 });
+
+subscriberSchema.index({ confirmExpiresAt: 1 }, { expireAfterSeconds: 0 });
 
 const Subscriber = mongoose.model("Subscriber", subscriberSchema);
 export default Subscriber;

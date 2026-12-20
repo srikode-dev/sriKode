@@ -9,7 +9,7 @@ import Subscriber from "../models/Subscriber.js";
 import EmailJob from "../models/EmailJob.js";
 import EmailSettings from "../models/EmailSettings.js";
 import { verifyNewsletterToken, preferencesUrl } from "../utils/newsletterToken.js";
-import { senderAddress, unescapeHtml } from "../services/resendService.js";
+import { senderAddress, unescapeHtml, sendNewsletterWelcomeEmail } from "../services/resendService.js";
 import { recordEmailUsage } from "../services/emailUsage.js";
 import {
   getEmailOverview,
@@ -24,7 +24,8 @@ const cleanEmail = (v) => String(v || "").trim().toLowerCase();
 
 // ─── Public: subscriber preferences ──────────────────────────────────────────
 
-const stateOf = (sub) => (!sub || !sub.isActive ? "off" : sub.postEmails === false ? "paused" : "on");
+const stateOf = (sub) =>
+  sub?.pendingConfirm && !sub.isActive ? "pending" : !sub || !sub.isActive ? "off" : sub.postEmails === false ? "paused" : "on";
 
 const renderPreferences = async (res, { email, token, valid, sub, notice = "", noticeError = false, status = 200 }) => {
   const html = await ejs.renderFile(path.join(__dirname, "../templates/pages/emailPreferences.ejs"), {
@@ -41,11 +42,28 @@ const renderPreferences = async (res, { email, token, valid, sub, notice = "", n
 
 const applyChoice = async (email, action) => {
   const now = new Date();
+  if (action === "confirm") {
+    // Double opt-in: the address owner clicked the link. Welcome email only on the first confirm.
+    const before = await Subscriber.findOne({ email }).lean();
+    if (!before) return null;
+    const sub = await Subscriber.findOneAndUpdate(
+      { email },
+      {
+        $set: { isActive: true, pendingConfirm: false, postEmails: true, confirmedAt: now, subscribedAt: now, unsubscribedAt: null, postEmailsPausedAt: null },
+        $unset: { confirmExpiresAt: 1 }
+      },
+      { returnDocument: "after" }
+    );
+    if (!before.isActive) await sendNewsletterWelcomeEmail(email);
+    logger.info("Newsletter subscription confirmed");
+    return sub;
+  }
   const changes = {
     pause: { isActive: true, postEmails: false, postEmailsPausedAt: now },
     resume: { isActive: true, postEmails: true, postEmailsPausedAt: null },
     unsubscribe: { isActive: false, unsubscribedAt: now },
-    resubscribe: { isActive: true, postEmails: true, unsubscribedAt: null, postEmailsPausedAt: null, subscribedAt: now }
+    resubscribe: { isActive: true, postEmails: true, pendingConfirm: false, unsubscribedAt: null, postEmailsPausedAt: null, subscribedAt: now },
+    decline: { isActive: false, pendingConfirm: false }
   }[action];
   if (!changes) return null;
   const sub = await Subscriber.findOneAndUpdate({ email }, { $set: changes }, { returnDocument: "after" });
@@ -57,7 +75,9 @@ const NOTICES = {
   pause: "Done. You won't get new-post emails any more, but you're still subscribed for important announcements.",
   resume: "New-post emails are back on.",
   unsubscribe: "You've been unsubscribed. You won't get any more emails from SriKode.",
-  resubscribe: "Welcome back! You're subscribed again."
+  resubscribe: "Welcome back! You're subscribed again.",
+  confirm: "You're subscribed! Welcome to SriKode. A welcome email is on its way.",
+  decline: "No problem. You won't get any emails from SriKode."
 };
 
 /** GET /newsletter/preferences?e=&t= : shows the choices (opening a link never changes anything). */

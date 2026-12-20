@@ -8,6 +8,7 @@ import FormGuard, { readFormGuard, resetFormGuard } from "@/components/shared/Fo
 export default function NewsletterCTA({ data }) {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [doneMessage, setDoneMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
   const heading = data?.heading || "Never Miss a Tutorial";
@@ -26,6 +27,7 @@ export default function NewsletterCTA({ data }) {
       const res = await subscribeNewsletter(email, readFormGuard(formEl));
       resetFormGuard(formEl);
       if (res.success) {
+        setDoneMessage(res.message || "");
         setSubmitted(true);
         setEmail("");
       } else {
@@ -93,7 +95,7 @@ export default function NewsletterCTA({ data }) {
             }}
           >
             <CheckCircle size={22} className="text-green-500" />
-            <span className="font-semibold dark:text-green-400">You&apos;re subscribed! Welcome to SriKode 🎉</span>
+            <span className="font-semibold dark:text-green-400">{doneMessage || "Almost done! Check your inbox to confirm your subscription."}</span>
           </div>
         ) : (
           <form

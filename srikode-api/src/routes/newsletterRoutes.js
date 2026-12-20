@@ -49,7 +49,7 @@ const router = express.Router();
  *       400:
  *         description: Invalid or missing email
  */
-router.post("/subscribe", newsletterLimiter, humanCheck("Successfully subscribed to the SriKode newsletter!"), subscribe);
+router.post("/subscribe", newsletterLimiter, humanCheck("Almost done! We've sent you an email. Click the link in it to confirm your subscription."), subscribe);
 
 /**
  * @swagger

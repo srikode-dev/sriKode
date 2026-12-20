@@ -37,7 +37,14 @@
 <% if (notice) { %>
     <div class="notice<%= noticeError ? ' error' : '' %>"><%= notice %></div>
 <% } %>
-<% if (state === "on") { %>
+<% if (state === "pending") { %>
+    <span class="status paused">Waiting for your confirmation</span>
+    <p>Confirm that you want SriKode's new tutorials and occasional announcements at this address.</p>
+    <form method="post"><input type="hidden" name="e" value="<%= email %>" /><input type="hidden" name="t" value="<%= token %>" /><input type="hidden" name="action" value="confirm" />
+      <button class="primary" type="submit">Confirm my subscription</button></form>
+    <form method="post"><input type="hidden" name="e" value="<%= email %>" /><input type="hidden" name="t" value="<%= token %>" /><input type="hidden" name="action" value="decline" />
+      <button class="secondary" type="submit">I didn't sign up</button></form>
+<% } else if (state === "on") { %>
     <span class="status on">Subscribed · new-post emails on</span>
     <form method="post"><input type="hidden" name="e" value="<%= email %>" /><input type="hidden" name="t" value="<%= token %>" /><input type="hidden" name="action" value="pause" />
       <button class="primary" type="submit">Stop new-post emails</button></form>

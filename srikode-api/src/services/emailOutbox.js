@@ -287,11 +287,12 @@ export const processEmailOutbox = async ({ timeBudgetMs = 25000 } = {}) => {
 
 export const getEmailOverview = async () => {
   const [settings, usage] = await Promise.all([getEmailSettings(), getEmailUsage()]);
-  const [total, active, postEmails, open] = await Promise.all([
+  const [total, active, postEmails, open, pending] = await Promise.all([
     Subscriber.countDocuments({}),
     Subscriber.countDocuments(ALL_AUDIENCE),
     Subscriber.countDocuments(POST_AUDIENCE),
-    EmailJob.find({ status: { $in: ["queued", "sending"] } }).select("kind recipients.status total sendAfter").lean()
+    EmailJob.find({ status: { $in: ["queued", "sending"] } }).select("kind recipients.status total sendAfter").lean(),
+    Subscriber.countDocuments({ isActive: false, pendingConfirm: true })
   ]);
   const waiting = open.reduce((sum, job) => {
     if (!job.recipients) return sum + (job.kind === "announcement" ? active : postEmails);
@@ -308,7 +309,7 @@ export const getEmailOverview = async () => {
     },
     usage,
     budgetToday: paused ? 0 : outboxBudget(settings, usage),
-    subscribers: { total, active, postEmails, postEmailsOff: active - postEmails, unsubscribed: total - active },
+    subscribers: { total, active, postEmails, postEmailsOff: active - postEmails, pending, unsubscribed: total - active - pending },
     queue: { jobs: open.length, waitingEmails: waiting },
     nextDigestAt: nextDigestAt(),
     digestTime: DIGEST_TIME_IST
