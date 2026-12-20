@@ -43,7 +43,7 @@ import { getClientBaseUrl, slugify } from "../utils/urlHelper.js";
 export default function BlogEditor() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { currentBlog, loading, fetchBlogById, createBlog, updateBlog, uploadImage } = useBlogStore();
+  const { loading, fetchBlogById, createBlog, updateBlog, uploadImage } = useBlogStore();
 
   const [activeBlogId, setActiveBlogId] = useState(id || null);
   const isEdit = !!(id || activeBlogId);
@@ -539,7 +539,7 @@ export default function BlogEditor() {
     if (res && res.success && res.blog) {
       toast.dismiss(toastId);
       const targetSlug = res.blog.slug || slugify(slug || title);
-      const previewUrl = `${clientBaseUrl}/blog/${targetSlug}${!res.blog.isPublished ? "?preview=true" : ""}`;
+      const previewUrl = `${clientBaseUrl}/blog/${targetSlug}${!res.blog.isPublished && res.blog.previewToken ? `?preview=${res.blog.previewToken}` : ""}`;
       if (previewWindow && !previewWindow.closed) {
         previewWindow.location.href = previewUrl;
       } else {

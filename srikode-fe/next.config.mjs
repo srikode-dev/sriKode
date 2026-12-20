@@ -46,6 +46,9 @@ const CSP = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Local checks can build into a separate folder (NEXT_DIST_DIR=.next-check) so they never
+  // disturb a running `next dev`, which shares .next. Vercel leaves it unset.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   env: {
     NEXT_PUBLIC_APP_VERSION: app.version,
     NEXT_PUBLIC_APP_DATE: app.date,

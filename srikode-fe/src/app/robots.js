@@ -1,6 +1,7 @@
 import { getCmsConfig } from "@/lib/api";
+import { SITE_URL } from "@/lib/site";
 
-const SITE = "https://srikode.srikantsahu.in";
+const SITE = SITE_URL;
 
 // Bots that copy pages to train AI models (they send no readers back)
 const AI_TRAINING = [

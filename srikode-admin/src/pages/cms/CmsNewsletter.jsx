@@ -17,11 +17,14 @@ export default function CmsNewsletter() {
     fetchConfig();
   }, [fetchConfig]);
 
-  useEffect(() => {
+  // Copy the loaded settings into the form whenever they (re)load
+  const [syncedConfig, setSyncedConfig] = useState(null);
+  if (config && config !== syncedConfig) {
+    setSyncedConfig(config);
     if (config?.newsletter) {
       setNewsletter(JSON.parse(JSON.stringify(config.newsletter)));
     }
-  }, [config]);
+  }
 
   const handleSave = async () => {
     const res = await updateConfig({ newsletter });

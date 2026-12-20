@@ -110,7 +110,7 @@ export default function AdBanner({
               </p>
             </div>
             <a
-              href={customSponsor?.link || customSponsor?.targetUrl || "https://srikode.srikantsahu.in"}
+              href={customSponsor?.link || customSponsor?.targetUrl || "/blogs"}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-1.5 w-full rounded-xl bg-sk-primary px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-sk-primary-hover transition active:scale-[0.98]"

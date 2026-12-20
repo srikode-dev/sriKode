@@ -2,7 +2,7 @@ import { create } from "zustand";
 import axiosInstance from "../api/axiosInstance.js";
 import { toast } from "sonner";
 
-const useCmsStore = create((set, get) => ({
+const useCmsStore = create((set) => ({
   config: null,
   liveStats: null,
   loading: false,

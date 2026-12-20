@@ -6,6 +6,9 @@ import logger from "../config/logger.js";
 import { APP_URL } from "../config/envConfig.js";
 import { classifyBot, classifyReferrer, parseDevice, istDay, visitorHash, BOT_CATEGORIES } from "../utils/visitorInfo.js";
 
+// Earlier addresses of the site: links from them count as "inside the site" after a domain move
+const OLD_HOSTS = ["srikode.srikantsahu.in"];
+
 const SITE_HOST = (() => {
   try {
     return new URL(APP_URL || "https://srikode.srikantsahu.in").hostname.replace(/^www\./, "");
@@ -64,7 +67,7 @@ export const recordHit = async (req, res) => {
     const day = istDay();
     const vh = visitorHash(req.ip, ua, day);
     const ref = body.landing
-      ? classifyReferrer(body.referrer, { siteHost: SITE_HOST, utmSource: body.utmSource, utmMedium: body.utmMedium })
+      ? classifyReferrer(body.referrer, { siteHost: SITE_HOST, extraHosts: OLD_HOSTS, utmSource: body.utmSource, utmMedium: body.utmMedium })
       : { refType: "internal", refHost: "" };
     const slug = path.match(/^\/blog\/([^/]+)\/?$/)?.[1];
     const blog = slug ? await Blog.findOne({ slug: decodeURIComponent(slug), isPublished: true }).select("_id").lean() : null;

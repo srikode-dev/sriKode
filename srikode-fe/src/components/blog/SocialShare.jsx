@@ -1,18 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { SITE_URL } from "@/lib/site";
 import { Share2, Link as LinkIcon, Check } from "lucide-react";
 import { FaTwitter, FaLinkedin, FaWhatsapp } from "react-icons/fa";
 
 export default function SocialShare({ title = "", slug = "" }) {
   const [copied, setCopied] = useState(false);
-  const [shareUrl, setShareUrl] = useState("");
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setShareUrl(window.location.href);
-    }
-  }, [slug]);
+  const shareUrl = `${SITE_URL}/blog/${slug}`;
 
   const handleCopy = async () => {
     try {

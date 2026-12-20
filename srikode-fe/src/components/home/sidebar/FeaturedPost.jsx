@@ -23,10 +23,9 @@ export default function FeaturedPost({ blog, blogs, posts }) {
 
   if (pool.length === 0) return null;
 
-  // If multiple posts are selected, pick one randomly on each page load
-  const selectedBlog = pool.length === 1
-    ? pool[0]
-    : pool[Math.floor(Math.random() * pool.length)];
+  // Several candidates: rotate daily (stable within a day, same for every reader)
+  const day = Math.floor(new Date().setHours(0, 0, 0, 0) / 864e5);
+  const selectedBlog = pool[day % pool.length];
 
   if (!selectedBlog) return null;
 

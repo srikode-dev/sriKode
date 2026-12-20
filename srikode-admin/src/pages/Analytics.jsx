@@ -11,8 +11,7 @@ import {
   CartesianGrid,
   PieChart,
   Pie,
-  Cell,
-  Legend
+  Cell
 } from "recharts";
 import { ComposableMap, Geographies, Geography, ZoomableGroup, Sphere, Graticule } from "react-simple-maps";
 import {
@@ -33,8 +32,6 @@ import {
   Plus,
   Minus,
   RotateCcw,
-  CheckCircle2,
-  Layers,
   ArrowUpRight,
   ShieldCheck
 } from "lucide-react";
@@ -112,7 +109,11 @@ export default function Analytics() {
   };
 
   useEffect(() => {
-    fetchAllAnalytics();
+    let alive = true;
+    Promise.resolve().then(() => alive && fetchAllAnalytics());
+    return () => {
+      alive = false;
+    };
   }, []);
 
   // 1. Process Timeline Daily Views Data Chronologically

@@ -12,6 +12,7 @@ import errorHandler from "./middlewares/errorHandler.js";
 import mongoSanitize from "express-mongo-sanitize";
 import { xss } from "express-xss-sanitizer";
 import hpp from "hpp";
+import { APP_URL } from "./config/envConfig.js";
 import { globalLimiter, readLimiter } from "./middlewares/rateLimiter.js";
 const app = express();
 const apiVersion = API_VERSION;
@@ -76,7 +77,7 @@ app.get("/", (req, res) => {
     openApiSpec: "/api-docs.json",
     author: {
       name: "SriKode",
-      website: "https://srikode.srikantsahu.in",
+      website: APP_URL || "https://srikode.srikantsahu.in",
       github: "https://github.com/srikode",
     },
     timestamp: new Date().toISOString(),

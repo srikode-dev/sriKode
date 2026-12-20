@@ -112,7 +112,7 @@ const REFERRERS = [
  * Where a visit came from: { refType: direct|search|social|ai|email|other|internal, refHost }.
  * A "gemini.google.com" referrer counts as AI, not search (AI patterns are checked on exact hosts first).
  */
-export const classifyReferrer = (referrer, { siteHost = "", utmSource = "", utmMedium = "" } = {}) => {
+export const classifyReferrer = (referrer, { siteHost = "", extraHosts = [], utmSource = "", utmMedium = "" } = {}) => {
   const utm = String(utmSource || "").toLowerCase().slice(0, 60);
   if (String(utmMedium).toLowerCase() === "email" || /newsletter|email/.test(utm)) return { refType: "email", refHost: utm || "email" };
   let host = "";
@@ -125,7 +125,8 @@ export const classifyReferrer = (referrer, { siteHost = "", utmSource = "", utmM
     if (!utm) return { refType: "direct", refHost: "" };
     host = utm;
   }
-  if (siteHost && (host === siteHost || host.endsWith(`.${siteHost}`))) return { refType: "internal", refHost: host };
+  const own = [siteHost, ...extraHosts].filter(Boolean);
+  if (own.some((h) => host === h || host.endsWith(`.${h}`))) return { refType: "internal", refHost: host };
   if (REFERRERS[1][1].test(host)) return { refType: "ai", refHost: host };
   for (const [type, pattern] of REFERRERS) if (pattern.test(host)) return { refType: type, refHost: host };
   return { refType: "other", refHost: host.slice(0, 100) };

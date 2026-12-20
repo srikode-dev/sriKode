@@ -1,43 +1,41 @@
-import dotenv from "dotenv";
-dotenv.config({ quiet: true });
+import crypto from "node:crypto";
 
-import app from "./src/app.js";
-import connectDb from "./src/config/db.js";
-import logger from "./src/config/logger.js";
-import apiTracker from "./src/config/apiTracker.js";
-import { NODE_ENV, PORT } from "./src/config/envConfig.js";
-import { checkScheduledBlogs } from "./src/services/scheduleService.js";
-import { processPendingShares } from "./src/services/social/index.js";
-import { processEmailOutbox } from "./src/services/emailOutbox.js";
+/**
+ * Entry point for Vercel and for local runs.
+ *
+ * The real app (main.js) is loaded on first use. If loading fails (a broken dependency,
+ * a missing setting), requests get a plain 503 instead of Vercel's opaque
+ * FUNCTION_INVOCATION_FAILED, and the owner can read the actual error by sending the
+ * diagnostics key in an "x-diag-key" header. Only the key's SHA-256 is stored here.
+ */
+const DIAG_KEY_SHA256 = "5c32760c331672daf02cc623d52ff14d3db701aec95c83a59322fdbef6d90b77";
 
-// Connect to MongoDB
-connectDb();
+let loading = null;
+const loadApp = () => (loading ||= import("./main.js").then((m) => m.default));
 
-if (process.env.VERCEL === "1") {
-  // ─── Vercel Serverless ────────────────────────────────────────────────────
-  // Vercel manages the HTTP lifecycle — app.listen() must NOT be called.
-  // The exported app is wrapped automatically by @vercel/node.
-  // (intentionally empty — export below handles it)
-} else {
-  // ─── Local Development ────────────────────────────────────────────────────
-  app.listen(PORT, () => {
-    logger.info("====================================");
-    logger.info(`🚀 Server running on port ${PORT}`);
-    logger.info(`🌍 Environment: ${NODE_ENV}`);
-    logger.info("====================================");
-    apiTracker(app);
-  });
+// Local runs start listening straight away (main.js calls app.listen when not on Vercel)
+if (process.env.VERCEL !== "1") loadApp().catch((err) => console.error("API failed to start:", err));
 
-  // Long-running server: publish scheduled posts on time even with no traffic.
-  // (On Vercel this is handled lazily by the blog routes middleware.)
-  setInterval(() => checkScheduledBlogs({ force: true }), 60 * 1000);
+const isOwner = (req) => {
+  const key = String(req.headers["x-diag-key"] || "");
+  if (!key) return false;
+  const given = crypto.createHash("sha256").update(key).digest();
+  return crypto.timingSafeEqual(given, Buffer.from(DIAG_KEY_SHA256, "hex"));
+};
 
-  // Retry social shares that failed for a temporary reason (they wait 15-30 minutes between tries)
-  setInterval(() => processPendingShares().catch((err) => logger.error(`Social share retry error: ${err.message}`)), 5 * 60 * 1000);
-
-  // Email outbox: digests at their time, and emails the quota held back
-  setInterval(() => processEmailOutbox().catch((err) => logger.error(`Email outbox error: ${err.message}`)), 5 * 60 * 1000);
-
+export default async function handler(req, res) {
+  let app;
+  try {
+    app = await loadApp();
+  } catch (err) {
+    loading = null; // try again on the next request
+    console.error("API failed to start:", err);
+    res.statusCode = 503;
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Retry-After", "60");
+    res.end(isOwner(req) ? `API failed to start (Node ${process.version}):\n${err?.stack || err}` : "Service temporarily unavailable. Please try again in a minute.");
+    return;
+  }
+  return app(req, res);
 }
-
-export default app;

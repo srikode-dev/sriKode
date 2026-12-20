@@ -49,6 +49,8 @@ export default function SmoothScrollProvider({ children }) {
     });
 
     lenisRef.current = lenis;
+    // Publishing an instance created by an external library to context is the intended use here
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLenisInstance(lenis);
 
     // Synchronize Lenis scroll with GSAP ScrollTrigger

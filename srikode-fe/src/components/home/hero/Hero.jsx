@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import useIsClient from "@/lib/useIsClient";
 import Image from "next/image";
 import Link from "next/link";
 import { Clock } from "lucide-react";
@@ -14,21 +15,22 @@ const statsData = [
 ];
 
 function CountUp({ value, duration = 1500 }) {
-  const [count, setCount] = useState(value);
-  const [mounted, setMounted] = useState(false);
+  const [count, setCount] = useState(0);
+  const mounted = useIsClient();
 
   useEffect(() => {
-    setMounted(true);
     let startTime = null;
+    let frame;
     const step = (timestamp) => {
       if (!startTime) startTime = timestamp;
       const progress = Math.min((timestamp - startTime) / duration, 1);
       setCount(Math.floor(progress * value));
       if (progress < 1) {
-        requestAnimationFrame(step);
+        frame = requestAnimationFrame(step);
       }
     };
-    requestAnimationFrame(step);
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
   }, [value, duration]);
 
   return <>{mounted ? count : value}</>;

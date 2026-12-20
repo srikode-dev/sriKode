@@ -3,9 +3,10 @@ import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianG
 import { Users, Eye, Bot, BookOpenCheck, Timer, RefreshCw, Loader2, Info } from "lucide-react";
 import { toast } from "sonner";
 import axiosInstance from "../api/axiosInstance.js";
+import { getClientBaseUrl } from "../utils/urlHelper.js";
 
 const RANGES = [7, 30, 90];
-const SITE = "https://srikode.srikantsahu.in";
+const SITE = getClientBaseUrl();
 
 const REF_LABELS = {
   direct: "Direct / bookmarks",

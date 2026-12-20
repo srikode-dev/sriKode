@@ -9,9 +9,7 @@ import {
   Palette, 
   Plus, 
   Trash2, 
-  Loader, 
-  RefreshCw,
-  ExternalLink,
+  Loader,
   Sparkles
 } from "lucide-react";
 import useCmsStore from "../store/cmsStore.js";
@@ -43,11 +41,14 @@ export default function CmsSections() {
     fetchConfig();
   }, [fetchConfig]);
 
-  useEffect(() => {
+  // Copy the loaded settings into the form whenever they (re)load
+  const [syncedConfig, setSyncedConfig] = useState(null);
+  if (config && config !== syncedConfig) {
+    setSyncedConfig(config);
     if (config) {
       setFormData(JSON.parse(JSON.stringify(config)));
     }
-  }, [config]);
+  }
 
   if (loading || !formData) {
     return (

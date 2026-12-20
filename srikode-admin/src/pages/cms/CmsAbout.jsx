@@ -19,11 +19,14 @@ export default function CmsAbout() {
     fetchConfig();
   }, [fetchConfig]);
 
-  useEffect(() => {
+  // Copy the loaded settings into the form whenever they (re)load
+  const [syncedConfig, setSyncedConfig] = useState(null);
+  if (config && config !== syncedConfig) {
+    setSyncedConfig(config);
     if (config?.about) {
       setAbout(JSON.parse(JSON.stringify(config.about)));
     }
-  }, [config]);
+  }
 
   const handleSave = async () => {
     const res = await updateConfig({ about });

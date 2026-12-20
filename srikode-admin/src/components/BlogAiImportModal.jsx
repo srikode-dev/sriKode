@@ -6,11 +6,9 @@ import {
   Copy, 
   Check, 
   FileText, 
-  FileCode, 
   Sliders,
   AlertCircle,
   Wand2,
-  Layers,
   BookOpen
 } from "lucide-react";
 import { parseBlogInput, generateCustomAiPrompt } from "../utils/markdownParser.js";

@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner";
 import useBlogStore from "../store/blogStore.js";
 import { socialApi, PLATFORM_META } from "../utils/socialApi.js";
+import { getClientBaseUrl } from "../utils/urlHelper.js";
 
 // Credentials each platform needs, plus the setup steps shown on its card
 const PLATFORM_SETUP = {
@@ -66,8 +67,8 @@ const PLATFORM_SETUP = {
     ],
     steps: [
       <>Posts go to your <b>company page</b> only, never your personal profile. LinkedIn must approve this once.</>,
-      <>On your company page, set the <b>Website</b> to <code>https://srikode.srikantsahu.in</code>.</>,
-      <>On <a href="https://www.linkedin.com/developers/apps/new" target="_blank" rel="noreferrer">linkedin.com/developers</a> create a <b>new</b> app (not SriKode AutoPost): link your company page, privacy policy <code>https://srikode.srikantsahu.in/privacy-policy</code>, and your logo.</>,
+      <>On your company page, set the <b>Website</b> to <code>{getClientBaseUrl()}</code>.</>,
+      <>On <a href="https://www.linkedin.com/developers/apps/new" target="_blank" rel="noreferrer">linkedin.com/developers</a> create a <b>new</b> app (not SriKode AutoPost): link your company page, privacy policy <code>{getClientBaseUrl()}/privacy-policy</code>, and your logo.</>,
       <>In the app&apos;s <b>Settings</b> tab click <b>Verify</b> next to your page and approve it as page admin.</>,
       <>In <b>Products</b> request <b>Community Management API</b>, and nothing else on this app. Use case: &quot;Publish our own blog articles to our own company page.&quot; Wait for LinkedIn&apos;s approval email.</>,
       <>After approval: in the <b>Auth</b> tab add the redirect URL <code>https://www.linkedin.com/developers/tools/oauth/redirect</code>, then open the <a href="https://www.linkedin.com/developers/tools/oauth/token-generator" target="_blank" rel="noreferrer">OAuth Token Generator</a>, pick this app, tick <code>w_organization_social</code> and <code>r_organization_admin</code> and copy the token.</>,

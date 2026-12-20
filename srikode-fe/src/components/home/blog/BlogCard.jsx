@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { formatDate } from "@/data";
 
-export default function BlogCard({ blog }) {
+export default function BlogCard({ blog, eager = false }) {
   return (
     <article
       className="group flex flex-col overflow-hidden rounded-xl shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
@@ -16,6 +16,7 @@ export default function BlogCard({ blog }) {
         <Image
           src={blog.coverImage || "/placeholder-banner.webp"}
           alt={blog.title}
+          loading={eager ? "eager" : undefined}
           fill
           className="object-cover transition-transform duration-500 group-hover:scale-105"
           sizes="(max-width: 768px) 100vw, 50vw"

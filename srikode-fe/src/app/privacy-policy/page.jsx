@@ -2,6 +2,7 @@ import Link from "next/link";
 import Container from "@/components/shared/Container";
 import LegalPageWrapper from "@/components/shared/LegalPageWrapper";
 import { getCmsConfig } from "@/lib/api";
+import { SITE_HOST } from "@/lib/site";
 
 export const metadata = {
   title: "Privacy Policy",
@@ -33,7 +34,7 @@ export default async function PrivacyPolicyPage() {
 
           <div className="prose-content space-y-6 text-sm leading-relaxed" style={{ color: "var(--sk-text-muted)" }}>
             <p>
-              SriKode (&quot;we&quot;, &quot;our&quot;, &quot;us&quot;) publishes web development tutorials at srikode.srikantsahu.in.
+              SriKode (&quot;we&quot;, &quot;our&quot;, &quot;us&quot;) publishes web development tutorials at {SITE_HOST}.
               This page explains what we collect, why, who helps us run the site, how advertising works here and the choices you have.
             </p>
 

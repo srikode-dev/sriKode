@@ -7,8 +7,7 @@ import {
   Crop as CropIcon, 
   Maximize2, 
   Square, 
-  RectangleHorizontal, 
-  Sparkles,
+  RectangleHorizontal,
   Loader
 } from "lucide-react";
 
@@ -132,8 +131,11 @@ export default function ImageCropperModal({
   const imgRef = useRef(null);
 
   // Setup initial crop when the image finishes loading in the browser DOM
+  const [imgSize, setImgSize] = useState(null); // natural vs displayed size, for the size badge
+
   const onImageLoad = useCallback((e) => {
-    const { width, height } = e.currentTarget;
+    const { width, height, naturalWidth, naturalHeight } = e.currentTarget;
+    setImgSize({ width, height, naturalWidth, naturalHeight });
     const initialCrop = getInitialCrop(width, height, aspect);
     setCrop(initialCrop);
     setCompletedCrop(initialCrop);
@@ -153,9 +155,9 @@ export default function ImageCropperModal({
   // Compute live pixel dimensions for the size indicator
   let currentWidth = 0;
   let currentHeight = 0;
-  if (imgRef.current && completedCrop?.width && completedCrop?.height) {
-    const scaleX = imgRef.current.naturalWidth / imgRef.current.width;
-    const scaleY = imgRef.current.naturalHeight / imgRef.current.height;
+  if (imgSize && completedCrop?.width && completedCrop?.height) {
+    const scaleX = imgSize.naturalWidth / imgSize.width;
+    const scaleY = imgSize.naturalHeight / imgSize.height;
     currentWidth = Math.round(completedCrop.width * scaleX);
     currentHeight = Math.round(completedCrop.height * scaleY);
   }

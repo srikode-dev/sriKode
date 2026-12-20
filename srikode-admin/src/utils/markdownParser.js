@@ -210,12 +210,12 @@ export function parseBlogInput(rawInput) {
 
       if (info) {
         // e.g. ```jsx filename="App.jsx" or ```jsx:App.jsx or ```jsx App.jsx
-        const fnMatch = info.match(/filename=["']?([^"'\s]+)["']?/i) || info.match(/[:\s]([a-zA-Z0-9_\-\.\/]+)$/);
+        const fnMatch = info.match(/filename=["']?([^"'\s]+)["']?/i) || info.match(/[:\s]([a-zA-Z0-9_./-]+)$/);
         if (fnMatch) {
           filename = fnMatch[1];
         }
 
-        const langMatch = info.match(/^([a-zA-Z0-9_+#\-]+)/);
+        const langMatch = info.match(/^([a-zA-Z0-9_+#-]+)/);
         if (langMatch) {
           language = langMatch[1].toLowerCase();
         }
@@ -394,7 +394,7 @@ export function parseBlogInput(rawInput) {
         };
 
         const isSeparator = (rowStr) => {
-          const stripped = rowStr.replace(/[|\s:\-]/g, "");
+          const stripped = rowStr.replace(/[|\s:-]/g, "");
           return stripped === "" && rowStr.includes("-");
         };
 
@@ -425,7 +425,7 @@ export function parseBlogInput(rawInput) {
     }
 
     // ── HORIZONTAL DIVIDER ───────────────────────────────────
-    if (/^(\-{3,}|\*{3,}|_{3,})$/.test(trimmedLine)) {
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmedLine)) {
       contentBlocks.push({ type: "divider" });
       i++;
       continue;
@@ -473,7 +473,7 @@ export function parseBlogInput(rawInput) {
       !/^\d+\.\s+/.test(bodyLines[i].trim()) &&
       !bodyLines[i].trim().startsWith("![") &&
       !(bodyLines[i].trim().startsWith("|") && bodyLines[i].trim().endsWith("|")) &&
-      !/^(\-{3,}|\*{3,}|_{3,})$/.test(bodyLines[i].trim())
+      !/^(-{3,}|\*{3,}|_{3,})$/.test(bodyLines[i].trim())
     ) {
       paraLines.push(bodyLines[i].trim());
       i++;
