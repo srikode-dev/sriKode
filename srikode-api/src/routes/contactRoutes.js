@@ -7,6 +7,7 @@ import {
 } from "../controllers/contactController.js";
 import { isAuthenticated, authorizeRoles } from "../middlewares/auth.js";
 import { contactLimiter } from "../middlewares/rateLimiter.js";
+import { humanCheck } from "../middlewares/humanCheck.js";
 
 const router = express.Router();
 
@@ -39,7 +40,7 @@ const router = express.Router();
  *       429:
  *         description: Too many requests
  */
-router.post("/", contactLimiter, submitContact);
+router.post("/", contactLimiter, humanCheck("Thanks! Your message has been sent."), submitContact);
 
 // --- ADMIN ROUTES ---
 router.use(isAuthenticated, authorizeRoles("admin"));

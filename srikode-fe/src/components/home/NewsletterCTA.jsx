@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Send, CheckCircle } from "lucide-react";
 import { subscribeNewsletter } from "@/lib/api";
+import FormGuard, { readFormGuard, resetFormGuard } from "@/components/shared/FormGuard";
 
 export default function NewsletterCTA({ data }) {
   const [email, setEmail] = useState("");
@@ -18,10 +19,12 @@ export default function NewsletterCTA({ data }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim()) return;
+    const formEl = e.currentTarget;
 
     setLoading(true);
     try {
-      const res = await subscribeNewsletter(email);
+      const res = await subscribeNewsletter(email, readFormGuard(formEl));
+      resetFormGuard(formEl);
       if (res.success) {
         setSubmitted(true);
         setEmail("");
@@ -97,6 +100,7 @@ export default function NewsletterCTA({ data }) {
             onSubmit={handleSubmit}
             className="mt-8 flex flex-col gap-3 sm:flex-row sm:gap-0"
           >
+            <FormGuard />
             <input
               id="newsletter-email"
               type="email"

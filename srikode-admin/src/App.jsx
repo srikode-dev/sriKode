@@ -19,6 +19,7 @@ import Videos from "./pages/Videos.jsx";
 import Comments from "./pages/Comments.jsx";
 import Contacts from "./pages/Contacts.jsx";
 import Newsletter from "./pages/Newsletter.jsx";
+import Traffic from "./pages/Traffic.jsx";
 
 // CMS Individual Section Pages
 import CmsStats from "./pages/cms/CmsStats.jsx";
@@ -61,6 +62,7 @@ export default function App() {
           <Route index element={<Dashboard />} />
           
           <Route path="analytics" element={<Analytics />} />
+          <Route path="traffic" element={<Traffic />} />
 
           {/* Blogs CRUD routes */}
           <Route path="blogs" element={<Blogs />} />

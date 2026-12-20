@@ -2,6 +2,7 @@ import Link from "next/link";
 import Container from "../shared/Container";
 import Logo from "../shared/Logo";
 import AppVersion from "../shared/AppVersion";
+import FooterSubscribe from "./FooterSubscribe";
 import { navLinks } from "@/data/navigation";
 
 export default function Footer() {
@@ -80,17 +81,7 @@ export default function Footer() {
               Subscribe for new tutorials, projects and development tips.
             </p>
 
-            <input
-              type="email"
-              placeholder="Your email"
-              className="w-full rounded-lg border border-sk-border-strong bg-sk-bg-card px-3 py-2 text-sm text-sk-text outline-none focus:border-sk-primary transition-colors duration-200 placeholder:text-sk-text-faint"
-            />
-
-            <button
-              className="mt-3 w-full rounded-lg bg-sk-primary px-4 py-2 text-white text-sm font-semibold hover:bg-sk-primary-hover active:scale-[0.98] transition-all duration-200"
-            >
-              Subscribe
-            </button>
+            <FooterSubscribe />
           </div>
         </div>
 

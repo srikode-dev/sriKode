@@ -178,81 +178,8 @@ export const getBlogBySlug = async (req, res) => {
       return res.status(404).json({ success: false, message: "Blog not found" });
     }
 
-    // Only increment views and track analytics for live visits on published posts
-    if (blog.isPublished && preview !== "true") {
-      blog.viewCount += 1;
-      await blog.save();
-
-      // Multi-proxy geolocation header resolution with timezone & local dev fallback
-      let country = (
-        req.headers["x-client-country"] ||
-        req.headers["x-vercel-ip-country"] ||
-        req.headers["cf-ipcountry"] ||
-        req.headers["x-country-code"] ||
-        req.headers["geoip-country-code"] ||
-        ""
-      ).toString().trim().toUpperCase();
-
-      let city = (
-        req.headers["x-client-city"] ||
-        req.headers["x-vercel-ip-city"] ||
-        req.headers["cf-ipcity"] ||
-        req.headers["x-city"] ||
-        ""
-      ).toString().trim();
-
-      // Timezone fallback if country header not provided by proxy
-      const tz = (req.headers["x-timezone"] || req.headers["x-client-timezone"] || "").toString().trim();
-      if (!country || country === "UNKNOWN") {
-        if (tz.includes("Kolkata") || tz.includes("Calcutta")) {
-          country = "IN";
-          if (!city || city === "Unknown") city = "India";
-        } else if (tz.includes("New_York") || tz.includes("Chicago") || tz.includes("Los_Angeles") || tz.includes("Denver")) {
-          country = "US";
-        } else if (tz.includes("London")) {
-          country = "GB";
-        } else if (tz.includes("Berlin") || tz.includes("Frankfurt")) {
-          country = "DE";
-        } else if (tz.includes("Paris")) {
-          country = "FR";
-        } else if (tz.includes("Tokyo")) {
-          country = "JP";
-        } else if (tz.includes("Sydney") || tz.includes("Melbourne")) {
-          country = "AU";
-        } else if (tz.includes("Singapore")) {
-          country = "SG";
-        } else if (tz.includes("Toronto") || tz.includes("Vancouver")) {
-          country = "CA";
-        }
-      }
-
-      // Local development fallback on loopback
-      const ip = req.ip || req.connection?.remoteAddress || "";
-      const isLoopback = ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1";
-      if ((!country || country === "UNKNOWN") && isLoopback) {
-        try {
-          const sysTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-          if (sysTz.includes("Kolkata") || sysTz.includes("Calcutta")) {
-            country = "IN";
-            if (!city || city === "Unknown") city = "India";
-          }
-        } catch {
-          // ignore
-        }
-      }
-
-      if (!country) country = "Unknown";
-      if (!city) city = "Unknown";
-      
-      const today = new Date();
-      const formattedDate = `${String(today.getDate()).padStart(2, '0')}-${String(today.getMonth() + 1).padStart(2, '0')}-${today.getFullYear()}`;
-
-      BlogAnalytics.findOneAndUpdate(
-        { blog: blog._id, date: formattedDate, country, city },
-        { $inc: { views: 1 } },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
-      ).catch(err => logger.error(`BlogAnalytics track error: ${err.message}`));
-    }
+    // Views are counted by the reader's browser (POST /analytics/hit), not here: this endpoint is also
+    // called by the website's server for SEO tags and by crawlers, which made views double and mostly "US".
 
     return res.status(200).json({
       success: true,

@@ -14,19 +14,42 @@ const isVerifiedAdmin = (req) => {
   }
 };
 
-// Global rate limiter for the entire API
-// Allows 100 requests per 15 minutes per IP (verified admins are exempt)
-export const globalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per `window` (here, per 15 minutes)
-  skip: isVerifiedAdmin,
-  message: {
-    success: false,
-    message: "Too many requests from this IP, please try again after 15 minutes.",
-  },
-  standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
-  legacyHeaders: false, // Disable the `X-RateLimit-*` headers
+const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+// Traffic beacons have their own limiter; bot logging comes from the website's own server
+const isBeacon = (req) => (req.originalUrl || "").includes("/analytics/hit") || (req.originalUrl || "").includes("/analytics/engage") || (req.originalUrl || "").includes("/analytics/bot");
+
+const limiter = (windowMinutes, max, message, extra = {}) =>
+  rateLimit({
+    windowMs: windowMinutes * 60 * 1000,
+    max,
+    message: { success: false, message },
+    standardHeaders: true,
+    legacyHeaders: false,
+    ...extra
+  });
+
+// Writes (POST/PUT/DELETE...) from one IP: 100 per 15 minutes (verified admins are exempt)
+export const globalLimiter = limiter(15, 100, "Too many requests from this IP, please try again after 15 minutes.", {
+  skip: (req) => READ_METHODS.has(req.method) || isBeacon(req) || isVerifiedAdmin(req)
 });
+
+// Reads are looser: the website's own server fetches pages from a few shared Vercel IPs,
+// so a tight per-IP limit would end up blocking real readers.
+export const readLimiter = limiter(15, 1500, "Too many requests from this IP, please try again after 15 minutes.", {
+  skip: (req) => !READ_METHODS.has(req.method) || isVerifiedAdmin(req)
+});
+
+// Admin login: 5 wrong passwords per 15 minutes per IP (successful logins don't count)
+export const loginLimiter = limiter(15, 5, "Too many failed login attempts. Please wait 15 minutes and try again.", {
+  skipSuccessfulRequests: true
+});
+
+// Page-view beacons: generous, a reader may open many pages
+export const beaconLimiter = limiter(15, 300, "Too many requests.");
+
+// Public forms
+export const commentLimiter = limiter(10, 5, "You're commenting too fast. Please wait a few minutes.");
+export const newsletterLimiter = limiter(60, 5, "Too many sign-up attempts. Please try again later.");
 
 // Specific rate limiter for contact form submissions
 // Allows 3 submissions per 60 minutes per IP

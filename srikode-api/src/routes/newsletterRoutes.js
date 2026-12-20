@@ -19,6 +19,8 @@ import {
   updateSubscriberAdmin
 } from "../controllers/emailController.js";
 import { isAuthenticated, authorizeRoles } from "../middlewares/auth.js";
+import { newsletterLimiter } from "../middlewares/rateLimiter.js";
+import { humanCheck } from "../middlewares/humanCheck.js";
 
 const router = express.Router();
 
@@ -47,7 +49,7 @@ const router = express.Router();
  *       400:
  *         description: Invalid or missing email
  */
-router.post("/subscribe", subscribe);
+router.post("/subscribe", newsletterLimiter, humanCheck("Successfully subscribed to the SriKode newsletter!"), subscribe);
 
 /**
  * @swagger

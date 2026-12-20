@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Mail, Send, CheckCircle, MessageSquare } from "lucide-react";
 import { FaGithub, FaYoutube, FaTwitter, FaLinkedin } from "react-icons/fa";
 import { submitContact, getCmsConfig } from "@/lib/api";
+import FormGuard, { readFormGuard, resetFormGuard } from "@/components/shared/FormGuard";
 import Container from "@/components/shared/Container";
 
 export default function ContactUsPage() {
@@ -40,10 +41,12 @@ export default function ContactUsPage() {
     e.preventDefault();
     const errs = validate();
     if (Object.keys(errs).length > 0) { setErrors(errs); return; }
+    const formEl = e.currentTarget;
     
     setLoading(true);
     try {
-      const res = await submitContact(form);
+      const res = await submitContact({ ...form, ...readFormGuard(formEl) });
+      resetFormGuard(formEl);
       if (res.success) {
         setSubmitted(true);
         setForm({ name: "", email: "", subject: "", message: "" });
@@ -175,7 +178,8 @@ export default function ContactUsPage() {
                 </p>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+              <form onSubmit={handleSubmit} noValidate className="relative flex flex-col gap-5">
+                <FormGuard />
                 {/* Name + Email */}
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div>

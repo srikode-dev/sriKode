@@ -7,6 +7,8 @@ import {
   deleteComment
 } from "../controllers/commentController.js";
 import { isAuthenticated, authorizeRoles } from "../middlewares/auth.js";
+import { commentLimiter } from "../middlewares/rateLimiter.js";
+import { humanCheck } from "../middlewares/humanCheck.js";
 
 const router = express.Router();
 
@@ -62,7 +64,7 @@ router.get("/post/:slug", getCommentsByBlog);
  *       404:
  *         description: Blog not found
  */
-router.post("/post/:slug", submitComment);
+router.post("/post/:slug", commentLimiter, humanCheck("Thanks! Your comment is awaiting approval."), submitComment);
 
 // --- ADMIN ROUTES ---
 router.use(isAuthenticated, authorizeRoles("admin"));
