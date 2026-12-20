@@ -136,4 +136,33 @@ export const sendNewsletterWelcomeEmail = async (email) => {
   }
 };
 
+/**
+ * Double opt-in: asks a new sign-up to confirm (kind "subscribe"), or someone who turned post
+ * emails off to turn them back on themselves (kind "resume"). The link opens the preferences page.
+ */
+export const sendNewsletterConfirmEmail = async (email, kind = "subscribe") => {
+  try {
+    if (!process.env.RESEND_API_KEY) {
+      logger.warn("Resend email API key is not set. Skipping newsletter confirmation email.");
+      return null;
+    }
+    const htmlContent = await renderTemplate("confirmSubscriptionEmail", { kind, prefsUrl: preferencesUrl(email) });
+    const { data, error } = await resend.emails.send({
+      from: senderAddress,
+      to: email,
+      subject: kind === "resume" ? "Turn SriKode new-post emails back on?" : "Please confirm your SriKode subscription",
+      html: htmlContent
+    });
+    if (error) {
+      logger.error(`Resend sendNewsletterConfirmEmail error details: ${JSON.stringify(error)}`);
+      return null;
+    }
+    await recordEmailUsage(1);
+    return data;
+  } catch (error) {
+    logger.error(`Resend sendNewsletterConfirmEmail error: ${error.message}`);
+    return null;
+  }
+};
+
 // New-post emails, digests and announcements go through the email outbox (services/emailOutbox.js)

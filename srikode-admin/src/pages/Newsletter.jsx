@@ -152,10 +152,11 @@ export default function Newsletter() {
         </div>
 
         {s && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
             <Stat label="Subscribed" value={s.active} hint="get announcements" />
             <Stat label="Post emails on" value={s.postEmails} hint="get new-post emails" tone="text-emerald-600" />
             <Stat label="Post emails off" value={s.postEmailsOff} hint="announcements only" tone="text-amber-600" />
+            <Stat label="Awaiting confirmation" value={s.pending || 0} hint="haven't clicked the email link yet" tone="text-blue-500" />
             <Stat label="Unsubscribed" value={s.unsubscribed} hint="get nothing" tone="text-slate-400" />
           </div>
         )}
@@ -438,13 +439,15 @@ export default function Newsletter() {
                       <td className="px-6 py-3 text-sm font-semibold text-slate-700">{sub.email}</td>
                       <td className="px-6 py-3">
                         <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                          !sub.isActive
+                          sub.pendingConfirm && !sub.isActive
+                            ? "bg-blue-50 text-blue-600 border-blue-100"
+                            : !sub.isActive
                             ? "bg-slate-100 text-slate-400 border-slate-200"
                             : postsOff
                               ? "bg-amber-50 text-amber-700 border-amber-100"
                               : "bg-emerald-50 text-emerald-600 border-emerald-100"
                         }`}>
-                          {!sub.isActive ? "Unsubscribed" : postsOff ? "Post emails off" : "Active"}
+                          {sub.pendingConfirm && !sub.isActive ? "Awaiting confirmation" : !sub.isActive ? "Unsubscribed" : postsOff ? "Post emails off" : "Active"}
                         </span>
                       </td>
                       <td className="px-6 py-3 text-sm text-slate-400 font-semibold">

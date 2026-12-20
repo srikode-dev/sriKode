@@ -1,82 +1,71 @@
 import Subscriber from "../models/Subscriber.js";
-import { sendNewsletterWelcomeEmail } from "../services/resendService.js";
+import { sendNewsletterConfirmEmail } from "../services/resendService.js";
 import logger from "../config/logger.js";
 
+// One confirmation email per address every 10 minutes, so the form can't flood someone's inbox
+const CONFIRM_GAP_MS = 10 * 60 * 1000;
+const PENDING_DAYS = 7;
+
+const sendConfirmation = async (sub, kind) => {
+  if (sub.confirmSentAt && Date.now() - new Date(sub.confirmSentAt).getTime() < CONFIRM_GAP_MS) return false;
+  sub.confirmSentAt = new Date();
+  await sub.save();
+  await sendNewsletterConfirmEmail(sub.email, kind);
+  return true;
+};
+
 /**
- * Public: Subscribe to newsletter
+ * Public: Subscribe to newsletter (double opt-in).
+ * Nobody starts getting emails, and nobody who opted out is signed back up, until the owner of the
+ * address clicks the link we email them.
  */
 export const subscribe = async (req, res) => {
   try {
-    const { email } = req.body;
-
+    const email = String(req.body?.email || "").trim().toLowerCase();
     if (!email) {
-      return res.status(400).json({
-        success: false,
-        message: "Email address is required"
-      });
+      return res.status(400).json({ success: false, message: "Email address is required" });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+      return res.status(400).json({ success: false, message: "Please enter a valid email address" });
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return res.status(400).json({
-        success: false,
-        message: "Please enter a valid email address"
+    const confirmMessage = "Almost done! We've sent you an email. Click the link in it to confirm your subscription.";
+    let sub = await Subscriber.findOne({ email });
+
+    if (!sub) {
+      sub = await Subscriber.create({
+        email,
+        isActive: false,
+        pendingConfirm: true,
+        confirmExpiresAt: new Date(Date.now() + PENDING_DAYS * 24 * 3600 * 1000)
       });
+      await sendConfirmation(sub, "subscribe");
+      logger.info("New newsletter sign-up awaiting confirmation");
+      return res.status(201).json({ success: true, pending: true, message: confirmMessage });
     }
 
-    const existingSubscriber = await Subscriber.findOne({ email: email.toLowerCase() });
+    if (sub.isActive && sub.postEmails !== false) {
+      return res.status(200).json({ success: true, message: "You are already subscribed to our newsletter!" });
+    }
 
-    if (existingSubscriber) {
-      if (existingSubscriber.isActive) {
-        // Subscribed but had turned new-post emails off: signing up again turns them back on
-        if (existingSubscriber.postEmails === false) {
-          existingSubscriber.postEmails = true;
-          existingSubscriber.postEmailsPausedAt = null;
-          await existingSubscriber.save();
-          return res.status(200).json({
-            success: true,
-            message: "You're subscribed, and new-post emails are back on!"
-          });
-        }
-        return res.status(200).json({
-          success: true,
-          message: "You are already subscribed to our newsletter!"
-        });
-      }
-
-      // Re-activate inactive subscriber
-      existingSubscriber.isActive = true;
-      existingSubscriber.postEmails = true;
-      existingSubscriber.unsubscribedAt = null;
-      existingSubscriber.postEmailsPausedAt = null;
-      existingSubscriber.subscribedAt = new Date();
-      await existingSubscriber.save();
-      
-      logger.info(`Re-activated newsletter subscriber: ${email}`);
-      sendNewsletterWelcomeEmail(email);
-
+    if (sub.isActive) {
+      // Subscribed, but turned post emails off: only the owner of the address can turn them back on
+      await sendConfirmation(sub, "resume");
       return res.status(200).json({
         success: true,
-        message: "Subscription reactivated successfully! Welcome back."
+        pending: true,
+        message: "You're already subscribed. We've emailed you a link to turn new-post emails back on."
       });
     }
 
-    // Create new subscriber
-    await Subscriber.create({
-      email: email.toLowerCase(),
-      isActive: true
-    });
-
-    logger.info(`New newsletter subscriber: ${email}`);
-    
-    // Dispatch welcome email asynchronously
-    sendNewsletterWelcomeEmail(email);
-
-    return res.status(201).json({
-      success: true,
-      message: "Successfully subscribed to the SriKode newsletter!"
-    });
+    // Unsubscribed earlier, or never confirmed: confirm again by email
+    sub.pendingConfirm = true;
+    await sendConfirmation(sub, "subscribe");
+    return res.status(200).json({ success: true, pending: true, message: confirmMessage });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(200).json({ success: true, pending: true, message: "Almost done! Check your inbox to confirm." });
+    }
     logger.error(`subscribe error: ${error.message}`);
     return res.status(500).json({ success: false, message: "Server Error" });
   }

@@ -89,6 +89,86 @@ function LegacyCard({ legacy }) {
   );
 }
 
+const CRAWLER_OPTIONS = [
+  {
+    key: "aiTraining",
+    title: "AI training crawlers",
+    who: "GPTBot, ClaudeBot, Common Crawl, Google-Extended, Bytespider, Meta…",
+    what: "Copy pages to train AI models. They send no readers back."
+  },
+  {
+    key: "aiSearch",
+    title: "AI search & assistants",
+    who: "ChatGPT search, Perplexity, Claude search, DuckDuckGo Assist…",
+    what: "Fetch a page to answer someone's question, usually with a link to you. Can send readers."
+  }
+];
+
+function CrawlerRules() {
+  const [rules, setRules] = useState(null);
+  const [saving, setSaving] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    axiosInstance
+      .get("/cms")
+      .then((r) => alive && setRules({ aiTraining: "allow", aiSearch: "allow", ...(r.data?.config?.crawlers || {}) }))
+      .catch(() => alive && setRules({ aiTraining: "allow", aiSearch: "allow" }));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const save = async (key, value) => {
+    setSaving(key);
+    try {
+      const r = await axiosInstance.put("/cms", { crawlers: { [key]: value } });
+      setRules({ aiTraining: "allow", aiSearch: "allow", ...(r.data?.config?.crawlers || {}) });
+      toast.success("robots.txt updated");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Couldn't save");
+    } finally {
+      setSaving("");
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-sm font-bold text-slate-700">Crawler rules (robots.txt)</h3>
+        <a href={`${SITE}/robots.txt`} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-blue-600 hover:underline">View robots.txt</a>
+      </div>
+      <p className="mt-1 text-xs text-slate-500">Search engines and Google's AdSense crawler are always allowed. Well-behaved bots follow these rules; scrapers may ignore them.</p>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {CRAWLER_OPTIONS.map((o) => {
+          const value = rules?.[o.key];
+          return (
+            <div key={o.key} className="rounded-xl border border-slate-200 p-4">
+              <p className="text-sm font-bold text-slate-700">{o.title}</p>
+              <p className="mt-0.5 text-[11px] text-slate-400">{o.who}</p>
+              <p className="mt-1 text-xs text-slate-500">{o.what}</p>
+              <div className="mt-3 flex rounded-lg border border-slate-200 p-0.5 w-fit">
+                {["allow", "block"].map((v) => (
+                  <button
+                    key={v}
+                    disabled={!rules || !!saving}
+                    onClick={() => value !== v && save(o.key, v)}
+                    className={`rounded-md px-3 py-1 text-xs font-bold capitalize transition cursor-pointer disabled:cursor-wait ${
+                      value === v ? (v === "block" ? "bg-rose-600 text-white" : "bg-emerald-600 text-white") : "text-slate-500 hover:bg-slate-100"
+                    }`}
+                  >
+                    {saving === o.key && value !== v ? "…" : v}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function BarList({ title, rows, total, labelOf = (r) => r.name, valueKey = "views", color = "bg-blue-500", empty = "No data yet" }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -252,11 +332,13 @@ export default function Traffic() {
                 </div>
               )}
               <p className="mt-3 flex gap-1.5 text-[11px] text-slate-400">
-                <Info className="h-3.5 w-3.5 shrink-0" />
+                <Info className="h-3.5 w-3.5 shrink-0" />{" "}
                 Search engine and AdSense crawlers are good. Lots of scripts or headless browsers can mean scraping.
               </p>
             </div>
           </div>
+
+          <CrawlerRules />
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h3 className="mb-3 text-sm font-bold text-slate-700">What readers open</h3>

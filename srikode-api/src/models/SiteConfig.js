@@ -195,6 +195,12 @@ const siteConfigSchema = new mongoose.Schema(
       primaryLight: { type: String, default: "#eff6ff" },
       accentColor: { type: String, default: "#3b82f6" },
     },
+
+    // 7. robots.txt rules for AI bots (search engines and Google's AdSense crawler are always allowed)
+    crawlers: {
+      aiTraining: { type: String, enum: ["allow", "block"], default: "allow" }, // GPTBot, ClaudeBot, CCBot, Google-Extended...
+      aiSearch: { type: String, enum: ["allow", "block"], default: "allow" } // ChatGPT search, Perplexity, Claude search...
+    },
   },
   { timestamps: true }
 );
