@@ -1,5 +1,4 @@
 import ImageKit from "imagekit";
-import sharp from "sharp";
 import { IMAGEKIT_PUBLIC_KEY, IMAGEKIT_PRIVATE_KEY, IMAGEKIT_URL_ENDPOINT } from "../config/envConfig.js";
 import logger from "../config/logger.js";
 
@@ -69,6 +68,9 @@ export const convertAndUploadImage = async (req, res) => {
       return res.status(400).json({ success: false, message: "No image file received." });
     }
 
+    // Loaded on demand: sharp is a native module, and loading it at start-up
+    // means any binary problem on the host takes the whole API down.
+    const { default: sharp } = await import("sharp");
     const { data: webpBuffer, info } = await sharp(req.file.buffer)
       .rotate() // respect EXIF orientation from phone photos
       .resize({ width: WEBP_MAX_WIDTH, withoutEnlargement: true })
