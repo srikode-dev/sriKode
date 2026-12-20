@@ -22,12 +22,15 @@ async function fetchJson(endpoint, options = {}) {
 
     if (!res.ok) {
       const errorData = await res.json().catch(() => ({}));
-      throw new Error(errorData.message || `HTTP error! status: ${res.status}`);
+      const err = new Error(errorData.message || `HTTP error! status: ${res.status}`);
+      err.status = res.status;
+      throw err;
     }
 
     return await res.json();
   } catch (error) {
-    console.error(`API fetch error [${endpoint}]:`, error.message);
+    // A missing post (404) is normal, not an error worth logging
+    if (error.status !== 404) console.error(`API fetch error [${endpoint}]:`, error.message);
     throw error;
   } finally {
     if (isClient) {
@@ -58,11 +61,11 @@ export async function getFeaturedBlogs() {
 
 /**
  * Fetch single blog post by its slug (views are counted separately, by TrafficTracker).
- * Supports preview query for drafts
+ * `preview` is the signed preview token from the admin for unpublished posts.
  */
-export async function getBlogBySlug(slug, isPreview = false, customHeaders = {}) {
+export async function getBlogBySlug(slug, isPreview = "", customHeaders = {}) {
   if (!slug) throw new Error("Slug is required");
-  const query = isPreview ? "?preview=true" : "";
+  const query = isPreview ? `?preview=${encodeURIComponent(isPreview)}` : "";
   const isDev = process.env.NODE_ENV !== "production";
   return fetchJson(
     `/blogs/post/${encodeURIComponent(slug)}${query}`,

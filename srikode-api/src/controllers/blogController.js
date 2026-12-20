@@ -5,6 +5,7 @@ import { emailSubscribersAboutPost } from "../services/emailOutbox.js";
 import mongoose from "mongoose";
 import { deleteUnusedImages, blogImageUrls } from "../services/imageCleanupService.js";
 import { queueSocialShares, forgetUnsentShares } from "../services/social/index.js";
+import { checkPreviewToken, withPreviewToken } from "../utils/previewToken.js";
 
 // Helper to slugify a string with accent stripping, lowercasing, and clean hyphenation
 const slugify = (text) => {
@@ -162,8 +163,8 @@ export const getBlogBySlug = async (req, res) => {
       query.$or.push({ _id: slug });
     }
 
-    // If preview !== "true", require article to be published
-    if (preview !== "true") {
+    // Unpublished posts are only shown with a valid signed preview token (see utils/previewToken.js)
+    if (!preview) {
       query.isPublished = true;
     }
 
@@ -174,7 +175,7 @@ export const getBlogBySlug = async (req, res) => {
         select: "title slug coverImage excerpt category readingTime createdAt"
       });
 
-    if (!blog) {
+    if (!blog || (!blog.isPublished && !checkPreviewToken(blog._id, preview))) {
       return res.status(404).json({ success: false, message: "Blog not found" });
     }
 
@@ -198,11 +199,12 @@ export const getAllBlogsAdmin = async (req, res) => {
   try {
     const blogs = await Blog.find({})
       .select("title slug excerpt tags category isPublished scheduledAt isFeatured adsEnabled viewCount readingTime createdAt updatedAt")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     return res.status(200).json({
       success: true,
-      blogs,
+      blogs: blogs.map(withPreviewToken), // drafts get a signed preview link
     });
   } catch (error) {
     logger.error(`getAllBlogsAdmin error: ${error.message}`);
@@ -292,7 +294,7 @@ export const createBlogAdmin = async (req, res) => {
         : newBlog.scheduledAt
         ? "Blog scheduled successfully"
         : "Blog draft created successfully",
-      blog: newBlog,
+      blog: withPreviewToken(newBlog),
     });
   } catch (error) {
     logger.error(`createBlogAdmin error: ${error.message}`);
@@ -374,7 +376,7 @@ export const updateBlogAdmin = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Blog updated successfully",
-      blog: updatedBlog,
+      blog: withPreviewToken(updatedBlog),
     });
   } catch (error) {
     logger.error(`updateBlogAdmin error: ${error.message}`);

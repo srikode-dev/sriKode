@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 import { isbot } from "isbot";
+import { SITE_URL, SITE_HOST } from "@/lib/site";
+
+// Earlier addresses of the site. Once NEXT_PUBLIC_SITE_URL points to a new domain, requests
+// to these are sent there with a permanent (301) redirect, keeping the path and query.
+const OLD_HOSTS = ["srikode.srikantsahu.in", "www.srikode.srikantsahu.in"];
 
 /**
  * Logs page requests from bots and crawlers (Googlebot, AI crawlers, link previews, scrapers...)
@@ -8,10 +13,39 @@ import { isbot } from "isbot";
  */
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
 
-export function proxy(request, event) {
+// ── Real 404s for missing posts ───────────────────────────────────────────
+// Pages stream (loading screens), which fixes the status at 200 before the page
+// knows the post is missing. Checking here, before rendering, lets a missing post
+// return a true 404. Posts that exist are remembered for 10 minutes.
+const POST_PATH = /^\/blog\/([^/]+)\/?$/;
+const known = new Map(); // slug -> expiry time
+const KNOWN_MS = 10 * 60 * 1000;
+
+async function postExists(slug) {
+  const hit = known.get(slug);
+  if (hit && hit > Date.now()) return true;
+  try {
+    const res = await fetch(`${API}/blogs/post/${encodeURIComponent(slug)}`, { method: "HEAD", signal: AbortSignal.timeout(1500) });
+    if (res.status === 404) return false;
+    if (res.ok) {
+      if (known.size > 2000) known.clear();
+      known.set(slug, Date.now() + KNOWN_MS);
+    }
+  } catch {
+    // API slow or down: let the page handle it as before
+  }
+  return true;
+}
+
+export async function proxy(request, event) {
+  const host = (request.headers.get("host") || "").toLowerCase();
+  if (OLD_HOSTS.includes(host) && host !== SITE_HOST) {
+    const { pathname, search } = request.nextUrl;
+    return NextResponse.redirect(`${SITE_URL}${pathname}${search}`, 301);
+  }
   const ua = request.headers.get("user-agent") || "";
+  const path = request.nextUrl.pathname;
   if (!ua || isbot(ua)) {
-    const path = request.nextUrl.pathname;
     event.waitUntil(
       fetch(`${API}/analytics/bot`, {
         method: "POST",
@@ -20,6 +54,16 @@ export function proxy(request, event) {
         signal: AbortSignal.timeout(3000)
       }).catch(() => {})
     );
+  }
+
+  const post = POST_PATH.exec(path);
+  if (post && !request.nextUrl.searchParams.has("preview")) {
+    let slug = post[1];
+    try { slug = decodeURIComponent(slug); } catch { /* keep raw */ }
+    if (!(await postExists(slug))) {
+      // An unmatched path renders the site's not-found page with a real 404 status
+      return NextResponse.rewrite(new URL("/__post-not-found", request.url), { status: 404 });
+    }
   }
   return NextResponse.next();
 }

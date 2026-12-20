@@ -152,7 +152,7 @@ export default function Login() {
         
         {/* Footer note */}
         <p className="text-center text-xs text-slate-500">
-          SriKode CMS v1.0.0 &bull; Private Administrator Environment
+          SriKode CMS v{import.meta.env.VITE_APP_VERSION || "dev"} &bull; Private Administrator Environment
         </p>
       </div>
     </div>

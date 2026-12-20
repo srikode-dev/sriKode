@@ -23,7 +23,7 @@ import {
   PanelLeftOpen,
   Images, Bot, ShieldCheck, FileSearch, BadgeDollarSign, UserRound
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import useAuthStore from "../store/authStore.js";
 import AppVersion from "./AppVersion.jsx";
 
@@ -46,7 +46,7 @@ export default function Layout() {
       const next = !prev;
       try {
         localStorage.setItem("srikode_admin_sidebar_collapsed", String(next));
-      } catch (err) {
+      } catch {
         // localStorage fallback
       }
       return next;

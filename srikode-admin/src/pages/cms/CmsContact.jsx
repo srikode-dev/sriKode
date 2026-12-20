@@ -19,11 +19,14 @@ export default function CmsContact() {
     fetchConfig();
   }, [fetchConfig]);
 
-  useEffect(() => {
+  // Copy the loaded settings into the form whenever they (re)load
+  const [syncedConfig, setSyncedConfig] = useState(null);
+  if (config && config !== syncedConfig) {
+    setSyncedConfig(config);
     if (config?.contact) {
       setContact(JSON.parse(JSON.stringify(config.contact)));
     }
-  }, [config]);
+  }
 
   const handleSave = async () => {
     const res = await updateConfig({ contact });

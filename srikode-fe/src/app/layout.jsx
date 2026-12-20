@@ -8,6 +8,7 @@ import SmoothScrollProvider from "@/components/shared/SmoothScrollProvider";
 import GlobalLoader from "@/components/shared/GlobalLoader";
 import TrafficTracker from "@/components/shared/TrafficTracker";
 import { getCmsConfig, adsenseFrom } from "@/lib/api";
+import { SITE_URL } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -20,7 +21,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  metadataBase: new URL("https://srikode.srikantsahu.in"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "SriKode — Web Development Tutorials & Guides",
     template: "%s | SriKode",
@@ -40,7 +41,7 @@ export const metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://srikode.srikantsahu.in",
+    url: SITE_URL,
     siteName: "SriKode",
     title: "SriKode — Web Development Tutorials & Guides",
     description: "Learn HTML, CSS, JavaScript, React, Next.js, and modern full-stack web development through step-by-step practical guides.",
@@ -94,9 +95,17 @@ export default async function RootLayout({ children }) {
   return (
     <html
       lang="en"
+      // The theme script below may add class="dark" before React loads
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}
     >
       <head>
+        {/* Apply the saved light/dark theme before the first paint (no flash) */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(t==="dark")document.documentElement.classList.add("dark")}catch(e){}`,
+          }}
+        />
         {/* AdSense: the account tag lets Google verify the site; the script loads only once ads are switched on in the admin */}
         {adsense.client && <meta name="google-adsense-account" content={adsense.client} />}
         {adsense.enabled && (

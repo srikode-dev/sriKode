@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { 
   FileText, 
   Plus, 
@@ -15,7 +15,6 @@ import {
   Search,
   ChevronLeft,
   ChevronRight,
-  Filter,
   CalendarClock,
   ChevronDown,
   Upload,
@@ -42,7 +41,6 @@ export default function Blogs() {
       else next.add(id);
       return next;
     });
-  const navigate = useNavigate();
   const clientBaseUrl = getClientBaseUrl();
 
   // Search & Filter state
@@ -181,10 +179,13 @@ export default function Blogs() {
     return Array.from(set);
   }, [blogs]);
 
-  // Reset to page 1 on search or filter change
-  useEffect(() => {
+  // Back to page 1 whenever the search or filters change (adjusted while rendering)
+  const filterKey = `${searchTerm}|${statusFilter}|${categoryFilter}|${pageSize}`;
+  const [pageKey, setPageKey] = useState(filterKey);
+  if (pageKey !== filterKey) {
+    setPageKey(filterKey);
     setCurrentPage(1);
-  }, [searchTerm, statusFilter, categoryFilter, pageSize]);
+  }
 
   return (
     <div className="space-y-6">
@@ -531,7 +532,7 @@ export default function Blogs() {
 
                         {/* View Live or Preview on Frontend */}
                         <a
-                          href={`${clientBaseUrl}/blog/${blog.slug}${!blog.isPublished ? "?preview=true" : ""}`}
+                          href={`${clientBaseUrl}/blog/${blog.slug}${!blog.isPublished && blog.previewToken ? `?preview=${blog.previewToken}` : ""}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-blue-600 transition duration-200 cursor-pointer"

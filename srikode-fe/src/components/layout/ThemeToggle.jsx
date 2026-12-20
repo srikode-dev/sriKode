@@ -1,16 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import useIsClient from "@/lib/useIsClient";
 import { useTheme } from "@/context/ThemeContext";
 import { FiSun, FiMoon } from "react-icons/fi";
 
 export default function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useIsClient();
 
   if (!mounted) {
     return <div className="w-8 h-8 rounded-lg" />;

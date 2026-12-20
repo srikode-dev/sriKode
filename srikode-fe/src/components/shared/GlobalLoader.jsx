@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { loadingManager } from "@/lib/loadingManager";
 
@@ -15,32 +15,7 @@ export default function GlobalLoader() {
   const progressTimerRef = useRef(null);
   const completeTimerRef = useRef(null);
 
-  // Trigger brief progress on route changes
-  useEffect(() => {
-    startProgress();
-    const timeout = setTimeout(() => {
-      finishProgress();
-    }, 400);
-
-    return () => clearTimeout(timeout);
-  }, [pathname, searchParams]);
-
-  // Subscribe to API calls via loadingManager
-  useEffect(() => {
-    const unsubscribe = loadingManager.subscribe((active) => {
-      if (active) {
-        setIsLoading(true);
-        startProgress();
-      } else {
-        setIsLoading(false);
-        finishProgress();
-      }
-    });
-
-    return () => unsubscribe();
-  }, []);
-
-  const startProgress = () => {
+  const startProgress = useCallback(() => {
     setVisible(true);
     setProgress(15);
 
@@ -56,18 +31,40 @@ export default function GlobalLoader() {
         return prev;
       });
     }, 250);
-  };
+  }, []);
 
-  const finishProgress = () => {
+  const finishProgress = useCallback(() => {
     if (progressTimerRef.current) clearInterval(progressTimerRef.current);
-
     setProgress(100);
-
     completeTimerRef.current = setTimeout(() => {
       setVisible(false);
       setTimeout(() => setProgress(0), 300);
     }, 350);
-  };
+  }, []);
+
+  // Brief progress on route changes
+  useEffect(() => {
+    const begin = setTimeout(startProgress, 0);
+    const done = setTimeout(finishProgress, 400);
+    return () => {
+      clearTimeout(begin);
+      clearTimeout(done);
+    };
+  }, [pathname, searchParams, startProgress, finishProgress]);
+
+  // Follow API calls via loadingManager
+  useEffect(() => {
+    const unsubscribe = loadingManager.subscribe((active) => {
+      setIsLoading(active);
+      if (active) startProgress();
+      else finishProgress();
+    });
+    return () => {
+      unsubscribe();
+      clearInterval(progressTimerRef.current);
+      clearTimeout(completeTimerRef.current);
+    };
+  }, [startProgress, finishProgress]);
 
   if (!visible && progress === 0) return null;
 

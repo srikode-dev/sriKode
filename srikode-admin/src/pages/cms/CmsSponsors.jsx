@@ -6,12 +6,8 @@ import {
   Trash2, 
   Loader, 
   ExternalLink, 
-  Sparkles, 
   Eye, 
-  EyeOff,
-  LayoutGrid,
-  CheckCircle2,
-  Zap
+  EyeOff
 } from "lucide-react";
 import useCmsStore from "../../store/cmsStore.js";
 import { toast } from "sonner";
@@ -24,7 +20,10 @@ export default function CmsSponsors() {
     fetchConfig();
   }, [fetchConfig]);
 
-  useEffect(() => {
+  // Copy the loaded settings into the form whenever they (re)load
+  const [syncedConfig, setSyncedConfig] = useState(null);
+  if (config && config !== syncedConfig) {
+    setSyncedConfig(config);
     if (config?.sponsors) {
       setSponsors(JSON.parse(JSON.stringify(config.sponsors)));
     } else if (config) {
@@ -41,7 +40,7 @@ export default function CmsSponsors() {
         }
       ]);
     }
-  }, [config]);
+  }
 
   const handleSave = async () => {
     const res = await updateConfig({ sponsors });

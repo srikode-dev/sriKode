@@ -5,9 +5,7 @@ import {
   Plus, 
   Trash2, 
   Loader, 
-  Sparkles, 
-  Radio, 
-  RefreshCw,
+  Sparkles,
   Zap,
   SlidersHorizontal,
   CheckCircle2
@@ -24,14 +22,17 @@ export default function CmsStats() {
     fetchConfig();
   }, [fetchConfig]);
 
-  useEffect(() => {
+  // Copy the loaded settings into the form whenever they (re)load
+  const [syncedConfig, setSyncedConfig] = useState(null);
+  if (config && config !== syncedConfig) {
+    setSyncedConfig(config);
     if (config) {
       setUseRealtimeStats(!!config.useRealtimeStats);
       if (config.stats) {
         setStats(JSON.parse(JSON.stringify(config.stats)));
       }
     }
-  }, [config]);
+  }
 
   const handleSave = async () => {
     const res = await updateConfig({ 

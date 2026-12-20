@@ -14,7 +14,7 @@ import Pagination from "@/components/shared/Pagination";
 
 const POSTS_PER_PAGE = 12;
 
-function BlogListCard({ blog }) {
+function BlogListCard({ blog, eager = false }) {
   return (
     <article
       className="group flex flex-col overflow-hidden rounded-xl shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md sm:flex-row"
@@ -32,6 +32,7 @@ function BlogListCard({ blog }) {
           src={blog.coverImage || "/placeholder-banner.webp"}
           alt={blog.title}
           fill
+          loading={eager ? "eager" : undefined}
           className="object-cover transition-transform duration-500 group-hover:scale-105"
           sizes="(max-width: 640px) 100vw, 208px"
         />
@@ -399,14 +400,14 @@ export default function BlogsPage() {
               <>
                 {viewMode === "grid" ? (
                   <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                    {paginatedPosts.map((blog) => (
-                      <BlogCard key={blog._id || blog.id} blog={blog} />
+                    {paginatedPosts.map((blog, i) => (
+                      <BlogCard key={blog._id || blog.id} blog={blog} eager={i < 2} />
                     ))}
                   </div>
                 ) : (
                   <div className="flex flex-col gap-5">
-                    {paginatedPosts.map((blog) => (
-                      <BlogListCard key={blog._id || blog.id} blog={blog} />
+                    {paginatedPosts.map((blog, i) => (
+                      <BlogListCard key={blog._id || blog.id} blog={blog} eager={i < 2} />
                     ))}
                   </div>
                 )}

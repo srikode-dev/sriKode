@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { BadgeDollarSign, Save, Loader, CheckCircle2, Circle, ExternalLink, Info } from "lucide-react";
 import { toast } from "sonner";
 import useCmsStore from "../../store/cmsStore.js";
+import { getClientBaseUrl } from "../../utils/urlHelper.js";
 
-const SITE = "https://srikode.srikantsahu.in";
+const SITE = getClientBaseUrl();
 const SLOTS = [
   { key: "inArticle", label: "In-article", hint: "Middle of each post" },
   { key: "sidebar", label: "Sidebar", hint: "Home page and post sidebar" },

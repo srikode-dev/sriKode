@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Image from "next/image";
 import { Info, AlertTriangle, Lightbulb, Check, Copy } from "lucide-react";
 import Prism from "prismjs";
@@ -71,17 +71,15 @@ function formatCode(code, language) {
 
 function CodeBlock({ language, filename, code }) {
   const [copied, setCopied] = useState(false);
-  const [highlightedHtml, setHighlightedHtml] = useState("");
-
-  useEffect(() => {
+  // Highlight while rendering (also on the server), not in an effect
+  const highlightedHtml = useMemo(() => {
     try {
       const lang = language?.toLowerCase() || "javascript";
       const formatted = formatCode(code, lang);
       const prismLang = Prism.languages[lang] || Prism.languages.javascript;
-      const html = Prism.highlight(formatted, prismLang, lang);
-      setHighlightedHtml(html);
+      return Prism.highlight(formatted, prismLang, lang);
     } catch {
-      setHighlightedHtml(code);
+      return "";
     }
   }, [code, language]);
 

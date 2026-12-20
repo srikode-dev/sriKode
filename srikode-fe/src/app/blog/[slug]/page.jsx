@@ -20,6 +20,7 @@ import BlogFaq from "@/components/blog/BlogFaq";
 import SocialShare from "@/components/blog/SocialShare";
 import AuthorBio from "@/components/blog/AuthorBio";
 import AdBanner from "@/components/shared/AdBanner";
+import { SITE_URL } from "@/lib/site";
 
 export async function generateStaticParams() {
   try {
@@ -31,8 +32,11 @@ export async function generateStaticParams() {
   }
 }
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata({ params, searchParams }) {
   const { slug } = await params;
+  const preview = (searchParams ? await searchParams : {})?.preview;
+  // Draft previews must never be indexed
+  if (preview) return { title: "Preview", robots: { index: false, follow: false } };
   try {
     const res = await getBlogBySlug(slug);
     const blog = res.blog;
@@ -66,7 +70,8 @@ export async function generateMetadata({ params }) {
 export default async function BlogDetailPage({ params, searchParams }) {
   const { slug } = await params;
   const search = searchParams ? await searchParams : {};
-  const isPreview = search?.preview === "true";
+  // Signed preview token from the admin (the API checks it); empty for normal visits
+  const isPreview = typeof search?.preview === "string" && /^\d+\.[\w-]+$/.test(search.preview) ? search.preview : "";
 
   let blog = null;
   let prevBlog = null;
@@ -100,7 +105,7 @@ export default async function BlogDetailPage({ params, searchParams }) {
 
     cmsConfig = await getCmsConfig();
   } catch (error) {
-    console.error("Failed to load blog page dynamically: ", error);
+    if (error?.status !== 404) console.error("Failed to load blog page dynamically: ", error);
   }
 
   if (!blog) notFound();
@@ -140,13 +145,13 @@ export default async function BlogDetailPage({ params, searchParams }) {
     "@type": "BlogPosting",
     "headline": blog.title,
     "description": blog.excerpt,
-    "image": blog.coverImage || "https://srikode.srikantsahu.in/placeholder-banner.webp",
+    "image": blog.coverImage || `${SITE_URL}/placeholder-banner.webp`,
     "datePublished": blog.createdAt,
     "dateModified": blog.updatedAt || blog.createdAt,
     "author": {
       "@type": "Person",
       "name": author.name || "SriKode Team",
-      "url": "https://srikode.srikantsahu.in/about",
+      "url": `${SITE_URL}/about`,
       ...(Object.values(author.links || {}).filter(Boolean).length ? { "sameAs": Object.values(author.links).filter(Boolean) } : {})
     },
     "publisher": {
@@ -154,12 +159,12 @@ export default async function BlogDetailPage({ params, searchParams }) {
       "name": "SriKode",
       "logo": {
         "@type": "ImageObject",
-        "url": "https://srikode.srikantsahu.in/favicon.ico"
+        "url": `${SITE_URL}/favicon.ico`
       }
     },
     "mainEntityOfPage": {
       "@type": "WebPage",
-      "@id": `https://srikode.srikantsahu.in/blog/${blog.slug}`
+      "@id": `${SITE_URL}/blog/${blog.slug}`
     }
   };
 
