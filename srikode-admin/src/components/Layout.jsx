@@ -21,7 +21,7 @@ import {
   Megaphone,
   PanelLeftClose,
   PanelLeftOpen,
-  Images, Bot
+  Images, Bot, ShieldCheck
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import useAuthStore from "../store/authStore.js";
@@ -77,6 +77,7 @@ export default function Layout() {
     { name: "Comments", href: "/comments", icon: MessageSquare },
     { name: "Contact Inbox", href: "/contacts", icon: Mail },
     { name: "Email & Subscribers", href: "/newsletter", icon: Send },
+    { name: "Security", href: "/security", icon: ShieldCheck },
   ];
 
   const handleLogout = () => {

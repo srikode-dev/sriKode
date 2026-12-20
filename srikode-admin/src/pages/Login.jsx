@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Lock, Mail, AlertCircle, Eye, EyeOff } from "lucide-react";
 import useAuthStore from "../store/authStore.js";
+import TwoFactorStep from "../components/TwoFactorStep.jsx";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -9,7 +10,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [validationError, setValidationError] = useState("");
   
-  const { login, loading, error, clearError } = useAuthStore();
+  const { login, loading, error, clearError, challenge } = useAuthStore();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -68,6 +69,9 @@ export default function Login() {
             </div>
           )}
 
+          {challenge ? (
+            <TwoFactorStep onDone={() => navigate("/")} />
+          ) : (
           <form className="space-y-6" onSubmit={handleSubmit}>
             {/* Email Field */}
             <div>
@@ -143,6 +147,7 @@ export default function Login() {
               </button>
             </div>
           </form>
+          )}
         </div>
         
         {/* Footer note */}

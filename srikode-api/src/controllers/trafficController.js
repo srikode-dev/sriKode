@@ -135,6 +135,55 @@ export const recordBotHit = async (req, res) => {
   }
 };
 
+// Known cloud data-centre towns: views from here are almost always servers and bots, not readers
+const DATA_CENTRE_CITIES = new Set([
+  "council bluffs", "the dalles", "boardman", "santa clara", "leesburg", "seattle", "quincy", "san jose",
+  "moncks corner", "pryor", "lenoir", "hillsboro", "sterling", "manassas", "reston", "herndon", "columbus",
+  "north charleston", "des moines", "dublin", "frankfurt am main", "amsterdam"
+]);
+
+/**
+ * The old counter (before browser-side counting) also counted the website's own server and bots.
+ * Splits that history into an estimate. Old records are those dated up to the day real-reader tracking began.
+ */
+const legacyEstimate = async (trackingSince) => {
+  const until = trackingSince ? istDay(new Date(trackingSince)) : istDay();
+  const rows = await BlogAnalytics.aggregate([
+    {
+      $addFields: {
+        iso: { $concat: [{ $substr: ["$date", 6, 4] }, "-", { $substr: ["$date", 3, 2] }, "-", { $substr: ["$date", 0, 2] }] }
+      }
+    },
+    { $match: { iso: { $lte: until } } },
+    { $group: { _id: { country: "$country", city: "$city" }, views: { $sum: "$views" }, first: { $min: "$iso" } } }
+  ]);
+  const out = { from: null, until, total: 0, server: 0, dataCentre: 0, unknown: 0, likelyReal: 0, realCountries: {} };
+  for (const r of rows) {
+    const country = r._id.country || "Unknown";
+    let city = String(r._id.city || "");
+    try {
+      city = decodeURIComponent(city);
+    } catch {
+      // keep as is
+    }
+    const c = city.toLowerCase();
+    out.total += r.views;
+    if (!out.from || r.first < out.from) out.from = r.first;
+    if (country === "US" && c === "ashburn") out.server += r.views; // Vercel's own server region (double counts)
+    else if (DATA_CENTRE_CITIES.has(c)) out.dataCentre += r.views;
+    else if (country === "Unknown") out.unknown += r.views;
+    else {
+      out.likelyReal += r.views;
+      out.realCountries[country] = (out.realCountries[country] || 0) + r.views;
+    }
+  }
+  out.realCountries = Object.entries(out.realCountries)
+    .map(([name, views]) => ({ name, views }))
+    .sort((a, b) => b.views - a.views)
+    .slice(0, 6);
+  return out;
+};
+
 const addDays = (day, n) => {
   const d = new Date(`${day}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
@@ -220,10 +269,12 @@ export const getTraffic = async (req, res) => {
       .sort((a, b) => b.hits - a.hits);
 
     const t = totals[0] || { views: 0, engaged: 0, avgSeconds: 0, visitors: 0 };
+    const legacy = await legacyEstimate(first?.at);
     return res.status(200).json({
       success: true,
       range: { from, to: today, days },
       trackingSince: first?.at || null,
+      legacy,
       totals: { ...t, botHits: botsByName.reduce((sum, b) => sum + b.hits, 0) },
       series,
       bots: { byName: botsByName.slice(0, 25), byCategory: botCategories },
