@@ -25,7 +25,9 @@ import {
   Minus,
   Quote,
   DollarSign,
-  CalendarClock
+  CalendarClock,
+  FileSearch,
+  X
 } from "lucide-react";
 import useBlogStore from "../store/blogStore.js";
 import ImageCropperModal from "../components/ImageCropperModal.jsx";
@@ -34,6 +36,8 @@ import { toLocalInputValue, localInputToIso, formatScheduleDate, defaultSchedule
 import BlogAiImportModal from "../components/BlogAiImportModal.jsx";
 import SocialShareCard from "../components/SocialShareCard.jsx";
 import { toast } from "sonner";
+import axiosInstance from "../api/axiosInstance.js";
+import ContentCheckReport from "../components/ContentCheckReport.jsx";
 import { getClientBaseUrl, slugify } from "../utils/urlHelper.js";
 
 export default function BlogEditor() {
@@ -88,6 +92,46 @@ export default function BlogEditor() {
   // AI Import Modal state
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
 
+  // Content check (originality, quality, search basics)
+  const [checkOpen, setCheckOpen] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [checkResult, setCheckResult] = useState(null);
+
+  const requestCheck = async (draft) => {
+    setCheckOpen(true);
+    setChecking(true);
+    try {
+      const { data } = await axiosInstance.post("/blogs/admin/content-check", draft);
+      setCheckResult(data);
+    } catch (err) {
+      setCheckResult(null);
+      toast.error(err.response?.data?.message || "Content check failed.");
+      if (!err.response || err.response.status !== 400) setCheckOpen(false);
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  // Checks what is on screen now, saved or not
+  const handleContentCheck = () =>
+    requestCheck({
+      _id: id || activeBlogId || undefined,
+      title: title.trim(),
+      slug,
+      excerpt,
+      description,
+      category,
+      tags: tagsInput.split(",").map((t) => t.trim()).filter(Boolean),
+      coverImage,
+      content,
+      faq,
+      seo: {
+        title: seoTitle || title,
+        description: seoDescription || description || excerpt,
+        keywords: seoKeywords.split(",").map((k) => k.trim()).filter(Boolean)
+      }
+    });
+
   // Load blog details for edit mode
   useEffect(() => {
     if (isEdit) {
@@ -120,6 +164,11 @@ export default function BlogEditor() {
           setSeoTitle(blog.seo?.title || "");
           setSeoDescription(blog.seo?.description || "");
           setSeoKeywords(blog.seo?.keywords?.join(", ") || "");
+          // Opened from the Content Check page: run the check straight away
+          if (new URLSearchParams(window.location.search).get("check") === "1") {
+            window.history.replaceState(window.history.state, "", window.location.pathname);
+            requestCheck({ ...blog, _id: blog._id });
+          }
         }
       };
       loadBlog();
@@ -574,6 +623,18 @@ export default function BlogEditor() {
           >
             <ExternalLink className="h-3.5 w-3.5 text-blue-600" />
             <span>{isPublished ? "View Live" : "Preview Draft"}</span>
+          </button>
+
+          {/* Content check */}
+          <button
+            type="button"
+            onClick={handleContentCheck}
+            disabled={checking || !content.length}
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-2xs active:scale-[0.98] transition cursor-pointer disabled:opacity-50"
+            title="Check originality against your other posts, writing quality and search basics"
+          >
+            {checking ? <Loader className="h-3.5 w-3.5 animate-spin text-indigo-600" /> : <FileSearch className="h-3.5 w-3.5 text-indigo-600" />}
+            <span>Check Content</span>
           </button>
 
           {/* AI Auto-Fill / Import button */}
@@ -1720,6 +1781,42 @@ export default function BlogEditor() {
           </div>
         </div>
       </div>
+
+      {/* Content check drawer */}
+      {checkOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div className="absolute inset-0 bg-slate-900/30" onClick={() => setCheckOpen(false)} />
+          <aside className="relative flex h-full w-full max-w-xl flex-col bg-slate-50 shadow-2xl">
+            <div className="flex items-center gap-3 border-b border-slate-200 bg-white px-5 py-4">
+              <FileSearch className="h-5 w-5 text-indigo-600" />
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-900">Content check</h3>
+                <p className="text-xs text-slate-500">Checks what is in the editor now, saved or not.</p>
+              </div>
+              <button type="button" onClick={handleContentCheck} disabled={checking} className="ml-auto rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50">
+                {checking ? "Checking…" : "Re-check"}
+              </button>
+              <button type="button" onClick={() => setCheckOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer" title="Close">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5">
+              {checking && !checkResult ? (
+                <div className="flex h-40 items-center justify-center"><Loader className="h-6 w-6 animate-spin text-indigo-600" /></div>
+              ) : checkResult ? (
+                <ContentCheckReport
+                  report={checkResult.report}
+                  comparedWith={checkResult.comparedWith}
+                  postId={id || activeBlogId}
+                  onOpenPost={(pid) => window.open(`/blogs/edit/${pid}`, "_blank")}
+                />
+              ) : (
+                <p className="text-sm text-slate-500">Add some content blocks, then run the check.</p>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* AI Markdown / JSON Import & Template Modal */}
       <BlogAiImportModal
