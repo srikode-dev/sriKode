@@ -7,7 +7,7 @@ import {
   Eye, ChevronRight, ExternalLink, Code2, Play, Sparkles
 } from "lucide-react";
 import { formatDate } from "@/data";
-import { getBlogs, getBlogBySlug, getCmsConfig } from "@/lib/api";
+import { getBlogs, getBlogBySlug, getCmsConfig, adsenseFrom, authorFor } from "@/lib/api";
 import Container from "@/components/shared/Container";
 import FitImage from "@/components/shared/FitImage";
 import Sidebar from "@/components/home/sidebar/Sidebar";
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }) {
     const res = await getBlogBySlug(slug);
     const blog = res.blog;
     if (!blog) return {};
-    const authorName = blog.author?.name || "SriKode";
+    const authorName = authorFor(blog, await getCmsConfig()).name || "SriKode";
     return {
       title: blog.title,
       description: blog.excerpt,
@@ -115,6 +115,9 @@ export default async function BlogDetailPage({ params, searchParams }) {
     link: s.targetUrl
   } : null;
 
+  const ads = adsenseFrom(cmsConfig);
+  const adUnit = (key) => (ads.enabled && ads.slots[key] ? { adClient: ads.client, adSlot: ads.slots[key] } : { adClient: null });
+  const author = authorFor(blog, cmsConfig);
   const headerSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'header' || s.slot === 'all')));
   const inArticleSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'inArticle' || s.slot === 'all')));
   const preCommentsSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'footer' || s.slot === 'all')));
@@ -142,8 +145,9 @@ export default async function BlogDetailPage({ params, searchParams }) {
     "dateModified": blog.updatedAt || blog.createdAt,
     "author": {
       "@type": "Person",
-      "name": blog.author?.name || "SriKode Team",
-      "url": "https://srikode.srikantsahu.in/about"
+      "name": author.name || "SriKode Team",
+      "url": "https://srikode.srikantsahu.in/about",
+      ...(Object.values(author.links || {}).filter(Boolean).length ? { "sameAs": Object.values(author.links).filter(Boolean) } : {})
     },
     "publisher": {
       "@type": "Organization",
@@ -228,7 +232,7 @@ export default async function BlogDetailPage({ params, searchParams }) {
               <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-sk-border pb-6 text-sm text-sk-text-muted">
                 <div className="flex items-center gap-2">
                   <User size={14} className="text-sk-text-faint" />
-                  <span className="font-semibold text-sk-text">{blog.author?.name || "SriKode"}</span>
+                  <span className="font-semibold text-sk-text">{author.name || "SriKode"}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Calendar size={14} className="text-sk-text-faint" />
@@ -282,7 +286,7 @@ export default async function BlogDetailPage({ params, searchParams }) {
               {/* Mid-Article In-Content Ad Banner Slot */}
               {blog.adsEnabled !== false && (
                 <aside aria-label="Sponsored">
-                  <AdBanner slot="in-article" customSponsor={inArticleSponsor} />
+                  <AdBanner slot="in-article" customSponsor={inArticleSponsor} {...adUnit("inArticle")} />
                 </aside>
               )}
 
@@ -359,7 +363,7 @@ export default async function BlogDetailPage({ params, searchParams }) {
               {/* Everything below is post chrome, not article text */}
               <footer>
               {/* ── Author Bio Box ── */}
-              <AuthorBio author={blog.author} />
+              <AuthorBio author={author} />
 
               {/* Bottom Social Share Bar */}
               <aside aria-label="Share this post" className="my-8">
@@ -402,7 +406,7 @@ export default async function BlogDetailPage({ params, searchParams }) {
               {/* Pre-Comments / Wide Leaderboard Ad Slot */}
               {blog.adsEnabled !== false && (
                 <aside aria-label="Sponsored">
-                  <AdBanner slot="pre-comments" customSponsor={preCommentsSponsor} />
+                  <AdBanner slot="pre-comments" customSponsor={preCommentsSponsor} {...adUnit("preComments")} />
                 </aside>
               )}
 
@@ -445,7 +449,7 @@ export default async function BlogDetailPage({ params, searchParams }) {
                   <TableOfContents items={tocItems} />
                 </div>
               )}
-              <Sidebar blogs={dbBlogs} sponsor={sidebarSponsor} />
+              <Sidebar blogs={dbBlogs} sponsor={sidebarSponsor} ad={adUnit("sidebar")} />
             </aside>
           </div>
         </Container>

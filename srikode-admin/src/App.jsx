@@ -31,6 +31,8 @@ import CmsNewsletter from "./pages/cms/CmsNewsletter.jsx";
 import CmsAbout from "./pages/cms/CmsAbout.jsx";
 import CmsContact from "./pages/cms/CmsContact.jsx";
 import CmsTheme from "./pages/cms/CmsTheme.jsx";
+import CmsAdsense from "./pages/cms/CmsAdsense.jsx";
+import CmsAuthor from "./pages/cms/CmsAuthor.jsx";
 
 // Store check auth trigger
 import useAuthStore from "./store/authStore.js";
@@ -98,6 +100,8 @@ export default function App() {
           <Route path="cms/about" element={<CmsAbout />} />
           <Route path="cms/contact" element={<CmsContact />} />
           <Route path="cms/theme" element={<CmsTheme />} />
+          <Route path="cms/adsense" element={<CmsAdsense />} />
+          <Route path="cms/author" element={<CmsAuthor />} />
         </Route>
 
         {/* Wildcard Fallback redirection */}

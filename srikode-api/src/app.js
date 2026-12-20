@@ -53,7 +53,7 @@ app.use((req, res, next) => {
 });
 
 // Data sanitization against XSS (Whitelist fields that need to retain HTML/special characters)
-app.use(xss({ allowedKeys: ['content', 'faq', 'title', 'excerpt', 'category', 'description', 'seo', 'seo.title', 'seo.description', 'seo.keywords', 'tags', 'socialCaption', 'credentials'] }));
+app.use(xss({ allowedKeys: ['content', 'faq', 'title', 'excerpt', 'category', 'description', 'seo', 'seo.title', 'seo.description', 'seo.keywords', 'tags', 'socialCaption', 'credentials', 'author'] }));
 
 // Prevent HTTP parameter pollution
 app.use(hpp());

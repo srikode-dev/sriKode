@@ -4,10 +4,13 @@ import BlogGrid from "./blog/BlogGrid";
 import Sidebar from "./sidebar/Sidebar";
 import LatestVideos from "./LatestVideos";
 import NewsletterCTA from "./NewsletterCTA";
+import { adsenseFrom } from "@/lib/api";
 
 export default function HomeSection({ blogs = [], videos = [], cmsConfig = null }) {
   const sponsors = cmsConfig?.sponsors || [];
   const sidebarSponsor = sponsors.find(s => s.isActive && (s.slot === 'sidebar' || s.slot === 'all'));
+  const ads = adsenseFrom(cmsConfig);
+  const sidebarAd = ads.enabled && ads.slots.sidebar ? { adClient: ads.client, adSlot: ads.slots.sidebar } : { adClient: null };
 
   return (
     <>
@@ -23,7 +26,7 @@ export default function HomeSection({ blogs = [], videos = [], cmsConfig = null 
 
             {/* Right — Sticky Sidebar */}
             <div className="lg:sticky lg:top-20 lg:self-start">
-              <Sidebar blogs={blogs} socialCard={cmsConfig?.socialCard} sponsor={sidebarSponsor} />
+              <Sidebar blogs={blogs} socialCard={cmsConfig?.socialCard} sponsor={sidebarSponsor} ad={sidebarAd} />
             </div>
           </div>
         </Container>

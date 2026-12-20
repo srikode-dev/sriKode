@@ -7,7 +7,7 @@ import { ThemeProvider } from "@/context/ThemeContext";
 import SmoothScrollProvider from "@/components/shared/SmoothScrollProvider";
 import GlobalLoader from "@/components/shared/GlobalLoader";
 import TrafficTracker from "@/components/shared/TrafficTracker";
-import { getCmsConfig } from "@/lib/api";
+import { getCmsConfig, adsenseFrom } from "@/lib/api";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -75,8 +75,10 @@ export const metadata = {
 
 export default async function RootLayout({ children }) {
   let theme = null;
+  let adsense = adsenseFrom(null);
   try {
     const cms = await getCmsConfig();
+    adsense = adsenseFrom(cms);
     if (cms?.theme) {
       theme = cms.theme;
     }
@@ -95,6 +97,15 @@ export default async function RootLayout({ children }) {
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}
     >
       <head>
+        {/* AdSense: the account tag lets Google verify the site; the script loads only once ads are switched on in the admin */}
+        {adsense.client && <meta name="google-adsense-account" content={adsense.client} />}
+        {adsense.enabled && (
+          <script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsense.client}`}
+            crossOrigin="anonymous"
+          />
+        )}
         <style
           dangerouslySetInnerHTML={{
             __html: `

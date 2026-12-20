@@ -131,3 +131,29 @@ export async function getCmsConfig() {
   }
 }
 
+
+/** AdSense settings from the CMS, ready for the layout and ad units. */
+export function adsenseFrom(cms) {
+  const a = cms?.adsense || {};
+  const id = /^pub-\d{10,20}$/.test(a.publisherId || "") ? a.publisherId : "";
+  return {
+    publisherId: id,
+    client: id ? `ca-${id}` : "",
+    enabled: Boolean(a.enabled && id),
+    slots: a.slots || {}
+  };
+}
+
+/**
+ * The author to show on a post. Posts still carrying the old built-in default
+ * ("SriKode Team") use the author saved in the admin (CMS → Author profile).
+ */
+export function authorFor(blog, cms) {
+  const own = blog?.author || {};
+  const site = cms?.author || {};
+  const isDefault = !own.name || own.name === "SriKode Team";
+  if (isDefault && site.name) {
+    return { name: site.name, role: site.role, bio: site.bio, avatar: site.avatar, links: site.links || {} };
+  }
+  return { ...own, links: site.name && own.name === site.name ? site.links || {} : {} };
+}

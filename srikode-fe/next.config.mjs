@@ -24,6 +24,10 @@ const GOOGLE_ADS = [
   "https://*.doubleclick.net",
   "https://www.googletagservices.com",
   "https://fundingchoicesmessages.google.com",
+  "https://*.gstatic.com", // Google consent message (EEA/UK) assets
+  "https://www.google.com",
+  "https://adservice.google.com",
+  "https://*.googleadservices.com",
 ];
 const CSP = [
   "default-src 'self'",
