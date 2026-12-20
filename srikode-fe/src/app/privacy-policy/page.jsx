@@ -1,78 +1,142 @@
+import Link from "next/link";
 import Container from "@/components/shared/Container";
 import LegalPageWrapper from "@/components/shared/LegalPageWrapper";
+import { getCmsConfig } from "@/lib/api";
 
 export const metadata = {
   title: "Privacy Policy",
-  description: "Read the Privacy Policy of SriKode to understand how we collect, protect, and use your data.",
+  description: "What SriKode collects, why, who helps us run the site, how advertising works here and the choices you have.",
 };
 
-export default function PrivacyPolicyPage() {
+const UPDATED = "December 20, 2026";
+const H2 = ({ children }) => (
+  <h2 className="text-lg font-bold pt-4" style={{ color: "var(--sk-text)" }}>{children}</h2>
+);
+const A = ({ href, children }) => (
+  <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold underline" style={{ color: "var(--sk-primary)" }}>
+    {children}
+  </a>
+);
+
+export default async function PrivacyPolicyPage() {
+  const email = (await getCmsConfig())?.contact?.email || "srikode.hq@gmail.com";
+
   return (
     <LegalPageWrapper titleWidth="w-64">
       <div className="py-12" style={{ backgroundColor: "var(--sk-bg)" }}>
       <Container>
         <div className="mx-auto max-w-3xl">
-          {/* Header */}
           <div className="mb-10 text-center">
             <h1 className="text-3xl font-black md:text-4xl" style={{ color: "var(--sk-text)" }}>Privacy Policy</h1>
-            <p className="mt-3 text-sm" style={{ color: "var(--sk-text-muted)" }}>
-              Last updated: July 4, 2026
-            </p>
+            <p className="mt-3 text-sm" style={{ color: "var(--sk-text-muted)" }}>Last updated: {UPDATED}</p>
           </div>
 
-          {/* Content */}
           <div className="prose-content space-y-6 text-sm leading-relaxed" style={{ color: "var(--sk-text-muted)" }}>
             <p>
-              Welcome to SriKode (&quot;we&quot;, &quot;our&quot;, &quot;us&quot;). We are committed to protecting your privacy and ensuring you have a positive experience on our website.
-            </p>
-            <p>
-              This Privacy Policy explains what information we collect when you visit our website, how we use it, and how we keep it secure.
+              SriKode (&quot;we&quot;, &quot;our&quot;, &quot;us&quot;) publishes web development tutorials at srikode.srikantsahu.in.
+              This page explains what we collect, why, who helps us run the site, how advertising works here and the choices you have.
             </p>
 
             <hr className="my-8" style={{ borderColor: "var(--sk-border)" }} />
 
-            <h2 className="text-lg font-bold" style={{ color: "var(--sk-text)" }}>1. Information We Collect</h2>
-            <p>
-              We collect information to provide better services to our readers and developers. This includes:
-            </p>
+            <H2>1. What we collect</H2>
             <ul className="list-disc pl-6 space-y-2">
               <li>
-                <strong>Newsletter Subscriptions:</strong> When you subscribe to our newsletter, you provide us with your email address.
+                <strong>Newsletter:</strong> your email address. We only start sending after you click the confirmation link in the first email,
+                and unconfirmed sign-ups are deleted automatically after 7 days.
               </li>
               <li>
-                <strong>Comments:</strong> If you choose to post comments on our tutorial articles, you provide your name and email address. Your email address is never published or shared.
+                <strong>Comments:</strong> the name, email address and comment you submit. Your email address is never published.
               </li>
               <li>
-                <strong>Usage Information:</strong> We may collect anonymous analytical logs automatically, such as page views, reading time, and click patterns, to improve website performance.
+                <strong>Contact form:</strong> your name, email address and message, so we can reply.
+              </li>
+              <li>
+                <strong>Reading statistics:</strong> which page was read, the site that linked to it, your country (from our hosting provider),
+                device and browser type, and how far and how long the page was read. To count visitors without identifying anyone, we turn your
+                IP address and browser into a one-way code that changes every day. <strong>We do not store your IP address</strong> and we do not
+                use cookies for these statistics. These records are deleted after about 13 months.
+              </li>
+              <li>
+                <strong>Security logs:</strong> to stop spam and attacks, our server and hosting provider process IP addresses for rate limiting and in short-lived request logs.
               </li>
             </ul>
 
-            <h2 className="text-lg font-bold pt-4" style={{ color: "var(--sk-text)" }}>2. How We Use Your Information</h2>
+            <H2>2. How we use it</H2>
+            <ul className="list-disc pl-6 space-y-2">
+              <li>To send the emails you asked for: new posts and occasional announcements, which you can change or stop at any time.</li>
+              <li>To show and moderate comments and to answer messages.</li>
+              <li>To understand which tutorials help readers, so we can write better ones.</li>
+              <li>To keep the site secure and working.</li>
+            </ul>
+            <p>We do not sell your personal information.</p>
+
+            <H2>3. Advertising</H2>
             <p>
-              We use your information only for legitimate educational and technical operations:
+              We may show ads from Google AdSense to keep SriKode free. When ads are shown:
             </p>
             <ul className="list-disc pl-6 space-y-2">
-              <li>To send you updates regarding new tutorials, articles, or coding guides.</li>
-              <li>To review and display comments under relevant tutorial posts.</li>
-              <li>To evaluate analytics data to write more helpful content for modern web developers.</li>
+              <li>Third-party vendors, including Google, use cookies to serve ads based on your previous visits to this and other websites.</li>
+              <li>
+                Google&apos;s use of advertising cookies lets it and its partners serve ads to you based on your visits to this site and/or other
+                sites on the Internet.
+              </li>
+              <li>
+                You can opt out of personalised advertising in <A href="https://adssettings.google.com">Google&apos;s Ads Settings</A>, or opt out
+                of some third-party vendors&apos; use of cookies at <A href="https://www.aboutads.info/choices/">aboutads.info</A>.
+              </li>
+              <li>
+                Learn more in <A href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites that use its services</A>.
+              </li>
+              <li>
+                If you are in the European Economic Area, the UK or Switzerland, you will be asked for consent before personalised ads are shown,
+                and you can change your choice at any time from the privacy link Google shows on the page.
+              </li>
             </ul>
 
-            <h2 className="text-lg font-bold pt-4" style={{ color: "var(--sk-text)" }}>3. Cookies & Tracking Technologies</h2>
+            <H2>4. Services that help us run the site</H2>
+            <ul className="list-disc pl-6 space-y-2">
+              <li><strong>Vercel</strong>: hosting (handles every request to the site).</li>
+              <li><strong>MongoDB Atlas</strong>: our database.</li>
+              <li><strong>Resend</strong>: sends newsletter and confirmation emails.</li>
+              <li><strong>ImageKit</strong>: stores and serves images.</li>
+              <li><strong>YouTube</strong>: embedded videos; YouTube may set its own cookies when you play one.</li>
+              <li><strong>Google AdSense</strong>: advertising, as described above.</li>
+            </ul>
+            <p>Each provider only gets what it needs for its job and handles it under its own privacy policy.</p>
+
+            <H2>5. Cookies and browser storage</H2>
             <p>
-              We may use cookies to persist your preferred website theme (light/dark mode) and capture analytics details. You can configure your browser to reject cookies, but some interface elements may not persist correctly.
+              Our own code stores just one setting in your browser: your light or dark theme. Advertising and embedded videos may add
+              cookies as described above. See our <Link href="/cookie-policy" className="font-semibold underline" style={{ color: "var(--sk-primary)" }}>Cookie Policy</Link> for details.
             </p>
 
-            <h2 className="text-lg font-bold pt-4" style={{ color: "var(--sk-text)" }}>4. Contact Me</h2>
+            <H2>6. How long we keep things</H2>
+            <ul className="list-disc pl-6 space-y-2">
+              <li>Newsletter: until you unsubscribe (unconfirmed sign-ups: 7 days).</li>
+              <li>Comments: while the post is online, unless you ask us to remove them.</li>
+              <li>Contact messages: as long as needed to deal with them.</li>
+              <li>Reading statistics: about 13 months.</li>
+            </ul>
+
+            <H2>7. Your choices and rights</H2>
             <p>
-              If you have any questions about this Privacy Policy, feel free to drop a message through our Contact page or directly email at:
+              Every email has a link to change your preferences or unsubscribe. You can also ask us to show, correct or delete what we hold about
+              you by emailing <A href={`mailto:${email}`}>{email}</A>. Depending on where you live (for example under GDPR in Europe or the DPDP Act
+              in India) you may have further rights, and you can complain to your data protection authority.
             </p>
-            <a
-              href="mailto:hello@srikode.dev"
-              className="font-semibold underline"
-              style={{ color: "var(--sk-primary)" }}
-            >
-              hello@srikode.dev
-            </a>
+
+            <H2>8. Children</H2>
+            <p>SriKode is not directed at children under 13, and we do not knowingly collect their information.</p>
+
+            <H2>9. Changes</H2>
+            <p>If we change this policy, we will update the date at the top of this page.</p>
+
+            <H2>10. Contact</H2>
+            <p>
+              Questions about privacy? Email <A href={`mailto:${email}`}>{email}</A> or use our{" "}
+              <Link href="/contact-us" className="font-semibold underline" style={{ color: "var(--sk-primary)" }}>contact page</Link>.
+            </p>
           </div>
         </div>
       </Container>

@@ -21,6 +21,7 @@ export default function AdBanner({
   customSponsor = null,
 }) {
   const adRef = useRef(null);
+  const isAdsense = Boolean(adClient && adSlot);
 
   // If using Google AdSense, automatically initialize the ad push
   useEffect(() => {
@@ -77,7 +78,7 @@ export default function AdBanner({
       <div className={`relative overflow-hidden rounded-2xl border border-dashed border-sk-border bg-sk-bg-card p-5 shadow-xs text-center ${className}`}>
         <div className="mb-3 flex items-center justify-between">
           <span className="text-[10px] font-bold tracking-widest text-sk-text-faint uppercase">
-            {customSponsor?.badge || "Sponsor"}
+            {isAdsense ? "Advertisement" : customSponsor?.badge || "Sponsor"}
           </span>
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/10 text-amber-500">
             <Zap size={11} />
@@ -128,11 +129,14 @@ export default function AdBanner({
     <div className={`my-8 overflow-hidden rounded-2xl border border-dashed border-sk-border bg-gradient-to-r from-sk-bg-subtle/70 via-sk-bg-card to-sk-bg-subtle/70 p-5 sm:p-6 shadow-xs ${className}`}>
       <div className="mb-2 flex items-center justify-between">
         <span className="text-[10px] font-bold tracking-widest text-sk-text-faint uppercase">
-          {customSponsor?.badge || "Advertisement"}
+          {isAdsense ? "Advertisement" : customSponsor?.badge || "Advertisement"}
         </span>
-        <span className="text-[10px] text-sk-text-faint">
-          Support SriKode
-        </span>
+        {/* AdSense forbids wording that encourages clicks next to real ads */}
+        {!isAdsense && (
+          <span className="text-[10px] text-sk-text-faint">
+            Support SriKode
+          </span>
+        )}
       </div>
 
       {adClient && adSlot ? (

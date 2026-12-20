@@ -4,13 +4,29 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ExternalLink, Sparkles, User } from "lucide-react";
-import { FaGithub, FaTwitter, FaYoutube } from "react-icons/fa";
+import { FaGithub, FaTwitter, FaYoutube, FaLinkedin, FaGlobe } from "react-icons/fa";
+
+// Brand profiles, used when the author profile in the admin has no links
+const BRAND_LINKS = {
+  github: "https://github.com/srikode-dev",
+  youtube: "https://www.youtube.com/@srikode",
+  x: "https://x.com/srikode_dev"
+};
+const LINK_META = [
+  { key: "website", label: "Website", Icon: FaGlobe },
+  { key: "github", label: "GitHub", Icon: FaGithub },
+  { key: "linkedin", label: "LinkedIn", Icon: FaLinkedin, tone: "text-sky-600" },
+  { key: "youtube", label: "YouTube", Icon: FaYoutube, tone: "text-red-500" },
+  { key: "x", label: "X", Icon: FaTwitter }
+];
 
 export default function AuthorBio({ author = {} }) {
   const [imgError, setImgError] = useState(false);
   const name = author?.name || "SriKode Team";
   const role = author?.role || "Web Developers & Technical Editors";
   const avatar = author?.avatar;
+  const own = Object.values(author?.links || {}).some(Boolean) ? author.links : BRAND_LINKS;
+  const links = LINK_META.filter((l) => /^https:\/\//.test(own[l.key] || "")).map((l) => ({ ...l, href: own[l.key] }));
   const bio =
     author?.bio ||
     "Crafting clean, production-ready web apps with React, Next.js, and Node.js. Sharing real-world tutorials and architectural insights on SriKode.";
@@ -56,44 +72,23 @@ export default function AuthorBio({ author = {} }) {
           <p className="text-sm leading-relaxed text-sk-text-muted">{bio}</p>
 
           {/* Social Links & About CTA */}
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 pt-2 text-xs font-semibold text-sk-text-muted">
-            <Link
-              href="/about"
-              className="inline-flex items-center gap-1 text-sk-primary hover:underline font-bold"
-            >
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-2 pt-2 text-xs font-semibold text-sk-text-muted">
+            <Link href="/about" className="inline-flex items-center gap-1 text-sk-primary hover:underline font-bold">
               <span>About SriKode</span>
               <ExternalLink size={12} />
             </Link>
-            <span className="text-sk-border-strong">•</span>
-            <a
-              href="https://github.com/srikode"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 hover:text-sk-text transition-colors"
-            >
-              <FaGithub size={13} />
-              <span>GitHub</span>
-            </a>
-            <span className="text-sk-border-strong">•</span>
-            <a
-              href="https://youtube.com/@srikode"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 hover:text-sk-text transition-colors"
-            >
-              <FaYoutube size={13} className="text-red-500" />
-              <span>YouTube</span>
-            </a>
-            <span className="text-sk-border-strong">•</span>
-            <a
-              href="https://x.com/srikode"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 hover:text-sk-text transition-colors"
-            >
-              <FaTwitter size={12} />
-              <span>X</span>
-            </a>
+            {links.map(({ key, href, label, Icon, tone }) => (
+              <a
+                key={key}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer me"
+                className="inline-flex items-center gap-1 hover:text-sk-text transition-colors"
+              >
+                <Icon size={13} className={tone} />
+                <span>{label}</span>
+              </a>
+            ))}
           </div>
         </div>
       </div>

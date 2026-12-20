@@ -74,6 +74,56 @@ export const getCmsConfig = async (req, res) => {
   }
 };
 
+// Accepts "ca-pub-123…", "pub-123…" or just the digits; stores "pub-123…"
+export const normalizePublisherId = (raw) => {
+  const v = String(raw || "").trim().toLowerCase().replace(/^ca-/, "");
+  if (!v) return "";
+  const digits = v.replace(/^pub-/, "");
+  return /^\d{10,20}$/.test(digits) ? `pub-${digits}` : null;
+};
+
+const applyAdsense = (a, out) => {
+  if (typeof a !== "object" || a === null) return "Invalid AdSense settings.";
+  if (a.enabled !== undefined) out["adsense.enabled"] = Boolean(a.enabled);
+  if (a.publisherId !== undefined) {
+    const id = normalizePublisherId(a.publisherId);
+    if (id === null) return "Publisher ID should look like pub-1234567890123456 (find it in AdSense → Account → Account information).";
+    out["adsense.publisherId"] = id;
+  }
+  if (a.slots !== undefined) {
+    for (const key of ["inArticle", "sidebar", "preComments"]) {
+      if (a.slots?.[key] === undefined) continue;
+      const v = String(a.slots[key] || "").trim();
+      if (!/^\d{0,20}$/.test(v)) return "Ad unit IDs are numbers only (the data-ad-slot value from AdSense).";
+      out[`adsense.slots.${key}`] = v;
+    }
+  }
+  const enabling = out["adsense.enabled"] === true;
+  if (enabling && out["adsense.publisherId"] === "") return "Add your publisher ID before turning ads on.";
+  return null;
+};
+
+const AUTHOR_LIMITS = { name: 80, role: 120, bio: 600, avatar: 500 };
+const applyAuthor = (a, out) => {
+  if (typeof a !== "object" || a === null) return "Invalid author details.";
+  for (const [key, max] of Object.entries(AUTHOR_LIMITS)) {
+    if (a[key] === undefined) continue;
+    const v = String(a[key] || "").trim();
+    if (v.length > max) return `Author ${key} is too long (max ${max} characters).`;
+    if (key === "avatar" && v && !/^(https:\/\/|\/)/.test(v)) return "Avatar must be an https:// link or a site path.";
+    out[`author.${key}`] = v;
+  }
+  if (a.links !== undefined) {
+    for (const key of ["website", "github", "linkedin", "x", "youtube"]) {
+      if (a.links?.[key] === undefined) continue;
+      const v = String(a.links[key] || "").trim();
+      if (v && !/^https:\/\/[^\s<>"]+$/.test(v)) return `The ${key} link must start with https://`;
+      out[`author.links.${key}`] = v;
+    }
+  }
+  return null;
+};
+
 /**
  * Admin: Update CMS sections, sponsor slots, and theme settings
  */
@@ -88,7 +138,9 @@ export const updateCmsConfig = async (req, res) => {
       about, 
       contact, 
       theme,
-      crawlers
+      crawlers,
+      adsense,
+      author
     } = req.body;
 
     const updatePayload = {};
@@ -109,6 +161,15 @@ export const updateCmsConfig = async (req, res) => {
           updatePayload[`crawlers.${key}`] = crawlers[key];
         }
       }
+    }
+
+    if (adsense !== undefined) {
+      const err = applyAdsense(adsense, updatePayload);
+      if (err) return res.status(400).json({ success: false, message: err });
+    }
+    if (author !== undefined) {
+      const err = applyAuthor(author, updatePayload);
+      if (err) return res.status(400).json({ success: false, message: err });
     }
 
     const config = await SiteConfig.findOneAndUpdate(

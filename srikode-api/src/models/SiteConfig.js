@@ -201,6 +201,32 @@ const siteConfigSchema = new mongoose.Schema(
       aiTraining: { type: String, enum: ["allow", "block"], default: "allow" }, // GPTBot, ClaudeBot, CCBot, Google-Extended...
       aiSearch: { type: String, enum: ["allow", "block"], default: "allow" } // ChatGPT search, Perplexity, Claude search...
     },
+
+    // 8. Google AdSense. publisherId feeds ads.txt, the verification meta tag and the ad script.
+    adsense: {
+      enabled: { type: Boolean, default: false }, // load the ad script (Auto ads are switched on inside AdSense)
+      publisherId: { type: String, default: "", match: /^(pub-\d{10,20})?$/ },
+      slots: {
+        inArticle: { type: String, default: "", match: /^\d{0,20}$/ },
+        sidebar: { type: String, default: "", match: /^\d{0,20}$/ },
+        preComments: { type: String, default: "", match: /^\d{0,20}$/ }
+      }
+    },
+
+    // 9. Default author shown on posts (a real, named person helps readers and Google trust the content)
+    author: {
+      name: { type: String, default: "", maxlength: 80 },
+      role: { type: String, default: "", maxlength: 120 },
+      bio: { type: String, default: "", maxlength: 600 },
+      avatar: { type: String, default: "", maxlength: 500 },
+      links: {
+        website: { type: String, default: "" },
+        github: { type: String, default: "" },
+        linkedin: { type: String, default: "" },
+        x: { type: String, default: "" },
+        youtube: { type: String, default: "" }
+      }
+    },
   },
   { timestamps: true }
 );

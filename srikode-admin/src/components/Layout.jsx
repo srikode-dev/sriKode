@@ -21,7 +21,7 @@ import {
   Megaphone,
   PanelLeftClose,
   PanelLeftOpen,
-  Images, Bot, ShieldCheck, FileSearch
+  Images, Bot, ShieldCheck, FileSearch, BadgeDollarSign, UserRound
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import useAuthStore from "../store/authStore.js";
@@ -72,6 +72,8 @@ export default function Layout() {
         { name: "About Page", href: "/cms/about", icon: User },
         { name: "Contact Details", href: "/cms/contact", icon: PhoneCall },
         { name: "Theme Colors", href: "/cms/theme", icon: Palette },
+        { name: "Google AdSense", href: "/cms/adsense", icon: BadgeDollarSign },
+        { name: "Author Profile", href: "/cms/author", icon: UserRound },
       ]
     },
     { name: "Videos", href: "/videos", icon: Video },
@@ -94,6 +96,8 @@ export default function Layout() {
     if (location.pathname === "/cms/about") return "CMS — About Page";
     if (location.pathname === "/cms/contact") return "CMS — Contact Details";
     if (location.pathname === "/cms/theme") return "CMS — Theme Colors";
+    if (location.pathname === "/cms/adsense") return "CMS — Google AdSense";
+    if (location.pathname === "/cms/author") return "CMS — Author Profile";
     if (location.pathname.startsWith("/cms")) return "CMS Management";
     const current = menuItems.find(item => item.href === location.pathname);
     if (current) return current.name;
