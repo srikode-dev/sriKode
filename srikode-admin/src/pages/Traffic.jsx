@@ -1,0 +1,258 @@
+import { useCallback, useEffect, useState } from "react";
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from "recharts";
+import { Users, Eye, Bot, BookOpenCheck, Timer, RefreshCw, Loader2, Info } from "lucide-react";
+import { toast } from "sonner";
+import axiosInstance from "../api/axiosInstance.js";
+
+const RANGES = [7, 30, 90];
+const SITE = "https://srikode.srikantsahu.in";
+
+const REF_LABELS = {
+  direct: "Direct / bookmarks",
+  search: "Search engines",
+  social: "Social media",
+  ai: "AI assistants",
+  email: "Email / newsletter",
+  other: "Other websites",
+  internal: "Inside the site"
+};
+const BOT_COLORS = {
+  search: "bg-blue-500",
+  ai: "bg-violet-500",
+  social: "bg-sky-500",
+  seo: "bg-amber-500",
+  monitor: "bg-slate-400",
+  automation: "bg-rose-500",
+  script: "bg-red-600",
+  other: "bg-slate-300"
+};
+
+const fmtDay = (day) => new Date(`${day}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const fmtSeconds = (s) => (s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`);
+const pct = (n, total) => (total ? Math.round((n / total) * 100) : 0);
+
+const loadTraffic = (days) => axiosInstance.get(`/analytics/traffic?days=${days}`).then((r) => r.data);
+
+function Card({ icon: Icon, label, value, hint, tone }) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+        <Icon className={`h-4 w-4 ${tone}`} /> {label}
+      </div>
+      <p className="mt-2 text-3xl font-bold tabular-nums text-slate-800">{value}</p>
+      {hint && <p className="mt-0.5 text-xs text-slate-400">{hint}</p>}
+    </div>
+  );
+}
+
+function BarList({ title, rows, total, labelOf = (r) => r.name, valueKey = "views", color = "bg-blue-500", empty = "No data yet" }) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h3 className="mb-3 text-sm font-bold text-slate-700">{title}</h3>
+      {rows.length === 0 ? (
+        <p className="text-xs text-slate-400">{empty}</p>
+      ) : (
+        <ul className="space-y-2.5">
+          {rows.map((r, i) => {
+            const v = r[valueKey];
+            return (
+              <li key={i}>
+                <div className="flex justify-between gap-3 text-xs">
+                  <span className="truncate font-semibold text-slate-600">{labelOf(r)}</span>
+                  <span className="shrink-0 tabular-nums text-slate-500">
+                    {v.toLocaleString()} <span className="text-slate-300">· {pct(v, total)}%</span>
+                  </span>
+                </div>
+                <div className="mt-1 h-1.5 rounded-full bg-slate-100">
+                  <div className={`h-full rounded-full ${typeof color === "function" ? color(r) : color}`} style={{ width: `${Math.max(pct(v, total), 2)}%` }} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default function Traffic() {
+  const [days, setDays] = useState(30);
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(() => {
+    setLoading(true);
+    return loadTraffic(days)
+      .then(setData)
+      .catch((err) => toast.error(err.response?.data?.message || "Couldn't load traffic"))
+      .finally(() => setLoading(false));
+  }, [days]);
+
+  useEffect(() => {
+    let alive = true;
+    loadTraffic(days)
+      .then((d) => alive && setData(d))
+      .catch((err) => toast.error(err.response?.data?.message || "Couldn't load traffic"))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [days]);
+
+  const t = data?.totals;
+  const humans = t?.views || 0;
+  const bots = t?.botHits || 0;
+  const landings = (data?.referrers || []).reduce((s, r) => s + r.views, 0);
+  const deviceTotal = (data?.devices || []).reduce((s, r) => s + r.views, 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div>
+          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-800">
+            <Users className="h-6 w-6 text-emerald-600" /> Readers & Bots
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm text-slate-500">
+            Real readers are counted by their own browser after a few seconds on a page, once per page per day. Bots and crawlers
+            are counted separately, so these are the numbers AdSense cares about.
+          </p>
+          {data?.trackingSince && (
+            <p className="mt-1 text-xs text-slate-400">
+              Tracking real readers since {new Date(data.trackingSince).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}.
+              Older view counts on the Analytics page still include bots.
+            </p>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex rounded-lg border border-slate-200 p-0.5">
+            {RANGES.map((r) => (
+              <button
+                key={r}
+                onClick={() => { setLoading(true); setDays(r); }}
+                className={`rounded-md px-3 py-1 text-xs font-bold transition cursor-pointer ${days === r ? "bg-slate-800 text-white" : "text-slate-500 hover:bg-slate-100"}`}
+              >
+                {r} days
+              </button>
+            ))}
+          </div>
+          <button onClick={refresh} className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 cursor-pointer" title="Refresh">
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+          </button>
+        </div>
+      </div>
+
+      {!data ? (
+        <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-blue-600" /></div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+            <Card icon={Users} label="Visitors" value={t.visitors.toLocaleString()} hint="unique per day, added up" tone="text-emerald-600" />
+            <Card icon={Eye} label="Page views" value={humans.toLocaleString()} hint="by real readers" tone="text-blue-600" />
+            <Card icon={BookOpenCheck} label="Engaged" value={`${pct(t.engaged, humans)}%`} hint="read half the page or stayed 30s+" tone="text-violet-600" />
+            <Card icon={Timer} label="Avg. time" value={fmtSeconds(t.avgSeconds || 0)} hint="on a page" tone="text-amber-600" />
+            <Card icon={Bot} label="Bot requests" value={bots.toLocaleString()} hint={humans + bots ? `${pct(bots, humans + bots)}% of all page requests` : "none yet"} tone="text-rose-600" />
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="mb-3 text-sm font-bold text-slate-700">Real readers vs bots, per day</h3>
+            <div className="h-72">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data.series} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                  <XAxis dataKey="day" tickFormatter={fmtDay} tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} minTickGap={20} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
+                  <Tooltip labelFormatter={fmtDay} contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 12 }} />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Area type="monotone" dataKey="visitors" name="Visitors" stroke="#10b981" fill="#10b981" fillOpacity={0.15} strokeWidth={2} />
+                  <Area type="monotone" dataKey="views" name="Page views" stroke="#2563eb" fill="#2563eb" fillOpacity={0.08} strokeWidth={2} />
+                  <Area type="monotone" dataKey="bots" name="Bot requests" stroke="#e11d48" fill="#e11d48" fillOpacity={0.06} strokeWidth={1.5} strokeDasharray="4 3" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <BarList
+              title="Bots by type"
+              rows={data.bots.byCategory}
+              total={bots}
+              valueKey="hits"
+              labelOf={(r) => r.label}
+              color={(r) => BOT_COLORS[r.category] || "bg-slate-400"}
+              empty="No bots logged yet."
+            />
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h3 className="mb-3 text-sm font-bold text-slate-700">Which bots</h3>
+              {data.bots.byName.length === 0 ? (
+                <p className="text-xs text-slate-400">No bots logged yet.</p>
+              ) : (
+                <div className="max-h-72 overflow-y-auto">
+                  <table className="w-full text-xs">
+                    <tbody>
+                      {data.bots.byName.map((b) => (
+                        <tr key={b.name} className="border-t border-slate-100 first:border-0">
+                          <td className="py-1.5 pr-2">
+                            <span className={`mr-2 inline-block h-2 w-2 rounded-full ${BOT_COLORS[b.category] || "bg-slate-400"}`} />
+                            <span className="font-semibold text-slate-600">{b.name}</span>
+                          </td>
+                          <td className="py-1.5 text-right tabular-nums text-slate-500">{b.hits.toLocaleString()}</td>
+                          <td className="py-1.5 pl-3 text-right text-slate-400 whitespace-nowrap">
+                            {new Date(b.lastAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <p className="mt-3 flex gap-1.5 text-[11px] text-slate-400">
+                <Info className="h-3.5 w-3.5 shrink-0" />
+                Search engine and AdSense crawlers are good. Lots of scripts or headless browsers can mean scraping.
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="mb-3 text-sm font-bold text-slate-700">What readers open</h3>
+            {data.pages.length === 0 ? (
+              <p className="text-xs text-slate-400">No real visits recorded yet. They appear here as readers arrive.</p>
+            ) : (
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <th className="pb-2">Page</th>
+                    <th className="pb-2 text-right">Views</th>
+                    <th className="pb-2 text-right">Engaged</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.pages.map((p) => (
+                    <tr key={p.path} className="border-t border-slate-100">
+                      <td className="py-2 pr-3">
+                        <a href={`${SITE}${p.path}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-slate-700 hover:text-blue-600">
+                          {p.title || (p.path === "/" ? "Home page" : p.path)}
+                        </a>
+                        {p.title && <span className="block text-[11px] text-slate-400">{p.path}</span>}
+                      </td>
+                      <td className="py-2 text-right tabular-nums text-slate-600">{p.views.toLocaleString()}</td>
+                      <td className="py-2 text-right tabular-nums text-slate-500">{pct(p.engaged, p.views)}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            <BarList title="Where readers come from" rows={data.referrers} total={landings} labelOf={(r) => REF_LABELS[r.name] || r.name} color="bg-emerald-500" />
+            <BarList title="Referring sites" rows={data.refHosts} total={landings} color="bg-teal-500" />
+            <BarList title="Countries" rows={data.countries} total={humans} color="bg-indigo-500" />
+            <BarList title="Devices" rows={data.devices} total={deviceTotal} color="bg-blue-500" />
+            <BarList title="Browsers" rows={data.browsers} total={humans} color="bg-sky-500" />
+            <BarList title="Operating systems" rows={data.os} total={humans} color="bg-slate-500" />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

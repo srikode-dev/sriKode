@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Send, CheckCircle } from "lucide-react";
 import { getComments, submitComment } from "@/lib/api";
+import FormGuard, { readFormGuard, resetFormGuard } from "@/components/shared/FormGuard";
 
 function Comment({ comment }) {
   const avatar = comment.name ? comment.name.charAt(0).toUpperCase() : "?";
@@ -61,10 +62,12 @@ export default function CommentSection({ blogId, slug }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !message.trim()) return;
+    const formEl = e.currentTarget;
     
     setLoading(true);
     try {
-      const res = await submitComment(slug, { name, email, text: message });
+      const res = await submitComment(slug, { name, email, text: message, ...readFormGuard(formEl) });
+      resetFormGuard(formEl);
       if (res.success) {
         setSubmitted(true);
         setMessage("");
@@ -119,7 +122,8 @@ export default function CommentSection({ blogId, slug }) {
             </span>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <form onSubmit={handleSubmit} className="relative flex flex-col gap-4">
+            <FormGuard />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="comment-name" className="mb-1 block text-xs font-semibold text-sk-text-muted">

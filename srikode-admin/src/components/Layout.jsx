@@ -21,7 +21,7 @@ import {
   Megaphone,
   PanelLeftClose,
   PanelLeftOpen,
-  Images
+  Images, Bot
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import useAuthStore from "../store/authStore.js";
@@ -56,6 +56,7 @@ export default function Layout() {
   const menuItems = [
     { name: "Dashboard", href: "/", icon: LayoutDashboard },
     { name: "Analytics", href: "/analytics", icon: BarChart2 },
+    { name: "Readers & Bots", href: "/traffic", icon: Bot },
     { name: "Blogs", href: "/blogs", icon: FileText },
     { name: "Image Studio", href: "/images", icon: Images },
     { name: "Social Sharing", href: "/social", icon: Share2 },

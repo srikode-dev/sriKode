@@ -12,12 +12,14 @@ import errorHandler from "./middlewares/errorHandler.js";
 import mongoSanitize from "express-mongo-sanitize";
 import { xss } from "express-xss-sanitizer";
 import hpp from "hpp";
-import { globalLimiter } from "./middlewares/rateLimiter.js";
+import { globalLimiter, readLimiter } from "./middlewares/rateLimiter.js";
 const app = express();
 const apiVersion = API_VERSION;
 
 // Trust reverse proxy (Vercel, Cloudflare, Nginx, AWS)
-app.set("trust proxy", true);
+// One proxy hop (Vercel), which sets X-Forwarded-For itself, so req.ip is the real visitor IP
+// and a client can't fake its IP to dodge rate limits.
+app.set("trust proxy", 1);
 
 // security middleware (relax CSP only for Swagger UI assets)
 app.use((req, res, next) => {
@@ -57,6 +59,7 @@ app.use(xss({ allowedKeys: ['content', 'faq', 'title', 'excerpt', 'category', 'd
 app.use(hpp());
 
 // Apply global rate limiting
+app.use(readLimiter);
 app.use(globalLimiter);
 
 // health route

@@ -6,6 +6,7 @@ import Footer from "@/components/layout/Footer";
 import { ThemeProvider } from "@/context/ThemeContext";
 import SmoothScrollProvider from "@/components/shared/SmoothScrollProvider";
 import GlobalLoader from "@/components/shared/GlobalLoader";
+import TrafficTracker from "@/components/shared/TrafficTracker";
 import { getCmsConfig } from "@/lib/api";
 
 const geistSans = Geist({
@@ -123,6 +124,7 @@ export default async function RootLayout({ children }) {
             <Suspense fallback={null}>
               <GlobalLoader />
             </Suspense>
+            <TrafficTracker />
             <Header />
             <main className="min-h-screen">{children}</main>
             <Footer />

@@ -57,7 +57,7 @@ export async function getFeaturedBlogs() {
 }
 
 /**
- * Fetch single blog post by its slug (updates viewCount on backend).
+ * Fetch single blog post by its slug (views are counted separately, by TrafficTracker).
  * Supports preview query for drafts
  */
 export async function getBlogBySlug(slug, isPreview = false, customHeaders = {}) {
@@ -84,10 +84,10 @@ export async function getComments(slug) {
 /**
  * Submit a guest comment for moderation.
  */
-export async function submitComment(slug, { name, email, text }) {
+export async function submitComment(slug, { name, email, text, website }) {
   return fetchJson(`/comments/post/${slug}`, {
     method: "POST",
-    body: JSON.stringify({ name, email, text }),
+    body: JSON.stringify({ name, email, text, website }),
   });
 }
 
@@ -101,20 +101,20 @@ export async function getVideos() {
 /**
  * Submit contact inquiry form details.
  */
-export async function submitContact({ name, email, subject, message }) {
+export async function submitContact({ name, email, subject, message, website }) {
   return fetchJson("/contact", {
     method: "POST",
-    body: JSON.stringify({ name, email, subject, message }),
+    body: JSON.stringify({ name, email, subject, message, website }),
   });
 }
 
 /**
  * Subscribe email address to newsletter lists.
  */
-export async function subscribeNewsletter(email) {
+export async function subscribeNewsletter(email, guard = {}) {
   return fetchJson("/newsletter/subscribe", {
     method: "POST",
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email, ...guard }),
   });
 }
 

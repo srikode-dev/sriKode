@@ -1,6 +1,7 @@
 import express from "express";
 import { login, getMe } from "../controllers/authController.js";
 import { isAuthenticated } from "../middlewares/auth.js";
+import { loginLimiter } from "../middlewares/rateLimiter.js";
 
 const router = express.Router();
 
@@ -56,7 +57,7 @@ const router = express.Router();
  *           application/json:
  *             schema: { $ref: "#/components/schemas/ErrorResponse" }
  */
-router.post("/login", login);
+router.post("/login", loginLimiter, login);
 
 /**
  * @swagger

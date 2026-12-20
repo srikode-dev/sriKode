@@ -8,13 +8,43 @@ const __dirname = path.dirname(__filename);
 // Version from the git history, worked out on every build (shown in the footer)
 const app = await getAppVersion();
 
+// Content Security Policy: which outside sites the pages may load things from.
+// unsafe-inline is required by Next.js for hydration, unsafe-eval for dev mode.
+const API_ORIGIN = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_API_URL || "https://sri-kode.vercel.app").origin;
+  } catch {
+    return "https://sri-kode.vercel.app";
+  }
+})();
+const GOOGLE_ADS = [
+  "https://pagead2.googlesyndication.com",
+  "https://*.googlesyndication.com",
+  "https://*.adtrafficquality.google",
+  "https://*.doubleclick.net",
+  "https://www.googletagservices.com",
+  "https://fundingchoicesmessages.google.com",
+];
+const CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-eval' 'unsafe-inline' ${GOOGLE_ADS.join(" ")}`,
+  "style-src 'self' 'unsafe-inline'",
+  // Ads serve images from many hosts, so any https image is allowed
+  "img-src 'self' blob: data: https:",
+  "font-src 'self' data:",
+  `connect-src 'self' http://localhost:5000 https://sri-kode.vercel.app ${API_ORIGIN} ${GOOGLE_ADS.join(" ")} https://*.google.com`,
+  // Post videos (YouTube) and ad frames
+  `frame-src https://www.youtube.com https://www.youtube-nocookie.com ${GOOGLE_ADS.join(" ")} https://www.google.com https://tpc.googlesyndication.com`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   env: {
     NEXT_PUBLIC_APP_VERSION: app.version,
-    NEXT_PUBLIC_APP_SHA: app.sha,
     NEXT_PUBLIC_APP_DATE: app.date,
-    NEXT_PUBLIC_APP_COMMITS_URL: app.url,
   },
   transpilePackages: ["react-icons"],
   turbopack: {
@@ -59,9 +89,7 @@ const nextConfig = {
           },
           {
             key: 'Content-Security-Policy',
-            // Note: unsafe-inline is required by Next.js for hydration, unsafe-eval for dev mode.
-            // TODO: Update connect-src with your production API URL before deployment!
-            value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://picsum.photos https://ik.imagekit.io https://i.ytimg.com; font-src 'self' data:; connect-src 'self' http://localhost:5000 https://sri-kode.vercel.app;",
+            value: CSP,
           },
         ],
       },
