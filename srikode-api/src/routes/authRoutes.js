@@ -12,6 +12,7 @@ import {
 } from "../controllers/authController.js";
 import { isAuthenticated, authorizeRoles } from "../middlewares/auth.js";
 import { loginLimiter } from "../middlewares/rateLimiter.js";
+import { getAdminProfile, updateAdminProfile } from "../controllers/adminProfileController.js";
 
 const router = express.Router();
 
@@ -167,5 +168,36 @@ router.post("/2fa/confirm", adminOnly, confirmTwoFactorSetup);
 router.post("/2fa/disable", adminOnly, loginLimiter, disableTwoFactor);
 router.post("/2fa/recovery-codes", adminOnly, regenerateRecoveryCodes);
 router.post("/logout-all", adminOnly, logoutEverywhere);
+
+/**
+ * @swagger
+ * /auth/profile:
+ *   get:
+ *     summary: The admin's own profile (admin panel only; separate from the About page and author box)
+ *     tags: [Auth]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: Profile }
+ *   put:
+ *     summary: Save the admin's name, title, bio, phone, location and photo
+ *     tags: [Auth]
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name: { type: string }
+ *               title: { type: string }
+ *               bio: { type: string }
+ *               phone: { type: string }
+ *               location: { type: string }
+ *               avatar: { type: string, description: "Link returned by /blogs/admin/upload-image" }
+ *     responses:
+ *       200: { description: Saved }
+ */
+router.get("/profile", adminOnly, getAdminProfile);
+router.put("/profile", adminOnly, updateAdminProfile);
 
 export default router;

@@ -73,6 +73,23 @@ const useAuthStore = create((set) => ({
 
   clearError: () => set({ error: null }),
 
+  // Name/photo changed on the My profile page: update what the header and sidebar show
+  updateUser: (changes) => {
+    const user = { ...(useAuthStore.getState().user || {}), ...changes };
+    localStorage.setItem("srikode_user", JSON.stringify(user));
+    set({ user });
+  },
+
+  // Picks up a name or photo saved on another device
+  refreshUser: async () => {
+    try {
+      const { data } = await axiosInstance.get("/auth/me");
+      if (data?.user && useAuthStore.getState().token) useAuthStore.getState().updateUser(data.user);
+    } catch {
+      // Offline or signed out: keep what we have
+    }
+  },
+
   checkAuth: () => {
     const token = localStorage.getItem("srikode_token");
     const user = JSON.parse(localStorage.getItem("srikode_user"));

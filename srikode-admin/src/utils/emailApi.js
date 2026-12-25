@@ -15,6 +15,8 @@ export const emailApi = {
   saveSettings: (settings) => call(() => axiosInstance.put(`${base}/email/settings`, settings), "Couldn't save email settings"),
   jobs: () => call(() => axiosInstance.get(`${base}/email/jobs`), "Couldn't load the outbox").then((d) => d.jobs),
   announce: (fields) => call(() => axiosInstance.post(`${base}/email/announcement`, fields), "Couldn't send the announcement"),
+  roundupPreview: (params) => call(() => axiosInstance.get(`${base}/email/roundup/preview`, { params }), "Couldn't build the preview"),
+  roundupSend: (body) => call(() => axiosInstance.post(`${base}/email/roundup`, body), "Couldn't send the digest"),
   process: () => call(() => axiosInstance.post(`${base}/email/process`), "The outbox run failed"),
   retry: (id) => call(() => axiosInstance.post(`${base}/email/jobs/${id}/retry`), "Couldn't retry"),
   cancel: (id) => call(() => axiosInstance.post(`${base}/email/jobs/${id}/cancel`), "Couldn't cancel"),

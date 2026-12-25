@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
-import { MessageSquare, Check, Trash2, ShieldAlert, Loader } from "lucide-react";
+import { MessageSquare, Check, Trash2, CheckCircle2, Search } from "lucide-react";
+import { toast } from "sonner";
 import useCommentStore from "../store/commentStore.js";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import EmptyState from "../components/ui/EmptyState.jsx";
+import { SkeletonRows } from "../components/ui/Skeleton.jsx";
+import { confirmAction } from "../utils/confirm.js";
 
 export default function Comments() {
   const { comments, loading, error, fetchComments, toggleApproval, deleteComment } = useCommentStore();
@@ -13,48 +18,42 @@ export default function Comments() {
 
   const handleApprove = async (id) => {
     const res = await toggleApproval(id, true);
-    if (!res.success) alert(res.message);
+    if (!res.success) toast.error(res.message);
+    else toast.success("Comment approved and now live");
   };
 
   const handleUnapprove = async (id) => {
     const res = await toggleApproval(id, false);
-    if (!res.success) alert(res.message);
+    if (!res.success) toast.error(res.message);
+    else toast.success("Comment hidden from the site");
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm("Are you sure you want to permanently delete this comment?")) {
+    if (await confirmAction({ title: "Delete this comment?", message: "It's removed for good and can't be brought back.", confirmLabel: "Delete", danger: true })) {
       const res = await deleteComment(id);
-      if (!res.success) alert(res.message);
+      if (!res.success) toast.error(res.message);
+      else toast.success("Comment deleted");
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header and filters */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white border border-slate-200 p-6 rounded-2xl shadow-sm">
-        <div>
-          <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <MessageSquare className="h-6 w-6 text-blue-600" />
-            Comments Moderation
-          </h2>
-          <p className="text-sm text-slate-500 mt-1">
-            Review guest comment submissions before they appear live on your website.
-          </p>
-        </div>
+      <PageHeader icon={MessageSquare} title="Comments" desc="New comments wait here until you approve them.">
 
         {/* Tab filters */}
-        <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+        <div className="inline-flex w-full rounded-xl bg-slate-100 p-1 border border-slate-200 sm:w-auto">
           {[
-            { id: "pending", name: "Pending Review" },
+            { id: "pending", name: "Waiting" },
             { id: "approved", name: "Approved" },
-            { id: "all", name: "All Comments" }
+            { id: "all", name: "All" }
           ].map(tab => (
             <button
               key={tab.id}
               onClick={() => setFilter(tab.id)}
-              className={`rounded-lg px-4 py-2 text-xs font-bold transition duration-200 ${
+              className={`flex-1 rounded-lg px-4 py-2 text-xs font-bold transition duration-200 cursor-pointer sm:flex-none ${
                 filter === tab.id
-                  ? "bg-white text-slate-800 shadow-sm"
+                  ? "bg-white text-blue-700 shadow-sm"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
@@ -62,7 +61,7 @@ export default function Comments() {
             </button>
           ))}
         </div>
-      </div>
+      </PageHeader>
 
       {error && (
         <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-600">
@@ -72,21 +71,21 @@ export default function Comments() {
 
       {/* Table list */}
       {loading && comments.length === 0 ? (
-        <div className="flex h-64 items-center justify-center">
-          <Loader className="h-8 w-8 text-blue-600 animate-spin" />
-        </div>
+        <SkeletonRows rows={4} />
       ) : comments.length === 0 ? (
-        <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-350 bg-white text-slate-400">
-          <ShieldAlert className="h-12 w-12 text-slate-300 mb-2" />
-          <p className="font-semibold text-sm">No comments found</p>
-          <p className="text-xs text-slate-400 mt-1">There are no comments matching this category.</p>
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white">
+          {filter === "pending" ? (
+            <EmptyState tone="green" icon={CheckCircle2} title="All caught up" text="No comments are waiting for you. New ones will show up here." />
+          ) : (
+            <EmptyState icon={Search} title="No comments here yet" text="Approved comments from readers will be listed here." />
+          )}
         </div>
       ) : (
         <div className="space-y-4">
           {comments.map((comment) => (
             <div 
               key={comment._id} 
-              className={`rounded-2xl border bg-white p-6 shadow-sm transition duration-300 ${
+              className={`sk-up rounded-2xl border bg-white p-4 shadow-sm transition duration-300 sm:p-6 ${
                 comment.isApproved ? "border-slate-200" : "border-amber-200 bg-amber-50/5"
               }`}
             >
@@ -95,7 +94,7 @@ export default function Comments() {
                   {/* Metadata */}
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="font-bold text-slate-800">{comment.name}</span>
-                    <span className="text-xs font-medium text-slate-400">({comment.email})</span>
+                    <span className="break-all text-xs font-medium text-slate-400">({comment.email})</span>
                     <span className="text-slate-300 hidden sm:inline">|</span>
                     <span className="text-xs font-semibold text-slate-500">
                       Posted: {new Date(comment.createdAt).toLocaleDateString()}
@@ -105,7 +104,7 @@ export default function Comments() {
                         ? "bg-emerald-50 text-emerald-600 border border-emerald-100" 
                         : "bg-amber-50 text-amber-600 border border-amber-100 animate-pulse"
                     }`}>
-                      {comment.isApproved ? "Approved & Live" : "Awaiting Review"}
+                      {comment.isApproved ? "Live" : "Waiting"}
                     </span>
                   </div>
                   
@@ -125,10 +124,10 @@ export default function Comments() {
                   {!comment.isApproved ? (
                     <button
                       onClick={() => handleApprove(comment._id)}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 hover:bg-emerald-600 hover:text-white transition duration-200"
-                      title="Approve Comment"
+                      className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-100 px-4 text-sm font-bold text-emerald-700 hover:bg-emerald-600 hover:text-white transition duration-200 cursor-pointer"
+                      title="Approve comment"
                     >
-                      <Check className="h-5 w-5" />
+                      <Check className="h-4 w-4" /> Approve
                     </button>
                   ) : (
                     <button

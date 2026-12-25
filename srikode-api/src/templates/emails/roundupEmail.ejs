@@ -1,0 +1,147 @@
+<%
+  var lead = posts[0];
+  var rest = posts.slice(1);
+  var minutes = posts.reduce(function (n, p) { return n + (parseInt(p.readingTime, 10) || 0); }, 0);
+%><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title><%= subject %></title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #eef2f7;">
+  <!-- Preview text shown in the inbox list -->
+  <div style="display: none; max-height: 0; overflow: hidden; opacity: 0;"><%= preview %></div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #eef2f7;">
+    <tr>
+      <td align="center" style="padding: 28px 12px;">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width: 100%; max-width: 600px; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+
+          <!-- Brand line -->
+          <tr>
+            <td style="padding: 0 4px 14px; font-size: 13px; color: #64748b;">
+              <a href="<%= siteUrl %>" style="color: #0f172a; font-weight: 800; font-size: 16px; text-decoration: none; letter-spacing: -0.2px;">Sri<span style="color: #2563eb;">Kode</span></a>
+              <span style="color: #94a3b8;">&nbsp;·&nbsp;<%= kindLabel %></span>
+            </td>
+          </tr>
+
+          <!-- Header -->
+          <tr>
+            <td bgcolor="#2563eb" style="background-color: #2563eb; background-image: linear-gradient(135deg, #1d4ed8 0%, #4f46e5 55%, #7c3aed 100%); border-radius: 18px 18px 0 0; padding: 34px 32px 30px;">
+              <p style="margin: 0 0 10px;">
+                <span style="display: inline-block; background-color: rgba(255,255,255,0.16); color: #ffffff; font-size: 11px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; padding: 5px 11px; border-radius: 999px;"><%= kindLabel %></span>
+              </p>
+              <h1 style="margin: 0; color: #ffffff; font-size: 28px; line-height: 1.25; font-weight: 800; letter-spacing: -0.4px;"><%= heading %></h1>
+              <p style="margin: 8px 0 0; color: #dbeafe; font-size: 15px;"><%= rangeLabel %></p>
+            </td>
+          </tr>
+
+          <!-- Intro + numbers -->
+          <tr>
+            <td bgcolor="#ffffff" style="background-color: #ffffff; padding: 26px 32px 6px;">
+              <p style="margin: 0 0 18px; color: #334155; font-size: 15px; line-height: 1.65;">
+                <%= intro %>
+              </p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;">
+                <tr>
+                  <td width="50%" align="center" style="padding: 14px 8px; border-right: 1px solid #e2e8f0;">
+                    <div style="font-size: 24px; font-weight: 800; color: #1d4ed8;"><%= posts.length %></div>
+                    <div style="font-size: 12px; color: #64748b;"><%= posts.length === 1 ? "new post" : "new posts" %></div>
+                  </td>
+                  <td width="50%" align="center" style="padding: 14px 8px;">
+                    <div style="font-size: 24px; font-weight: 800; color: #7c3aed;"><%= minutes || "–" %></div>
+                    <div style="font-size: 12px; color: #64748b;">minutes of reading</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Lead post -->
+          <tr>
+            <td bgcolor="#ffffff" style="background-color: #ffffff; padding: 24px 32px 8px;">
+              <p style="margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #94a3b8;">Don't miss</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden;">
+<% if (lead.image) { %>
+                <tr>
+                  <td><a href="<%= lead.url %>"><img src="<%= lead.image %>" alt="" width="536" style="display: block; width: 100%; max-width: 536px; height: auto; border: 0;" /></a></td>
+                </tr>
+<% } %>
+                <tr>
+                  <td style="padding: 18px 20px 20px;">
+<% if (lead.category) { %>
+                    <span style="display: inline-block; background-color: #eff6ff; color: #1d4ed8; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;"><%= lead.category %></span>
+<% } %>
+                    <h2 style="margin: 10px 0 6px; font-size: 20px; line-height: 1.35; font-weight: 800;"><a href="<%= lead.url %>" style="color: #0f172a; text-decoration: none;"><%= lead.title %></a></h2>
+<% if (lead.excerpt) { %>
+                    <p style="margin: 0 0 16px; color: #475569; font-size: 14px; line-height: 1.6;"><%= lead.excerpt %></p>
+<% } %>
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td bgcolor="#2563eb" style="background-color: #2563eb; border-radius: 9px;">
+                          <a href="<%= lead.url %>" style="display: inline-block; padding: 11px 20px; color: #ffffff; font-size: 14px; font-weight: 700; text-decoration: none;">Read the post →</a>
+                        </td>
+<% if (lead.readingTime) { %>
+                        <td style="padding-left: 12px; font-size: 13px; color: #94a3b8;"><%= lead.readingTime %> read</td>
+<% } %>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+<% if (rest.length) { %>
+          <!-- The other posts -->
+          <tr>
+            <td bgcolor="#ffffff" style="background-color: #ffffff; padding: 18px 32px 4px;">
+              <p style="margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #94a3b8;">Also new</p>
+<% rest.forEach(function (post) { %>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-bottom: 1px solid #f1f5f9;">
+                <tr>
+<% if (post.image) { %>
+                  <td width="128" valign="top" style="padding: 14px 16px 14px 0;">
+                    <a href="<%= post.url %>"><img src="<%= post.image %>" alt="" width="128" style="display: block; width: 128px; height: auto; border-radius: 10px; border: 0;" /></a>
+                  </td>
+<% } %>
+                  <td valign="top" style="padding: 14px 0;">
+<% if (post.category) { %>
+                    <div style="font-size: 11px; font-weight: 700; color: #2563eb; text-transform: uppercase; letter-spacing: 0.6px;"><%= post.category %></div>
+<% } %>
+                    <a href="<%= post.url %>" style="display: block; margin: 3px 0 4px; color: #0f172a; font-size: 16px; line-height: 1.4; font-weight: 700; text-decoration: none;"><%= post.title %></a>
+<% if (post.excerpt) { %>
+                    <div style="color: #64748b; font-size: 13px; line-height: 1.55;"><%= post.shortExcerpt %></div>
+<% } %>
+                    <a href="<%= post.url %>" style="display: inline-block; margin-top: 6px; color: #2563eb; font-size: 13px; font-weight: 700; text-decoration: none;">Read<%= post.readingTime ? " · " + post.readingTime : "" %> →</a>
+                  </td>
+                </tr>
+              </table>
+<% }) %>
+            </td>
+          </tr>
+<% } %>
+
+          <!-- Browse all -->
+          <tr>
+            <td bgcolor="#ffffff" align="center" style="background-color: #ffffff; padding: 26px 32px 30px;">
+              <a href="<%= siteUrl %>/blogs" style="display: inline-block; border: 1.5px solid #c7d2fe; color: #4338ca; font-size: 14px; font-weight: 700; text-decoration: none; padding: 10px 20px; border-radius: 9px;">Browse all posts</a>
+              <p style="margin: 22px 0 0; color: #334155; font-size: 15px;">Happy coding!<br /><strong>The SriKode Team</strong></p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td bgcolor="#ffffff" style="background-color: #ffffff; border-radius: 0 0 18px 18px; padding: 0 32px 24px;">
+<%- include("_footer", { scope: "posts" }) %>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

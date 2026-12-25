@@ -12,7 +12,8 @@ import { jpegUrl } from "./social/captions.js";
 
 /**
  * Email outbox.
- *  - New-post emails (one per post, or one daily digest) and announcements are queued as EmailJobs.
+ *  - New-post emails (one per post, or one daily digest), weekly/monthly roundups and announcements
+ *    are queued as EmailJobs.
  *  - processEmailOutbox() sends them in batches of up to 100 (Resend's batch limit), and never
  *    more in a day/month than the plan allows. Whatever doesn't fit waits for the next run.
  *  - Runs: right after something is queued, on the daily cron, and every 5 minutes on a local server.
@@ -115,6 +116,143 @@ export const queuePostEmail = async (blogId) => {
   }
 };
 
+// ─── Weekly / monthly roundups ───────────────────────────────────────────────
+
+const IST_MS = 330 * 60000;
+const fmtIst = (d, opts) => d.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", ...opts });
+const istParts = (d) => {
+  const t = new Date(d.getTime() + IST_MS);
+  return { year: t.getUTCFullYear(), month: t.getUTCMonth(), date: t.getUTCDate(), weekday: t.getUTCDay() };
+};
+
+/**
+ * The period a roundup covers. Weekly: the last 7 days. Monthly: the last 30 days, or with
+ * calendarMonth the whole previous month (used by the automatic run on the 1st).
+ */
+export const roundupRange = (period, now = new Date(), { calendarMonth = false } = {}) => {
+  if (period === "month" && calendarMonth) {
+    const { year, month } = istParts(now);
+    return { from: new Date(Date.UTC(year, month - 1, 1) - IST_MS), to: new Date(Date.UTC(year, month, 1) - IST_MS) };
+  }
+  return { from: new Date(now.getTime() - (period === "month" ? 30 : 7) * DAY_MS), to: now };
+};
+
+const roundupLabel = ({ from, to, calendarMonth }) =>
+  calendarMonth
+    ? fmtIst(from, { month: "long", year: "numeric" })
+    : `${fmtIst(from, { day: "numeric", month: "short" })} – ${fmtIst(new Date(to.getTime() - 1), { day: "numeric", month: "short", year: "numeric" })}`;
+
+const roundupPosts = (filter) =>
+  Blog.find({ isPublished: true, ...filter })
+    .select("title slug excerpt coverImage category readingTime viewCount createdAt")
+    .sort({ createdAt: -1 })
+    .lean();
+
+/** Renders a roundup email. {{PREFS_URL}} is left in for the outbox to fill per person. */
+export const buildRoundup = async ({ period, from, to, calendarMonth = false, intro = "", blogs }) => {
+  if (!blogs.length) return null;
+  // Lead with the most read post of the period, then the rest newest first
+  const lead = blogs.reduce((best, b) => ((b.viewCount || 0) > (best.viewCount || 0) ? b : best), blogs[0]);
+  const ordered = [lead, ...blogs.filter((b) => b !== lead)];
+  const posts = ordered.map((b) => {
+    const card = postCard(b);
+    return {
+      ...card,
+      category: unescapeHtml(b.category || ""),
+      readingTime: b.readingTime || "",
+      shortExcerpt: card.excerpt.length > 140 ? `${card.excerpt.slice(0, 137).trimEnd()}…` : card.excerpt
+    };
+  });
+  const weekly = period === "week";
+  const rangeLabel = roundupLabel({ from, to, calendarMonth });
+  const subject = weekly
+    ? `Your week on SriKode: ${posts.length} new ${posts.length === 1 ? "post" : "posts"}`
+    : `SriKode monthly digest: ${calendarMonth ? rangeLabel : `${posts.length} new ${posts.length === 1 ? "post" : "posts"}`}`;
+  const html = await renderTemplate("roundupEmail", {
+    subject,
+    posts,
+    siteUrl: SITE_URL,
+    kindLabel: weekly ? "Weekly digest" : "Monthly digest",
+    heading: weekly ? "This week on SriKode" : calendarMonth ? `${fmtIst(from, { month: "long" })} on SriKode` : "This month on SriKode",
+    rangeLabel,
+    intro:
+      intro ||
+      (weekly
+        ? "Here's everything that went live on SriKode this week, in one place. Pick one with your coffee."
+        : "Here's a look back at everything published on SriKode this month, in case you missed any."),
+    preview: posts.slice(0, 3).map((p) => p.title).join(" · ")
+  });
+  return { subject, html, posts, rangeLabel };
+};
+
+/** Builds a roundup for a period right now (for the admin preview). */
+export const previewRoundup = async ({ period, intro, calendarMonth = false, now = new Date() }) => {
+  const { from, to } = roundupRange(period, now, { calendarMonth });
+  const blogs = await roundupPosts({ createdAt: { $gte: from, $lt: to } });
+  const built = await buildRoundup({ period, from, to, calendarMonth, intro, blogs });
+  return { from, to, rangeLabel: roundupLabel({ from, to, calendarMonth }), count: blogs.length, ...(built || {}) };
+};
+
+/**
+ * Queues a roundup for everyone who gets post emails.
+ * auto: the scheduled run, at most once per period and day. Returns { job } or { error }.
+ */
+export const queueRoundup = async ({ period, intro = "", calendarMonth = false, createdBy = "", auto = false, now = new Date() }) => {
+  const { from, to } = roundupRange(period, now, { calendarMonth });
+  const blogs = await roundupPosts({ createdAt: { $gte: from, $lt: to } });
+  if (!blogs.length) return { error: "No posts went live in this period, so there's nothing to send." };
+  if (!auto) {
+    // Guard against a double click: the same roundup queued minutes ago
+    const recent = await EmailJob.exists({ kind: "roundup", period, createdAt: { $gt: new Date(now.getTime() - 10 * 60000) } });
+    if (recent) return { error: "This digest was queued a few minutes ago. Check the outbox below." };
+  }
+  try {
+    const job = await EmailJob.create({
+      kind: "roundup",
+      period,
+      calendarMonth,
+      rangeFrom: from,
+      rangeTo: to,
+      roundupBlogs: blogs.map((b) => b._id),
+      intro,
+      subject: period === "week" ? "Weekly digest" : "Monthly digest",
+      createdBy: auto ? "automatic" : createdBy,
+      dedupeKey: auto ? `roundup:${period}:${istDate(now)}` : undefined
+    });
+    return { job };
+  } catch (err) {
+    if (err.code === 11000) return { error: "Already queued today." };
+    throw err;
+  }
+};
+
+/** Daily cron: queue the automatic weekly roundup on Mondays and the monthly one on the 1st (IST). */
+export const queueDueRoundups = async (now = new Date()) => {
+  const settings = await getEmailSettings();
+  const { weekday, date } = istParts(now);
+  const out = {};
+  if (settings.roundupWeekly === true && weekday === 1) {
+    const r = await queueRoundup({ period: "week", auto: true, now });
+    out.weekly = r.job ? "queued" : r.error;
+  }
+  if (settings.roundupMonthly === true && date === 1) {
+    const r = await queueRoundup({ period: "month", calendarMonth: true, auto: true, now });
+    out.monthly = r.job ? "queued" : r.error;
+  }
+  return out;
+};
+
+/** Next automatic send times, for the admin page. */
+const nextRoundupDates = (now = new Date()) => {
+  const { year, month, date, weekday } = istParts(now);
+  const sendTime = (y, m, d) => istAt(new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10), DIGEST_TIME_IST);
+  let week = sendTime(year, month, date + ((8 - weekday) % 7));
+  if (week <= now) week = new Date(week.getTime() + 7 * DAY_MS);
+  let monthAt = sendTime(year, month, 1);
+  if (monthAt <= now) monthAt = sendTime(year, month + 1, 1);
+  return { week, month: monthAt };
+};
+
 export const queueAnnouncement = ({ subject, message, buttonText, buttonUrl, createdBy }) =>
   EmailJob.create({ kind: "announcement", subject, message, buttonText, buttonUrl, createdBy });
 
@@ -132,6 +270,25 @@ export const emailSubscribersAboutPost = async (blogId) => {
 const prepareJob = async (job) => {
   if (job.kind === "announcement") {
     job.html = await renderAnnouncement(job);
+  } else if (job.kind === "roundup") {
+    const blogs = await roundupPosts({ _id: { $in: job.roundupBlogs } });
+    const built = await buildRoundup({
+      period: job.period,
+      from: job.rangeFrom,
+      to: job.rangeTo,
+      calendarMonth: job.calendarMonth,
+      intro: job.intro,
+      blogs
+    });
+    if (!built) {
+      job.status = "cancelled";
+      job.lastError = "None of its posts are live any more.";
+      job.finishedAt = new Date();
+      await job.save();
+      return false;
+    }
+    job.subject = built.subject;
+    job.html = built.html;
   } else {
     const blogs = await Blog.find({ _id: { $in: job.blogs }, isPublished: true })
       .select("title slug excerpt coverImage createdAt")
@@ -305,8 +462,11 @@ export const getEmailOverview = async () => {
       dailyLimit: settings.dailyLimit,
       monthlyLimit: settings.monthlyLimit,
       reserve: settings.reserve,
-      pausedUntil: paused
+      pausedUntil: paused,
+      roundupWeekly: settings.roundupWeekly === true,
+      roundupMonthly: settings.roundupMonthly === true
     },
+    nextRoundups: nextRoundupDates(),
     usage,
     budgetToday: paused ? 0 : outboxBudget(settings, usage),
     subscribers: { total, active, postEmails, postEmailsOff: active - postEmails, pending, unsubscribed: total - active - pending },

@@ -218,7 +218,7 @@ export default function ImageStudio() {
   const filledNow = totals.filled + savedCount;
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16">
+    <div className="space-y-5 max-w-7xl mx-auto pb-16">
       {/* Sticky header */}
       <div className="sticky top-0 z-20 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white/95 backdrop-blur-md border border-slate-200/90 p-4 sm:p-5 rounded-2xl shadow-sm">
         <div className="flex items-center gap-3">

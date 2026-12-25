@@ -201,6 +201,10 @@ const top = (field, match, limit = 8) => [
   { $project: { _id: 0, name: { $ifNull: ["$_id", "Unknown"] }, views: 1 } }
 ];
 
+// Chart groups for bot categories
+const BOT_GROUP = { search: "search", ai: "crawlers", seo: "crawlers", social: "crawlers", monitor: "crawlers", script: "scrapers", automation: "scrapers", other: "scrapers" };
+const botsFor = (r) => ({ bots: r?.total || 0, botsSearch: r?.search || 0, botsCrawlers: r?.crawlers || 0, botsScrapers: r?.scrapers || 0 });
+
 /** GET /analytics/traffic?days=30  (admin) */
 export const getTraffic = async (req, res) => {
   try {
@@ -251,18 +255,24 @@ export const getTraffic = async (req, res) => {
       Visit.findOne({}).sort({ at: 1 }).select("at").lean()
     ]);
 
-    // Bot hits per day for the chart
+    // Bot hits per day for the chart, split into search engines, crawlers and scrapers
     const botDaily = await BotDaily.aggregate([
       { $match: match },
-      { $group: { _id: "$day", hits: { $sum: "$hits" } } }
+      { $group: { _id: { day: "$day", category: "$category" }, hits: { $sum: "$hits" } } }
     ]);
     const byDay = new Map(daily.map((d) => [d.day, d]));
-    const botsByDay = new Map(botDaily.map((d) => [d._id, d.hits]));
+    const botsByDay = new Map();
+    for (const d of botDaily) {
+      const row = botsByDay.get(d._id.day) || { total: 0, search: 0, crawlers: 0, scrapers: 0 };
+      row.total += d.hits;
+      row[BOT_GROUP[d._id.category] || "scrapers"] += d.hits;
+      botsByDay.set(d._id.day, row);
+    }
     const series = [];
     for (let i = 0; i < days; i++) {
       const day = addDays(from, i);
       const d = byDay.get(day);
-      series.push({ day, visitors: d?.visitors || 0, views: d?.views || 0, engaged: d?.engaged || 0, bots: botsByDay.get(day) || 0 });
+      series.push({ day, visitors: d?.visitors || 0, views: d?.views || 0, engaged: d?.engaged || 0, ...botsFor(botsByDay.get(day)) });
     }
 
     const botCategories = Object.entries(

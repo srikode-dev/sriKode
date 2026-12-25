@@ -7,7 +7,6 @@ import {
   EyeOff, 
   Edit2, 
   Trash2, 
-  Loader, 
   BookOpen, 
   Star, 
   ExternalLink,
@@ -25,8 +24,44 @@ import { toast } from "sonner";
 import { getClientBaseUrl } from "../utils/urlHelper.js";
 import { formatScheduleDate } from "../utils/schedule.js";
 import QuickScheduleModal from "../components/QuickScheduleModal.jsx";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import EmptyState from "../components/ui/EmptyState.jsx";
+import { SkeletonRows } from "../components/ui/Skeleton.jsx";
+import { confirmAction } from "../utils/confirm.js";
+import { thumbUrl } from "../utils/thumb.js";
 
 const isScheduled = (blog) => !blog.isPublished && !!blog.scheduledAt;
+
+// Coloured status pill: Live / Scheduled / Draft
+function StatusPill({ blog }) {
+  if (isScheduled(blog))
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-indigo-100 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-600" title="Goes live by itself at this time">
+        <CalendarClock className="h-3 w-3" />
+        Scheduled · {formatScheduleDate(blog.scheduledAt)}
+      </span>
+    );
+  return blog.isPublished ? (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
+      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.8)]" /> Live
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-100 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+      <span className="h-1.5 w-1.5 rounded-full bg-amber-400" /> Draft
+    </span>
+  );
+}
+
+// Small cover picture (or a soft placeholder when a post has none)
+function Thumb({ blog, className = "h-11 w-16" }) {
+  return blog.coverImage ? (
+    <img src={thumbUrl(blog.coverImage)} alt="" loading="lazy" className={`${className} shrink-0 rounded-lg border border-slate-200 bg-slate-100 object-cover`} />
+  ) : (
+    <span className={`${className} flex shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-linear-to-br from-blue-50 to-indigo-50 text-blue-300`}>
+      <FileText className="h-4 w-4" />
+    </span>
+  );
+}
 
 export default function Blogs() {
   const { blogs, loading, error, fetchBlogs, deleteBlog, deleteManyBlogs } = useBlogStore();
@@ -70,7 +105,7 @@ export default function Blogs() {
   }, [fetchBlogs]);
 
   const handleDelete = async (id, title) => {
-    if (window.confirm(`Permanently delete "${title}"?\n\nIts images are also deleted from ImageKit. This cannot be undone.`)) {
+    if (await confirmAction({ title: `Delete "${title}"?`, message: "Its images are also deleted from ImageKit. This can't be undone.", confirmLabel: "Delete post", danger: true })) {
       const res = await deleteBlog(id);
       if (!res.success) {
         toast.error(res.message);
@@ -85,12 +120,16 @@ export default function Blogs() {
     if (!chosen.length) return;
     const live = chosen.filter((b) => b.isPublished).length;
     const summary = `${chosen.length} post${chosen.length === 1 ? "" : "s"}${live ? ` (${live} live on your site)` : ""}`;
-    if (live) {
-      const typed = window.prompt(`Permanently delete ${summary}? Live posts disappear from your site, and their images are deleted from ImageKit.\n\nType DELETE to confirm.`);
-      if (typed !== "DELETE") return;
-    } else if (!window.confirm(`Permanently delete ${summary}? Their images are also deleted from ImageKit. This cannot be undone.`)) {
-      return;
-    }
+    const ok = await confirmAction({
+      title: `Delete ${summary}?`,
+      message: live
+        ? "Live posts disappear from your site, and their images are deleted from ImageKit. This can't be undone."
+        : "Their images are also deleted from ImageKit. This can't be undone.",
+      confirmLabel: "Delete posts",
+      danger: true,
+      typeToConfirm: live ? "DELETE" : undefined,
+    });
+    if (!ok) return;
     setBulkDeleting(true);
     const res = await deleteManyBlogs(chosen.map((b) => b._id));
     setBulkDeleting(false);
@@ -188,19 +227,8 @@ export default function Blogs() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white border border-slate-200 p-6 rounded-2xl shadow-sm">
-        <div>
-          <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <FileText className="h-6 w-6 text-blue-600" />
-            Manage Blog Articles
-          </h2>
-          <p className="text-sm text-slate-500 mt-1">
-            Write, review, publish, and monetize web development tutorials and articles.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+    <div className="space-y-5">
+      <PageHeader icon={FileText} title="Blogs" desc="Write, schedule and publish your articles.">
           <Link
             to="/images"
             className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm px-5 py-3 active:scale-[0.98] transition cursor-pointer"
@@ -217,13 +245,12 @@ export default function Blogs() {
           </Link>
           <Link
             to="/blogs/new"
-            className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm px-5 py-3 shadow-md shadow-blue-600/10 active:scale-[0.98] transition cursor-pointer"
+            className="flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-blue-600 to-indigo-500 hover:brightness-110 text-white font-bold text-sm px-5 py-3 shadow-[0_0_16px_-4px_rgba(59,130,246,0.7)] active:scale-[0.98] transition cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             Write Article
           </Link>
-        </div>
-      </div>
+      </PageHeader>
 
       {error && (
         <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-600">
@@ -246,39 +273,32 @@ export default function Blogs() {
 
         <div className="flex items-center gap-2 w-full md:w-auto flex-wrap">
           {/* Status Filter */}
-          <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/80 text-xs font-semibold">
-            <button
-              onClick={() => setStatusFilter("all")}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                statusFilter === "all" ? "bg-white text-slate-800 shadow-2xs font-bold" : "text-slate-500 hover:text-slate-700"
-              }`}
-            >
-              All ({blogs.length})
-            </button>
-            <button
-              onClick={() => setStatusFilter("published")}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                statusFilter === "published" ? "bg-white text-emerald-700 shadow-2xs font-bold" : "text-slate-500 hover:text-slate-700"
-              }`}
-            >
-              Live ({blogs.filter(b => b.isPublished).length})
-            </button>
-            <button
-              onClick={() => setStatusFilter("draft")}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                statusFilter === "draft" ? "bg-white text-amber-700 shadow-2xs font-bold" : "text-slate-500 hover:text-slate-700"
-              }`}
-            >
-              Drafts ({blogs.filter(b => !b.isPublished && !isScheduled(b)).length})
-            </button>
-            <button
-              onClick={() => setStatusFilter("scheduled")}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                statusFilter === "scheduled" ? "bg-white text-indigo-700 shadow-2xs font-bold" : "text-slate-500 hover:text-slate-700"
-              }`}
-            >
-              Scheduled ({blogs.filter(isScheduled).length})
-            </button>
+          <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
+            {[
+              { id: "all", label: "All", n: blogs.length, dot: "bg-slate-400" },
+              { id: "published", label: "Live", n: blogs.filter((b) => b.isPublished).length, dot: "bg-emerald-500" },
+              { id: "scheduled", label: "Scheduled", n: blogs.filter(isScheduled).length, dot: "bg-indigo-500" },
+              { id: "draft", label: "Drafts", n: blogs.filter((b) => !b.isPublished && !isScheduled(b)).length, dot: "bg-amber-400" },
+            ].map((f) => {
+              const on = statusFilter === f.id;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setStatusFilter(f.id)}
+                  aria-pressed={on}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 transition cursor-pointer ${
+                    on
+                      ? "border-transparent bg-linear-to-r from-blue-600 to-indigo-500 text-white shadow-[0_0_14px_-4px_rgba(59,130,246,0.8)]"
+                      : "border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-700"
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${on ? "bg-white" : f.dot}`} />
+                  {f.label}
+                  <span className={`rounded-full px-1.5 text-[10px] tabular-nums ${on ? "bg-white/20" : "bg-slate-100 text-slate-500"}`}>{f.n}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Category Filter */}
@@ -299,18 +319,14 @@ export default function Blogs() {
 
       {/* Loading & Empty states */}
       {loading && blogs.length === 0 ? (
-        <div className="flex h-64 items-center justify-center">
-          <Loader className="h-8 w-8 text-blue-600 animate-spin" />
-        </div>
+        <SkeletonRows rows={6} thumb />
       ) : filteredBlogs.length === 0 ? (
-        <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-350 bg-white text-slate-400 p-6 text-center">
-          <BookOpen className="h-12 w-12 text-slate-300 mb-2" />
-          <p className="font-semibold text-sm">No articles found</p>
-          <p className="text-xs text-slate-400 mt-1">
-            {searchTerm || statusFilter !== "all" || categoryFilter !== "all" 
-              ? "Try adjusting your search query or filters."
-              : "Click the Write Article button above to draft your first tutorial."}
-          </p>
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white">
+          {searchTerm || statusFilter !== "all" || categoryFilter !== "all" ? (
+            <EmptyState icon={Search} title="Nothing matches" text="Try another word, or clear the filters." action={{ label: "Clear filters", onClick: () => { setSearchTerm(""); setStatusFilter("all"); setCategoryFilter("all"); } }} />
+          ) : (
+            <EmptyState icon={BookOpen} title="No posts yet" text="Your first article is one click away." action={{ label: "Write a post", to: "/blogs/new" }} />
+          )}
         </div>
       ) : (
         <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
@@ -341,7 +357,45 @@ export default function Blogs() {
               </button>
             </div>
           )}
-          <div className="overflow-x-auto">
+          {/* Phones: one card per post */}
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {paginatedBlogs.map((blog) => (
+              <li key={blog._id} className="p-4">
+                <div className="flex gap-3">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.has(blog._id)}
+                    onChange={() => toggleSelected(blog._id)}
+                    className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 accent-blue-600"
+                    aria-label={`Select ${blog.title}`}
+                  />
+                  <Thumb blog={blog} className="h-14 w-20" />
+                  <div className="min-w-0 flex-1">
+                    <Link to={`/blogs/edit/${blog._id}`} className="line-clamp-2 text-sm font-semibold text-slate-800">{blog.title}</Link>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <StatusPill blog={blog} />
+                      {blog.isFeatured && <span className="rounded-full border border-amber-100 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-600">★ Featured</span>}
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-slate-400">
+                      {blog.category} · <span className="font-semibold text-slate-600">{(blog.viewCount || 0).toLocaleString()} views</span> ·{" "}
+                      {new Date(blog.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-3 flex items-center gap-1.5 pl-7">
+                  <button onClick={() => handleTogglePublish(blog)} className={`flex-1 rounded-lg border px-2 py-2 text-xs font-bold cursor-pointer ${blog.isPublished ? "border-slate-200 text-slate-600" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
+                    {blog.isPublished ? "Unpublish" : "Publish"}
+                  </button>
+                  <button onClick={() => setScheduleTarget(blog)} className="rounded-lg border border-slate-200 p-2 text-slate-500 cursor-pointer" aria-label="Schedule"><CalendarClock className="h-4 w-4" /></button>
+                  <a href={`${clientBaseUrl}/blog/${blog.slug}${!blog.isPublished && blog.previewToken ? `?preview=${blog.previewToken}` : ""}`} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-200 p-2 text-slate-500" aria-label="Open on the site"><ExternalLink className="h-4 w-4" /></a>
+                  <Link to={`/blogs/edit/${blog._id}`} className="rounded-lg border border-blue-100 bg-blue-50 p-2 text-blue-600" aria-label="Edit"><Edit2 className="h-4 w-4" /></Link>
+                  <button onClick={() => handleDelete(blog._id, blog.title)} className="rounded-lg border border-red-100 bg-red-50 p-2 text-red-600 cursor-pointer" aria-label="Delete"><Trash2 className="h-4 w-4" /></button>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
@@ -404,26 +458,12 @@ export default function Blogs() {
                       </button>
                     </td>
                     <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-3">
+                      <Thumb blog={blog} />
+                      <div className="min-w-0">
                       <p className="font-semibold text-slate-700 truncate max-w-xs sm:max-w-md" title={blog.title}>{blog.title}</p>
                       <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                        {/* Status badge */}
-                        {isScheduled(blog) ? (
-                          <span
-                            className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-100"
-                            title="Auto-publishes at this time"
-                          >
-                            <CalendarClock className="h-3 w-3" />
-                            Scheduled · {formatScheduleDate(blog.scheduledAt)}
-                          </span>
-                        ) : (
-                          <span className={`inline-block rounded px-2 py-0.5 text-[10px] font-bold ${
-                            blog.isPublished
-                              ? "bg-emerald-50 text-emerald-600 border border-emerald-100"
-                              : "bg-slate-100 text-slate-500 border border-slate-200"
-                          }`}>
-                            {blog.isPublished ? "Live" : "Draft"}
-                          </span>
-                        )}
+                        <StatusPill blog={blog} />
 
                         {/* Featured badge */}
                         {blog.isFeatured && (
@@ -442,6 +482,8 @@ export default function Blogs() {
                             $ Ads Active
                           </span>
                         )}
+                      </div>
+                      </div>
                       </div>
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap">

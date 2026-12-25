@@ -1,12 +1,17 @@
 import Container from "@/components/shared/Container";
+import Link from "next/link";
 import LegalPageWrapper from "@/components/shared/LegalPageWrapper";
+import { getCmsConfig } from "@/lib/api";
 
 export const metadata = {
   title: "Terms of Service",
   description: "Read the Terms of Service of SriKode to understand our rules, guidelines, and terms.",
+  alternates: { canonical: "/terms-of-service" },
 };
 
-export default function TermsOfServicePage() {
+export default async function TermsOfServicePage() {
+  const email = (await getCmsConfig())?.contact?.email || "srikode.hq@gmail.com";
+
   return (
     <LegalPageWrapper titleWidth="w-72">
       <div className="py-12" style={{ backgroundColor: "var(--sk-bg)" }}>
@@ -16,7 +21,7 @@ export default function TermsOfServicePage() {
           <div className="mb-10 text-center">
             <h1 className="text-3xl font-black md:text-4xl" style={{ color: "var(--sk-text)" }}>Terms of Service</h1>
             <p className="mt-3 text-sm" style={{ color: "var(--sk-text-muted)" }}>
-              Last updated: July 4, 2026
+              Last updated: December 25, 2026
             </p>
           </div>
 
@@ -37,13 +42,15 @@ export default function TermsOfServicePage() {
                 <strong>Code Usage:</strong> The sample codes, repositories, and demonstration code snippets are provided under MIT-style permissions. You are encouraged to copy and use them in personal or commercial projects.
               </li>
               <li>
-                <strong>Text Restrictions:</strong> The written articles, text explanations, and layouts may not be repubishing or copy-pasted onto other programming blogs without direct written permission.
+                <strong>Text Restrictions:</strong> The written articles, text explanations, and layouts may not be republished or copy-pasted onto other programming blogs without direct written permission.
               </li>
             </ul>
 
             <h2 className="text-lg font-bold pt-4" style={{ color: "var(--sk-text)" }}>2. Disclaimers</h2>
             <p>
-              The tutorials and coding techniques are provided &quot;as is&quot; without any warranty or guarantees of any kind. Web APIs and code libraries (React, Next.js, etc.) evolve rapidly; while we try to keep articles accurate, we do not claim responsibility for deprecated structures, compile errors, or bugs.
+              The tutorials and coding techniques are provided &quot;as is&quot; without any warranty or guarantees of any kind. Web APIs and code libraries (React, Next.js, etc.) evolve rapidly; while we try to keep articles accurate, we do not claim responsibility for deprecated structures, compile errors, or bugs. See the{" "}
+              <Link href="/disclaimer" className="font-semibold underline" style={{ color: "var(--sk-primary)" }}>Disclaimer</Link>{" "}
+              for more, including how ads and sponsors work.
             </p>
 
             <h2 className="text-lg font-bold pt-4" style={{ color: "var(--sk-text)" }}>3. Code Submissions & Comments</h2>
@@ -56,11 +63,11 @@ export default function TermsOfServicePage() {
               If you have any questions or feedback regarding these terms, please contact me through our Contact page or email:
             </p>
             <a
-              href="mailto:hello@srikode.dev"
+              href={`mailto:${email}`}
               className="font-semibold underline"
               style={{ color: "var(--sk-primary)" }}
             >
-              hello@srikode.dev
+              {email}
             </a>
           </div>
         </div>

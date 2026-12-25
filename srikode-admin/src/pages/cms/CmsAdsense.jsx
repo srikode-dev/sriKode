@@ -3,6 +3,8 @@ import { BadgeDollarSign, Save, Loader, CheckCircle2, Circle, ExternalLink, Info
 import { toast } from "sonner";
 import useCmsStore from "../../store/cmsStore.js";
 import { getClientBaseUrl } from "../../utils/urlHelper.js";
+import PageHeader from "../../components/ui/PageHeader.jsx";
+import { SkeletonForm } from "../../components/ui/Skeleton.jsx";
 
 const SITE = getClientBaseUrl();
 const SLOTS = [
@@ -31,7 +33,7 @@ function AdsenseForm({ initial, saving, onSave }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       <div className="space-y-6">
-        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
           <div>
             <label className="text-sm font-bold text-slate-800" htmlFor="pub">Publisher ID</label>
             <p className="text-xs text-slate-500">AdSense → Account → Account information. Looks like <code>pub-1234567890123456</code>.</p>
@@ -59,7 +61,7 @@ function AdsenseForm({ initial, saving, onSave }) {
           </label>
         </section>
 
-        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
           <div>
             <h2 className="text-sm font-bold text-slate-800">Ad units (optional)</h2>
             <p className="text-xs text-slate-500">
@@ -136,16 +138,10 @@ export default function CmsAdsense() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <span className="rounded-xl bg-emerald-50 p-2 text-emerald-600"><BadgeDollarSign className="h-5 w-5" /></span>
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Google AdSense</h1>
-          <p className="text-sm text-slate-500">Publisher ID, ads.txt, the AdSense code and ad placements.</p>
-        </div>
-      </div>
+    <div className="space-y-5">
+      <PageHeader icon={BadgeDollarSign} title="Google AdSense" desc="Publisher ID, ads.txt, the AdSense code and ad placements." />
       {loading || !config ? (
-        <div className="flex h-64 items-center justify-center"><Loader className="h-8 w-8 animate-spin text-blue-600" /></div>
+        <SkeletonForm header={false} />
       ) : (
         <AdsenseForm key={config.updatedAt} initial={config.adsense || {}} saving={saving} onSave={save} />
       )}

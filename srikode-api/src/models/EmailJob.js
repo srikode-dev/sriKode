@@ -1,7 +1,8 @@
 import mongoose from "mongoose";
 
 /**
- * One outgoing mailing in the email outbox: a new-post email, a daily digest or an announcement.
+ * One outgoing mailing in the email outbox: a new-post email, a daily digest, a weekly/monthly
+ * roundup or an announcement.
  * Recipients are fixed when sending starts; each one is sent once, in batches of up to 100,
  * as far as the day's Resend quota allows. Whatever is left goes out on the next run.
  */
@@ -16,7 +17,7 @@ const recipientSchema = new mongoose.Schema(
 
 const emailJobSchema = new mongoose.Schema(
   {
-    kind: { type: String, enum: ["post", "digest", "announcement"], required: true },
+    kind: { type: String, enum: ["post", "digest", "roundup", "announcement"], required: true },
     // "post:<blogId>" / "digest:<YYYY-MM-DD>": stops the same mailing being queued twice
     dedupeKey: { type: String, default: undefined },
     status: {
@@ -31,6 +32,14 @@ const emailJobSchema = new mongoose.Schema(
     buttonText: { type: String, default: "" },
     buttonUrl: { type: String, default: "" },
     blogs: [{ type: mongoose.Schema.Types.ObjectId, ref: "Blog" }],
+    // Weekly/monthly roundup: the period and its posts. Kept apart from `blogs`, which marks a
+    // post as already emailed (a roundup must not stop a post's own email).
+    period: { type: String, enum: ["week", "month"], default: undefined },
+    calendarMonth: { type: Boolean, default: false },
+    rangeFrom: { type: Date, default: null },
+    rangeTo: { type: Date, default: null },
+    roundupBlogs: [{ type: mongoose.Schema.Types.ObjectId, ref: "Blog" }],
+    intro: { type: String, default: "" },
     // Rendered once when sending starts; {{PREFS_URL}} is filled in per recipient
     html: { type: String, default: "" },
     sendAfter: { type: Date, default: Date.now, index: true },

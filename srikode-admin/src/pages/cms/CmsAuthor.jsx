@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { UserRound, Save, Loader, Info } from "lucide-react";
 import { toast } from "sonner";
 import useCmsStore from "../../store/cmsStore.js";
+import PageHeader from "../../components/ui/PageHeader.jsx";
+import { SkeletonForm } from "../../components/ui/Skeleton.jsx";
+import ImageUpload from "../../components/ui/ImageUpload.jsx";
 
 const LINKS = [
   { key: "website", label: "Website" },
@@ -20,13 +23,13 @@ function AuthorForm({ initial, saving, onSave }) {
     avatar: initial.avatar || "",
     links: { website: "", linkedin: "", github: "", x: "", youtube: "", ...(initial.links || {}) }
   });
-  const set = (k, v) => setA({ ...a, [k]: v });
-  const setLink = (k, v) => setA({ ...a, links: { ...a.links, [k]: v } });
+  const set = (k, v) => setA((prev) => ({ ...prev, [k]: v }));
+  const setLink = (k, v) => setA((prev) => ({ ...prev, links: { ...prev.links, [k]: v } }));
   const initials = a.name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase() || "SK";
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="text-xs font-bold text-slate-700" htmlFor="an">Name</label>
@@ -43,10 +46,13 @@ function AuthorForm({ initial, saving, onSave }) {
             placeholder="What you build, for how long, and what readers can trust you on." />
           <p className="text-right text-[11px] text-slate-400">{a.bio.length}/600</p>
         </div>
-        <div>
-          <label className="text-xs font-bold text-slate-700" htmlFor="av">Photo URL</label>
-          <input id="av" className={input} value={a.avatar} onChange={(e) => set("avatar", e.target.value)} placeholder="https://ik.imagekit.io/…/me.webp" />
-        </div>
+        <ImageUpload
+          label="Author photo"
+          value={a.avatar}
+          onChange={(url) => set("avatar", url)}
+          round={false}
+          hint="Shown next to your name under every post. A clear, friendly headshot works best."
+        />
         <div>
           <p className="text-xs font-bold text-slate-700">Profiles</p>
           <p className="text-[11px] text-slate-500">Shown under each post and linked in search data so Google can connect your work. Use full https:// links.</p>
@@ -108,16 +114,10 @@ export default function CmsAuthor() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <span className="rounded-xl bg-blue-50 p-2 text-blue-600"><UserRound className="h-5 w-5" /></span>
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Author Profile</h1>
-          <p className="text-sm text-slate-500">The person shown as the writer of your posts.</p>
-        </div>
-      </div>
+    <div className="space-y-5">
+      <PageHeader icon={UserRound} title="Author profile" desc="The person shown as the writer of your posts." />
       {loading || !config ? (
-        <div className="flex h-64 items-center justify-center"><Loader className="h-8 w-8 animate-spin text-blue-600" /></div>
+        <SkeletonForm header={false} />
       ) : (
         <AuthorForm key={config.updatedAt} initial={config.author || {}} saving={saving} onSave={save} />
       )}

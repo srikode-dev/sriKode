@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { Share2, Save, Plus, Trash2, Loader } from "lucide-react";
 import useCmsStore from "../../store/cmsStore.js";
 import { toast } from "sonner";
+import PageHeader from "../../components/ui/PageHeader.jsx";
+import { SkeletonForm } from "../../components/ui/Skeleton.jsx";
 
 export default function CmsSocialCard() {
   const { config, loading, saving, fetchConfig, updateConfig } = useCmsStore();
@@ -50,40 +52,26 @@ export default function CmsSocialCard() {
 
   if (loading || !config) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader className="h-8 w-8 text-blue-600 animate-spin" />
-      </div>
+      <SkeletonForm />
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 p-6 rounded-2xl shadow-sm">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-blue-50 text-blue-600">
-              <Share2 className="h-5 w-5" />
-            </span>
-            <h1 className="text-xl font-bold text-slate-900">Sidebar Social Card</h1>
-          </div>
-          <p className="text-sm text-slate-500 mt-1">
-            Configure the sticky social connect widget in the right column of the homepage.
-          </p>
-        </div>
-
-        <button
+      <PageHeader icon={Share2} title="Social card" desc="The follow card in the right column of the home page.">
+<button
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm hover:shadow transition disabled:opacity-50 cursor-pointer shrink-0"
+          className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-linear-to-r from-blue-600 to-indigo-500 hover:brightness-110 text-white font-bold text-sm shadow-[0_0_16px_-4px_rgba(59,130,246,0.7)] transition disabled:opacity-50 cursor-pointer shrink-0"
         >
           {saving ? <Loader className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           {saving ? "Saving..." : "Save Changes"}
         </button>
-      </div>
+</PageHeader>
 
       {/* Form Content */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-6">
         <div>
           <h3 className="font-bold text-slate-800 text-base">Card Content & Buttons</h3>
           <p className="text-xs text-slate-500 mt-0.5">

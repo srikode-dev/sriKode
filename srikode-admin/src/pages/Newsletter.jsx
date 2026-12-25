@@ -6,13 +6,18 @@ import {
 import { toast } from "sonner";
 import useNewsletterStore from "../store/newsletterStore.js";
 import { emailApi, POST_MODES } from "../utils/emailApi.js";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { SkeletonCards, SkeletonRows } from "../components/ui/Skeleton.jsx";
+import EmptyState from "../components/ui/EmptyState.jsx";
+import { confirmAction } from "../utils/confirm.js";
 
 const fmtDateTime = (d) =>
   new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 const KIND = {
   post: { label: "New post", cls: "bg-blue-50 text-blue-700 border-blue-100" },
-  digest: { label: "Digest", cls: "bg-violet-50 text-violet-700 border-violet-100" },
+  digest: { label: "Daily digest", cls: "bg-violet-50 text-violet-700 border-violet-100" },
+  roundup: { label: "Weekly/monthly digest", cls: "bg-indigo-50 text-indigo-700 border-indigo-100" },
   announcement: { label: "Announcement", cls: "bg-amber-50 text-amber-700 border-amber-100" }
 };
 const STATUS = {
@@ -109,7 +114,7 @@ export default function Newsletter() {
 
   const sendAll = async () => {
     const n = overview?.subscribers.active || 0;
-    if (!window.confirm(`Send "${draft.subject}" to all ${n} subscribed people?\n\nThis includes people who turned off new-post emails. It can't be undone once sent.`)) return;
+    if (!(await confirmAction({ title: `Send to all ${n} subscribers?`, message: `"${draft.subject}" also goes to people who turned off new-post emails. It can't be undone once sent.`, confirmLabel: "Send now" }))) return;
     const out = await run("send", () => emailApi.announce(draft), (o) =>
       o.job?.status === "done" ? `Sent to ${o.job.sent} subscribers` : `Queued: ${o.job?.sent || 0} sent now, the rest as the daily limit allows`);
     if (out) setDraft(emptyDraft);
@@ -120,7 +125,7 @@ export default function Newsletter() {
       sub.postEmails === false ? "Post emails turned on" : "Post emails turned off (still gets announcements)");
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Remove this subscriber completely? They won't get any emails, including announcements.")) return;
+    if (!(await confirmAction({ title: "Remove this subscriber?", message: "They won't get any emails, including announcements.", confirmLabel: "Remove", danger: true }))) return;
     const res = await deleteSubscriber(id);
     if (!res.success) toast.error(res.message);
     else refresh();
@@ -133,23 +138,15 @@ export default function Newsletter() {
 
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header + numbers */}
-      <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-              <Send className="h-6 w-6 text-blue-600" />
-              Newsletter & Emails
-            </h2>
-            <p className="text-sm text-slate-500 mt-1">
-              New-post emails, announcements and the outbox. Emails go out through Resend, within your plan's limits.
-            </p>
-          </div>
-          <button onClick={refresh} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh
-          </button>
-        </div>
+      <PageHeader icon={Send} title="Subscribers & emails" desc="New-post emails, announcements and the outbox. Emails go out through Resend, within your plan's limits.">
+        <button onClick={refresh} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer">
+          <RefreshCw className="h-3.5 w-3.5" /> Refresh
+        </button>
+      </PageHeader>
+      <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-2xl shadow-sm space-y-5">
+        {!s && <SkeletonCards count={5} className="grid-cols-2 lg:grid-cols-5" />}
 
         {s && (
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -190,7 +187,7 @@ export default function Newsletter() {
 
       <div className="grid gap-6 xl:grid-cols-2">
         {/* New-post emails */}
-        <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4">
+        <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-2xl shadow-sm space-y-4">
           <h3 className="font-bold text-slate-800 flex items-center gap-2"><Mail className="h-5 w-5 text-blue-600" /> New-post emails</h3>
           <div className="grid gap-2 sm:grid-cols-3">
             {POST_MODES.map((m) => {
@@ -255,7 +252,7 @@ export default function Newsletter() {
         </div>
 
         {/* Announcement */}
-        <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-3">
+        <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-2xl shadow-sm space-y-3">
           <h3 className="font-bold text-slate-800 flex items-center gap-2"><Megaphone className="h-5 w-5 text-amber-500" /> Send an announcement</h3>
           <p className="text-xs text-slate-500">
             For events, launches and important news. Goes to <b>everyone subscribed ({s?.active ?? "…"})</b>, including people who turned off
@@ -383,7 +380,7 @@ export default function Newsletter() {
                       <td className="px-6 py-3 text-right whitespace-nowrap">
                         {["queued", "sending"].includes(job.status) && (
                           <button
-                            onClick={() => window.confirm("Cancel this mailing? Emails already sent stay sent.") && run(`job-${job._id}`, () => emailApi.cancel(job._id), "Cancelled")}
+                            onClick={async () => (await confirmAction({ title: "Cancel this mailing?", message: "Emails already sent stay sent.", confirmLabel: "Cancel mailing", cancelLabel: "Keep it", danger: true })) && run(`job-${job._id}`, () => emailApi.cancel(job._id), "Cancelled")}
                             disabled={!!busy}
                             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
                           >
@@ -415,13 +412,39 @@ export default function Newsletter() {
           <h3 className="font-bold text-slate-800 flex items-center gap-2"><Users className="h-5 w-5 text-slate-500" /> Subscribers</h3>
         </div>
         {loading && subscribers.length === 0 ? (
-          <div className="flex h-40 items-center justify-center">
-            <Loader className="h-7 w-7 text-blue-600 animate-spin" />
-          </div>
+          <div className="p-2"><SkeletonRows rows={4} /></div>
         ) : subscribers.length === 0 ? (
-          <p className="px-6 py-10 text-center text-sm text-slate-400">No subscribers yet.</p>
+          <EmptyState icon={Users} title="No subscribers yet" text="People who sign up through the box on your site will appear here." />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Phones: one card per subscriber */}
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {subscribers.map((sub) => {
+              const postsOff = sub.postEmails === false;
+              const label = sub.pendingConfirm && !sub.isActive ? "Awaiting confirmation" : !sub.isActive ? "Unsubscribed" : postsOff ? "Post emails off" : "Active";
+              const tone = sub.pendingConfirm && !sub.isActive ? "bg-blue-50 text-blue-600 border-blue-100" : !sub.isActive ? "bg-slate-100 text-slate-400 border-slate-200" : postsOff ? "bg-amber-50 text-amber-700 border-amber-100" : "bg-emerald-50 text-emerald-600 border-emerald-100";
+              return (
+                <li key={sub._id} className="flex items-center gap-3 px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-slate-700">{sub.email}</p>
+                    <div className="mt-1 flex items-center gap-2">
+                      <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${tone}`}>{label}</span>
+                      <span className="text-[11px] text-slate-400">{new Date(sub.subscribedAt || sub.createdAt).toLocaleDateString()}</span>
+                    </div>
+                  </div>
+                  {sub.isActive && (
+                    <button onClick={() => toggleSubscriberPosts(sub)} disabled={!!busy} aria-label={postsOff ? "Turn new-post emails back on" : "Turn off new-post emails"} className="rounded-lg border border-slate-200 p-2 text-slate-500 cursor-pointer">
+                      {postsOff ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
+                    </button>
+                  )}
+                  <button onClick={() => handleDelete(sub._id)} aria-label="Delete subscriber" className="rounded-lg border border-red-100 bg-red-50 p-2 text-red-600 cursor-pointer">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -478,6 +501,7 @@ export default function Newsletter() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
     </div>

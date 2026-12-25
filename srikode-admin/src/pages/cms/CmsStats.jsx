@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import useCmsStore from "../../store/cmsStore.js";
 import { toast } from "sonner";
+import PageHeader from "../../components/ui/PageHeader.jsx";
+import { SkeletonForm } from "../../components/ui/Skeleton.jsx";
 
 export default function CmsStats() {
   const { config, liveStats, loading, saving, fetchConfig, updateConfig } = useCmsStore();
@@ -68,37 +70,23 @@ export default function CmsStats() {
 
   if (loading || !config) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader className="h-8 w-8 text-blue-600 animate-spin" />
-      </div>
+      <SkeletonForm />
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 p-6 rounded-2xl shadow-sm">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-blue-50 text-blue-600">
-              <BarChart3 className="h-5 w-5" />
-            </span>
-            <h1 className="text-xl font-bold text-slate-900">Landing Page Stats</h1>
-          </div>
-          <p className="text-sm text-slate-500 mt-1">
-            Toggle between automated real-time database counts and custom highlight overrides for the homepage counter.
-          </p>
-        </div>
-
-        <button
+      <PageHeader icon={BarChart3} title="Home page numbers" desc="Show live counts from your posts, or type in your own numbers.">
+<button
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm hover:shadow transition disabled:opacity-50 cursor-pointer shrink-0"
+          className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-linear-to-r from-blue-600 to-indigo-500 hover:brightness-110 text-white font-bold text-sm shadow-[0_0_16px_-4px_rgba(59,130,246,0.7)] transition disabled:opacity-50 cursor-pointer shrink-0"
         >
           {saving ? <Loader className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           {saving ? "Saving..." : "Save Changes"}
         </button>
-      </div>
+</PageHeader>
 
       {/* Mode Selection Card */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -170,7 +158,7 @@ export default function CmsStats() {
 
       {/* Live Stats Preview Box if in Real-time Mode */}
       {useRealtimeStats && liveStats && (
-        <div className="bg-linear-to-r from-blue-900 to-indigo-950 text-white rounded-2xl p-6 shadow-sm">
+        <div className="bg-linear-to-r from-blue-900 to-indigo-950 text-white rounded-2xl p-4 sm:p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-blue-400" />
@@ -200,7 +188,7 @@ export default function CmsStats() {
       )}
 
       {/* Custom Stats List (always editable so user can tweak overrides) */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-6">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-bold text-slate-800 text-base">

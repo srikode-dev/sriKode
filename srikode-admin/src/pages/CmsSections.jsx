@@ -63,9 +63,9 @@ export default function CmsSections() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 p-6 rounded-2xl shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 p-4 sm:p-5 rounded-2xl shadow-sm">
         <div>
           <div className="flex items-center gap-2">
             <span className="p-2 rounded-xl bg-blue-50 text-blue-600">
@@ -112,7 +112,7 @@ export default function CmsSections() {
 
       {/* ── TAB 1: LANDING STATS ─────────────────────────────────── */}
       {activeTab === "stats" && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-6">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-bold text-slate-800 text-base">Landing Page Inline Stats</h3>
@@ -214,7 +214,7 @@ export default function CmsSections() {
 
       {/* ── TAB 2: SIDEBAR SOCIAL CARD ──────────────────────────── */}
       {activeTab === "socialCard" && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-6">
           <div>
             <h3 className="font-bold text-slate-800 text-base">Sidebar Social Connect Card</h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -355,7 +355,7 @@ export default function CmsSections() {
 
       {/* ── TAB 3: NEWSLETTER SECTION ───────────────────────────── */}
       {activeTab === "newsletter" && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-5">
           <div>
             <h3 className="font-bold text-slate-800 text-base">Newsletter CTA Section</h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -433,7 +433,7 @@ export default function CmsSections() {
 
       {/* ── TAB 4: COMPLETE ABOUT SECTION ───────────────────────── */}
       {activeTab === "about" && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-6">
           <div>
             <h3 className="font-bold text-slate-800 text-base">Complete About Page Details</h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -681,7 +681,7 @@ export default function CmsSections() {
 
       {/* ── TAB 5: CONTACT PAGE DETAILS ─────────────────────────── */}
       {activeTab === "contact" && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-6">
           <div>
             <h3 className="font-bold text-slate-800 text-base">Contact Page Information</h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -820,7 +820,7 @@ export default function CmsSections() {
 
       {/* ── TAB 6: THEME COLORS ─────────────────────────────────── */}
       {activeTab === "theme" && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-6">
           <div>
             <h3 className="font-bold text-slate-800 text-base">Website Brand Theme Colors</h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -936,7 +936,7 @@ export default function CmsSections() {
           </div>
 
           {/* Live Preview Box */}
-          <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 space-y-4">
+          <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50 space-y-4">
             <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Live Visual Preview</h4>
             <div className="flex flex-wrap items-center gap-4">
               <button

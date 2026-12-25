@@ -21,6 +21,8 @@ import { toast } from "sonner";
 import useBlogStore from "../store/blogStore.js";
 import { socialApi, PLATFORM_META } from "../utils/socialApi.js";
 import { getClientBaseUrl } from "../utils/urlHelper.js";
+import { confirmAction } from "../utils/confirm.js";
+import PageHeader from "../components/ui/PageHeader.jsx";
 
 // Credentials each platform needs, plus the setup steps shown on its card
 const PLATFORM_SETUP = {
@@ -196,8 +198,8 @@ function PlatformCard({ account, onAccounts }) {
           </button>
           <button
             type="button"
-            onClick={() =>
-              window.confirm(`Disconnect ${account.label}? The saved token is deleted and nothing more is posted there.`) &&
+            onClick={async () =>
+              (await confirmAction({ title: `Disconnect ${account.label}?`, message: "The saved token is deleted and nothing more is posted there.", confirmLabel: "Disconnect", danger: true })) &&
               act("disconnect", () => socialApi.disconnect(account.platform), `${account.label} disconnected.`)
             }
             disabled={!!busy}
@@ -329,7 +331,7 @@ export default function Social() {
   };
 
   const remove = async (post) => {
-    if (!window.confirm(`Remove this entry from the log? ${post.status === "posted" ? "The post stays on " + PLATFORM_META[post.platform].label + ", and the blog could then be shared there again." : ""}`)) return;
+    if (!(await confirmAction({ title: "Remove this entry from the log?", message: post.status === "posted" ? `The post stays on ${PLATFORM_META[post.platform].label}, and the blog could then be shared there again.` : "", confirmLabel: "Remove", danger: true }))) return;
     setBusyId(post._id);
     try {
       await socialApi.remove(post._id);
@@ -381,22 +383,10 @@ export default function Social() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-blue-50 p-2.5 text-blue-600">
-            <Share2 className="h-5 w-5" />
-          </div>
-          <div>
-            <h2 className="text-base font-bold text-slate-800">Social sharing</h2>
-            <p className="text-xs text-slate-500 max-w-2xl">
-              When a post goes live (on schedule or when you publish it), it is shared to every platform switched on below, with its cover image and link. Failed
-              shares retry automatically for temporary problems; anything else waits for you in the log.
-            </p>
-          </div>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader icon={Share2} title="Social sharing" desc="When a post goes live (on schedule or when you publish it), it is shared to every platform switched on below, with its cover image and link. Failed shares retry automatically for temporary problems; anything else waits for you in the log.">
+<div className="flex gap-2">
           <button
             type="button"
             onClick={runQueue}
@@ -415,7 +405,7 @@ export default function Social() {
             Refresh
           </button>
         </div>
-      </div>
+</PageHeader>
 
       {/* Platforms */}
       <div className="grid gap-6 md:grid-cols-2">

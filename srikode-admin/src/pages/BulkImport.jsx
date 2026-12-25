@@ -215,7 +215,7 @@ export default function BulkImport() {
   const doneCount = (counts.done || 0) + (counts.partial || 0);
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16">
+    <div className="space-y-5 max-w-7xl mx-auto pb-16">
       {/* Sticky Top Header Banner (matches the article editor) */}
       <div className="sticky top-0 z-20 flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white/95 backdrop-blur-md border border-slate-200/90 p-4 sm:p-5 rounded-2xl shadow-sm">
         <div className="flex items-center gap-3">
@@ -305,7 +305,7 @@ export default function BulkImport() {
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Left: input and list */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-blue-50/70 border border-blue-100 p-3.5 rounded-2xl text-xs text-blue-800">
               <div className="flex items-center gap-2">
                 <FileText className="h-4 w-4 shrink-0 text-blue-600" />
@@ -429,7 +429,7 @@ export default function BulkImport() {
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-blue-200 bg-blue-50/50 p-6 text-center sm:text-left">
+            <div className="rounded-2xl border border-dashed border-blue-200 bg-blue-50/50 p-4 sm:p-5 text-center sm:text-left">
               <div className="flex items-center justify-center sm:justify-start gap-2 text-sm font-bold text-blue-900">
                 <Sparkles className="h-4 w-4 text-blue-600" />
                 <span>How bulk import works</span>

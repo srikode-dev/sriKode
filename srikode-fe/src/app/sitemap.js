@@ -14,6 +14,7 @@ export default async function sitemap() {
     "/privacy-policy",
     "/terms-of-service",
     "/cookie-policy",
+    "/disclaimer",
   ].map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date().toISOString().split("T")[0],
