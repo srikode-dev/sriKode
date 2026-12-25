@@ -83,7 +83,7 @@ export default function TrafficChart({ series = [], oldDaily = [] }) {
   const axis = { axisLine: false, tickLine: false, tick: { fontSize: 11, fill: "#64748b", fontWeight: 500 } };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
       <div className="mb-4 flex flex-col gap-4 border-b border-slate-100 pb-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h3 className="flex items-center gap-2 text-base font-bold text-slate-800">

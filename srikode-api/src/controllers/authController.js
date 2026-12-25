@@ -11,6 +11,7 @@ import {
   hashRecoveryCode
 } from "../utils/totp.js";
 import { getAdminSecurity, SESSION_HOURS, forgetTokenVersionCache } from "../services/adminSecurity.js";
+import { loadAdminProfile } from "./adminProfileController.js";
 
 /**
  * Admin login.
@@ -27,6 +28,16 @@ const adminPayload = () => ({
   role: "admin"
 });
 
+/** Adds the name and photo from the admin's own profile (if saved) to what the admin panel gets. */
+const withProfile = async (user) => {
+  try {
+    const p = await loadAdminProfile();
+    return { ...user, name: p.name || user.name, avatar: p.avatar || "" };
+  } catch {
+    return user;
+  }
+};
+
 const twoFactorBypassed = () => process.env.ADMIN_DISABLE_2FA === "true";
 
 const issueSession = async (security, res, how) => {
@@ -35,7 +46,7 @@ const issueSession = async (security, res, how) => {
   const user = adminPayload();
   const token = jwt.sign({ ...user, tv: security.tokenVersion }, JWT_SECRET, { expiresIn: `${SESSION_HOURS}h` });
   logger.info(`Admin logged in (${how})`);
-  return res.status(200).json({ success: true, message: "Login successful", token: `Bearer ${token}`, user, sessionHours: SESSION_HOURS });
+  return res.status(200).json({ success: true, message: "Login successful", token: `Bearer ${token}`, user: await withProfile(user), sessionHours: SESSION_HOURS });
 };
 
 const checkPassword = async (password) => {
@@ -110,7 +121,7 @@ export const loginTwoFactor = async (req, res) => {
   }
 };
 
-export const getMe = async (req, res) => res.status(200).json({ success: true, user: req.user });
+export const getMe = async (req, res) => res.status(200).json({ success: true, user: await withProfile(req.user) });
 
 // ─── Security settings (logged-in admin) ─────────────────────────────────────
 

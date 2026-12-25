@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { Palette, Save, Loader } from "lucide-react";
 import useCmsStore from "../../store/cmsStore.js";
 import { toast } from "sonner";
+import PageHeader from "../../components/ui/PageHeader.jsx";
+import { SkeletonForm } from "../../components/ui/Skeleton.jsx";
 
 const PRESET_COLORS = [
   { name: "Electric Blue (Default)", primary: "#2563eb", hover: "#1d4ed8", light: "#eff6ff" },
@@ -43,40 +45,26 @@ export default function CmsTheme() {
 
   if (loading || !config) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader className="h-8 w-8 text-blue-600 animate-spin" />
-      </div>
+      <SkeletonForm />
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 p-6 rounded-2xl shadow-sm">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-blue-50 text-blue-600">
-              <Palette className="h-5 w-5" />
-            </span>
-            <h1 className="text-xl font-bold text-slate-900">Theme Colors & Palette</h1>
-          </div>
-          <p className="text-sm text-slate-500 mt-1">
-            Customize the primary color scheme dynamically applied to buttons, badges, links, and accents across the website.
-          </p>
-        </div>
-
-        <button
+      <PageHeader icon={Palette} title="Theme colors" desc="The main color used for buttons, badges and links across the site.">
+<button
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm hover:shadow transition disabled:opacity-50 cursor-pointer shrink-0"
+          className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-linear-to-r from-blue-600 to-indigo-500 hover:brightness-110 text-white font-bold text-sm shadow-[0_0_16px_-4px_rgba(59,130,246,0.7)] transition disabled:opacity-50 cursor-pointer shrink-0"
         >
           {saving ? <Loader className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           {saving ? "Saving..." : "Save Changes"}
         </button>
-      </div>
+</PageHeader>
 
       {/* Theme Presets & Pickers */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-6">
         <div>
           <h3 className="font-bold text-slate-800 text-base">Brand Color Presets</h3>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -179,7 +167,7 @@ export default function CmsTheme() {
         </div>
 
         {/* Live Preview Box */}
-        <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 space-y-4">
+        <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50 space-y-4">
           <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Live Visual Preview</h4>
           <div className="flex flex-wrap items-center gap-4">
             <button

@@ -10,6 +10,7 @@ import {
   RectangleHorizontal,
   Loader
 } from "lucide-react";
+import { toast } from "sonner";
 
 /**
  * Generates an initial centered crop box based on image dimensions and aspect ratio
@@ -178,7 +179,7 @@ export default function ImageCropperModal({
       await onCropComplete(file, { pixelWidth, pixelHeight, blobSize });
     } catch (err) {
       console.error("Error cropping image:", err);
-      alert(err.message || "Failed to crop image. Please try again.");
+      toast.error(err.message || "Couldn't crop the image. Please try again.");
     } finally {
       setIsProcessing(false);
     }

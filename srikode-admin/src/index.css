@@ -36,3 +36,83 @@
 @media (prefers-reduced-motion: reduce) {
   .sk-anim { animation: none !important; }
 }
+
+/* Shimmer placeholder shown while a page loads */
+@keyframes sk-shimmer { to { transform: translateX(100%); } }
+.sk-skel { position: relative; overflow: hidden; background: rgb(226 232 240 / 0.7); border-radius: 0.75rem; }
+.sk-skel::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.75), transparent);
+  animation: sk-shimmer 1.4s ease-in-out infinite;
+}
+
+/* Cards lift on hover and pick up the sidebar's blue-indigo edge */
+.sk-lift { transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; }
+.sk-lift:hover {
+  transform: translateY(-3px);
+  border-color: transparent;
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #3b82f6, #6366f1, #a5b4fc) border-box;
+  box-shadow: 0 14px 30px -14px rgb(59 130 246 / 0.45);
+}
+
+/* Gentle entrance for page content, the drawer and dialogs */
+@keyframes sk-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes sk-drawer { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes sk-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sk-pop { from { opacity: 0; transform: translateY(-8px) scale(0.97); } to { opacity: 1; transform: none; } }
+.sk-up { animation: sk-up 0.35s ease-out both; }
+.sk-drawer { animation: sk-drawer 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.sk-fade { animation: sk-fade 0.2s ease-out both; }
+.sk-pop { animation: sk-pop 0.2s ease-out both; }
+
+/* Corner notices: white card, coloured edge, soft glow */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  border-radius: 1rem;
+  border: 1px solid rgb(226 232 240);
+  box-shadow: 0 12px 32px -14px rgb(15 23 42 / 0.35);
+  padding-left: 1.1rem;
+  overflow: hidden;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"]::after {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  background: linear-gradient(#3b82f6, #6366f1);
+}
+[data-sonner-toaster] [data-sonner-toast][data-type="success"]::after { background: linear-gradient(#10b981, #14b8a6); }
+[data-sonner-toaster] [data-sonner-toast][data-type="error"]::after { background: linear-gradient(#f43f5e, #f97316); }
+[data-sonner-toaster] [data-sonner-toast][data-type="warning"]::after { background: linear-gradient(#f59e0b, #f97316); }
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] [data-icon] { color: #059669; }
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] [data-icon] { color: #e11d48; }
+[data-sonner-toaster] [data-sonner-toast][data-type="warning"] [data-icon] { color: #d97706; }
+[data-sonner-toaster] [data-sonner-toast][data-type="info"] [data-icon] { color: #2563eb; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-skel::after, .sk-up, .sk-drawer, .sk-fade, .sk-pop { animation: none !important; }
+  .sk-lift:hover { transform: none; }
+}
+
+/* ── Dashboard banner: sky, weather and festival decorations ── */
+@keyframes sk-snow { from { transform: translate3d(0, -12px, 0); } to { transform: translate3d(var(--dx, 20px), 360px, 0); } }
+@keyframes sk-rain { from { transform: translate3d(0, -30px, 0) rotate(12deg); } to { transform: translate3d(-60px, 360px, 0) rotate(12deg); } }
+@keyframes sk-twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.15); } }
+@keyframes sk-drift { from { transform: translateX(-24px); } to { transform: translateX(24px); } }
+@keyframes sk-float { 0%, 100% { transform: translateY(0) rotate(var(--r, -8deg)); } 50% { transform: translateY(-14px) rotate(calc(var(--r, -8deg) * -1)); } }
+@keyframes sk-burst { 0% { transform: scale(0.1); opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes sk-flicker { 0%, 100% { transform: scaleY(1) translateY(0); opacity: 1; } 30% { transform: scaleY(1.15) translateY(-1px); opacity: 0.85; } 60% { transform: scaleY(0.92); opacity: 1; } }
+@keyframes sk-glow { 0%, 100% { box-shadow: 0 0 40px 10px rgb(253 224 71 / 0.45); } 50% { box-shadow: 0 0 70px 22px rgb(253 224 71 / 0.6); } }
+@keyframes sk-flash { 0%, 92%, 100% { opacity: 0; } 93%, 96% { opacity: 0.55; } 94% { opacity: 0.1; } }
+@keyframes sk-rise { from { transform: translateY(0) scale(1); opacity: 0.9; } to { transform: translateY(-220px) scale(0.4); opacity: 0; } }
+@keyframes sk-wave { 0%, 100% { transform: translateX(0) skewY(-2deg); } 50% { transform: translateX(-30px) skewY(2deg); } }
+.sk-snowflake { animation: sk-snow linear infinite; }
+.sk-raindrop { animation: sk-rain linear infinite; }
+.sk-star { animation: sk-twinkle ease-in-out infinite; }
+.sk-cloud { animation: sk-drift ease-in-out infinite alternate; }
+.sk-kite { animation: sk-float ease-in-out infinite; }
+.sk-burst { animation: sk-burst ease-out infinite; }
+.sk-flame { transform-origin: bottom center; animation: sk-flicker 1.2s ease-in-out infinite; }
+.sk-sun { animation: sk-glow 5s ease-in-out infinite; }
+.sk-lightning { animation: sk-flash 7s linear infinite; }
+.sk-ember { animation: sk-rise ease-out infinite; }
+.sk-flag { animation: sk-wave 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .sk-snowflake, .sk-raindrop, .sk-star, .sk-cloud, .sk-kite, .sk-burst, .sk-flame, .sk-sun, .sk-lightning, .sk-ember, .sk-flag { animation: none !important; }
+}

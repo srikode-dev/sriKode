@@ -121,7 +121,7 @@ export default function LocationsPanel() {
       {/* ── WORLD METRICS SECTION ───────────────────────────────── */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* World Map Interactive Visualizer */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-8 flex flex-col justify-between">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm lg:col-span-8 flex flex-col justify-between">
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-4">
               <div>
@@ -276,7 +276,7 @@ export default function LocationsPanel() {
         </div>
 
         {/* Right: Top Countries Leaderboard */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-4 flex flex-col justify-between">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm lg:col-span-4 flex flex-col justify-between">
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-4 mb-4 gap-2">
               <div>

@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useEffect } from "react";
 import { Toaster } from "sonner";
+import ConfirmHost from "./components/ui/ConfirmHost.jsx";
 
 // Components
 import Layout from "./components/Layout.jsx";
@@ -19,6 +20,7 @@ import Videos from "./pages/Videos.jsx";
 import NewsletterHub from "./pages/NewsletterHub.jsx";
 import Inbox from "./pages/Inbox.jsx";
 import Security from "./pages/Security.jsx";
+import MyProfile from "./pages/MyProfile.jsx";
 import ContentCheck from "./pages/ContentCheck.jsx";
 
 // CMS Individual Section Pages
@@ -42,7 +44,8 @@ export default function App() {
 
   return (
     <>
-      <Toaster richColors position="top-right" />
+      <Toaster position="bottom-right" duration={3500} />
+      <ConfirmHost />
       <BrowserRouter>
       <Routes>
         {/* Public Login Route */}
@@ -63,6 +66,7 @@ export default function App() {
           <Route path="analytics" element={<Analytics />} />
           <Route path="traffic" element={<Navigate to="/analytics" replace />} />
           <Route path="security" element={<Security />} />
+          <Route path="profile" element={<MyProfile />} />
 
           {/* Blogs CRUD routes */}
           <Route path="blogs" element={<Blogs />} />

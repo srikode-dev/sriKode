@@ -52,11 +52,11 @@ export const getAdminAnalytics = async (req, res) => {
         .sort({ createdAt: -1 })
         .limit(5),
 
-      // Top 5 popular blogs by views
+      // Top 8 popular blogs by views (the dashboard's "Most read" list)
       Blog.find({})
-        .select("title slug viewCount category isPublished createdAt")
+        .select("title slug viewCount category coverImage isPublished createdAt")
         .sort({ viewCount: -1 })
-        .limit(5)
+        .limit(8)
     ]);
 
     const draftBlogs = totalBlogs - publishedBlogs;

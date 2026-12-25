@@ -14,9 +14,9 @@ export default function CmsAds() {
   const [current, select] = useTab(TABS);
   const { Page } = current;
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageTabs tabs={TABS} current={current} onSelect={select} label="Ads and sponsors" />
-      <div role="tabpanel"><Page /></div>
+      <div role="tabpanel" key={current.id} className="sk-up"><Page /></div>
     </div>
   );
 }

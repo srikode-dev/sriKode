@@ -198,7 +198,7 @@ export const getBlogBySlug = async (req, res) => {
 export const getAllBlogsAdmin = async (req, res) => {
   try {
     const blogs = await Blog.find({})
-      .select("title slug excerpt tags category isPublished scheduledAt isFeatured adsEnabled viewCount readingTime createdAt updatedAt")
+      .select("title slug excerpt tags category coverImage isPublished scheduledAt isFeatured adsEnabled viewCount readingTime createdAt updatedAt")
       .sort({ createdAt: -1 })
       .lean();
 

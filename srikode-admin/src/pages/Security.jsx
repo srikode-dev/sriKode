@@ -4,6 +4,9 @@ import { ShieldCheck, ShieldOff, Smartphone, KeyRound, LogOut, Loader2, Copy, Do
 import { toast } from "sonner";
 import axiosInstance from "../api/axiosInstance.js";
 import useAuthStore from "../store/authStore.js";
+import { confirmAction } from "../utils/confirm.js";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import { SkeletonForm } from "../components/ui/Skeleton.jsx";
 
 const call = async (fn, fallback) => {
   try {
@@ -127,8 +130,8 @@ export default function Security() {
       toast.success("Two-step login is off");
     });
 
-  const logoutAll = () => {
-    if (!window.confirm("Sign out of the admin on every device, including this one?")) return;
+  const logoutAll = async () => {
+    if (!(await confirmAction({ title: "Sign out everywhere?", message: "You'll be signed out of the admin on every device, including this one.", confirmLabel: "Sign out everywhere", danger: true }))) return;
     run("logout", async () => {
       await call(() => axiosInstance.post("/auth/logout-all"), "Couldn't sign out everywhere");
       logout();
@@ -137,29 +140,22 @@ export default function Security() {
   };
 
   if (!status) {
-    return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-blue-600" /></div>;
+    return <SkeletonForm />;
   }
 
   return (
-    <div className="max-w-3xl space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-slate-800">
-          <ShieldCheck className="h-6 w-6 text-emerald-600" /> Admin security
-        </h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Logins last {status.sessionHours} hours. Last login: {fmt(status.lastLoginAt)}. Five wrong passwords lock logins for 15 minutes.
-        </p>
-        {status.bypassActive && (
-          <p className="mt-3 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+    <div className="space-y-5">
+      <PageHeader icon={ShieldCheck} title="Admin security" desc={<>Logins last {status.sessionHours} hours. Last login: {fmt(status.lastLoginAt)}. Five wrong passwords lock logins for 15 minutes.</>} />
+{status.bypassActive && (
+          <p className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
             <AlertTriangle className="h-4 w-4" /> ADMIN_DISABLE_2FA is set on the server, so the code step is skipped. Remove it from Vercel now.
           </p>
         )}
-      </div>
 
       {recovery && <RecoveryCodes codes={recovery} onClose={() => setRecovery(null)} />}
 
       {/* Two-step login */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 font-bold text-slate-800">
             <Smartphone className="h-5 w-5 text-blue-600" /> Two-step login
@@ -250,7 +246,7 @@ export default function Security() {
       </div>
 
       {/* Sessions */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
         <h3 className="flex items-center gap-2 font-bold text-slate-800"><LogOut className="h-5 w-5 text-slate-500" /> Log out everywhere</h3>
         <p className="mt-1 text-sm text-slate-500">
           Ends every admin login on every device and browser, including this one. Use it if you logged in on someone else's computer or

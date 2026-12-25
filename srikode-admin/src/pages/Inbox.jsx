@@ -15,9 +15,9 @@ export default function Inbox() {
   const [current, select] = useTab(tabs);
   const { Page } = current;
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageTabs tabs={tabs} current={current} onSelect={select} label="Inbox" />
-      <div role="tabpanel"><Page /></div>
+      <div role="tabpanel" key={current.id} className="sk-up"><Page /></div>
     </div>
   );
 }

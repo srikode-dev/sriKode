@@ -4,6 +4,9 @@ import { FileSearch, RefreshCw, Loader2, Copy as CopyIcon, Info } from "lucide-r
 import { toast } from "sonner";
 import axiosInstance from "../api/axiosInstance.js";
 import { GRADE } from "../utils/contentGrade.js";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import EmptyState from "../components/ui/EmptyState.jsx";
+import { SkeletonRows } from "../components/ui/Skeleton.jsx";
 
 const FILTERS = [
   { key: "all", label: "All posts" },
@@ -73,18 +76,13 @@ export default function ContentCheck() {
   }, [posts]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 pb-16">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="rounded-xl bg-indigo-50 p-2.5"><FileSearch className="h-5 w-5 text-indigo-600" /></div>
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Content Check</h1>
-          <p className="text-sm text-slate-500">Originality against your own posts, writing quality and search basics, for every post.</p>
-        </div>
-        <button type="button" onClick={refresh} disabled={loading}
+    <div className="mx-auto max-w-7xl space-y-5 pb-16">
+      <PageHeader icon={FileSearch} title="Content Check" desc="Originality against your own posts, writing quality and search basics, for every post.">
+<button type="button" onClick={refresh} disabled={loading}
           className="ml-auto flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50">
           {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} Re-check all
         </button>
-      </div>
+</PageHeader>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Average score" value={posts ? summary.avg : "–"} hint={`${summary.total} posts`} />
@@ -112,9 +110,9 @@ export default function ContentCheck() {
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         {loading && !posts ? (
-          <div className="flex h-48 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-indigo-600" /></div>
+          <div className="p-2"><SkeletonRows rows={6} /></div>
         ) : !rows.length ? (
-          <p className="p-8 text-center text-sm text-slate-500">Nothing here.</p>
+          <EmptyState compact tone="green" icon={FileSearch} title="Nothing in this list" text="No posts match this filter right now." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
-import { Video, RefreshCw, Eye, EyeOff, Loader } from "lucide-react";
+import { Video, RefreshCw, Eye, EyeOff } from "lucide-react";
 import useVideoStore from "../store/videoStore.js";
 import { toast } from "sonner";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import EmptyState from "../components/ui/EmptyState.jsx";
+import { SkeletonGrid } from "../components/ui/Skeleton.jsx";
 
 export default function Videos() {
   const { videos, loading, error, fetchVideos, syncYouTube, toggleVisibility } = useVideoStore();
@@ -32,19 +35,10 @@ export default function Videos() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white border border-slate-200 p-6 rounded-2xl shadow-sm">
-        <div>
-          <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <Video className="h-6 w-6 text-red-600" />
-            YouTube Video Feeds
-          </h2>
-          <p className="text-sm text-slate-500 mt-1">
-            Synchronize uploads from your channel and control which ones are displayed on the public frontend.
-          </p>
-        </div>
-        <button
+      <PageHeader icon={Video} title="Videos" desc="Pull in uploads from your YouTube channel and choose which ones show on the site.">
+<button
           onClick={handleSync}
           disabled={loading || syncing}
           className="flex items-center justify-center gap-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm px-5 py-3 shadow-md shadow-red-600/10 active:scale-[0.98] transition disabled:opacity-50 disabled:pointer-events-none self-start sm:self-auto"
@@ -52,7 +46,7 @@ export default function Videos() {
           <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />
           {syncing ? "Syncing Channel..." : "Sync YouTube"}
         </button>
-      </div>
+</PageHeader>
 
       {error && (
         <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-600">
@@ -62,21 +56,17 @@ export default function Videos() {
 
       {/* Grid items */}
       {loading && videos.length === 0 ? (
-        <div className="flex h-64 items-center justify-center">
-          <Loader className="h-8 w-8 text-blue-600 animate-spin" />
-        </div>
+        <SkeletonGrid />
       ) : videos.length === 0 ? (
-        <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-350 bg-white text-slate-400">
-          <Video className="h-12 w-12 text-slate-300 mb-2" />
-          <p className="font-semibold text-sm">No videos synced yet</p>
-          <p className="text-xs text-slate-400 mt-1">Click the Sync button above to fetch channel uploads.</p>
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white">
+          <EmptyState icon={Video} title="No videos yet" text="Pull in your latest uploads from YouTube to show them on the site." action={{ label: "Sync YouTube", onClick: handleSync }} />
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {videos.map((video) => (
             <div 
               key={video._id} 
-              className={`rounded-2xl border bg-white overflow-hidden shadow-sm transition duration-300 ${
+              className={`sk-lift rounded-2xl border bg-white overflow-hidden shadow-sm ${
                 video.isHidden ? "border-slate-200 opacity-60" : "border-slate-200"
               }`}
             >

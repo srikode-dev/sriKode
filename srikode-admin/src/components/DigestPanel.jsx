@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, CalendarRange, CalendarClock, Send, FlaskConical, Loader, AlertTriangle, FileText, Users } from "lucide-react";
 import { toast } from "sonner";
 import { emailApi } from "../utils/emailApi.js";
+import { confirmAction } from "../utils/confirm.js";
 
 const fmtDate = (d) =>
   new Date(d).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
@@ -104,7 +105,7 @@ export default function DigestPanel() {
   };
 
   const send = async (test) => {
-    if (!test && !window.confirm(`Send "${preview.data?.subject}" to ${people} subscriber${people === 1 ? "" : "s"}?\n\nIt goes to everyone who gets new-post emails. It can't be undone once sent.`)) return;
+    if (!test && !(await confirmAction({ title: `Send to ${people} subscriber${people === 1 ? "" : "s"}?`, message: `"${preview.data?.subject}" goes to everyone who gets new-post emails. It can't be undone once sent.`, confirmLabel: "Send digest" }))) return;
     setBusy(test ? "test" : "send");
     try {
       const out = await emailApi.roundupSend({ ...body, test });
@@ -120,7 +121,7 @@ export default function DigestPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
         <h2 className="flex items-center gap-2 text-lg font-bold text-slate-800">
           <CalendarDays className="h-6 w-6 text-blue-600" /> Weekly & monthly digest
         </h2>
@@ -137,7 +138,7 @@ export default function DigestPanel() {
 
       <div className="grid gap-6 xl:grid-cols-12">
         {/* Compose */}
-        <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm xl:col-span-5">
+        <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm xl:col-span-5">
           <div>
             <p className="mb-2 text-sm font-bold text-slate-800">Send one now</p>
             <div className="grid gap-2">

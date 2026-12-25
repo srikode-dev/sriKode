@@ -564,7 +564,7 @@ export default function BlogEditor() {
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16">
+    <div className="space-y-5 max-w-7xl mx-auto pb-16">
       {/* Sticky Top Header Banner */}
       <div className="sticky top-0 z-20 flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white/95 backdrop-blur-md border border-slate-200/90 p-4 sm:p-5 rounded-2xl shadow-sm">
         <div className="flex items-center gap-3">
@@ -691,7 +691,7 @@ export default function BlogEditor() {
         {/* Left main editor: Title and Content Blocks */}
         <div className="lg:col-span-2 space-y-6">
           {/* Title Card */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
                 Article Title <span className="text-red-500">*</span>
@@ -777,7 +777,7 @@ export default function BlogEditor() {
 
             {/* Smart Helper Banner when no blocks added yet */}
             {content.length === 0 && (
-              <div className="rounded-2xl border border-dashed border-blue-200 bg-blue-50/50 p-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+              <div className="rounded-2xl border border-dashed border-blue-200 bg-blue-50/50 p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
                 <div className="space-y-1">
                   <div className="flex items-center justify-center sm:justify-start gap-2 text-sm font-bold text-blue-900">
                     <Sparkles className="h-4 w-4 text-blue-600" />
@@ -1343,7 +1343,7 @@ export default function BlogEditor() {
           </div>
           
           {/* FAQ SECTION */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-800">Frequently Asked Questions ({faq.length})</h3>
@@ -1572,7 +1572,7 @@ export default function BlogEditor() {
           />
 
           {/* 2. Cover Image Upload Card */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Cover Media</h3>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 text-[10px] font-bold border border-amber-200/70">
@@ -1663,7 +1663,7 @@ export default function BlogEditor() {
           </div>
 
           {/* 3. Taxonomy Settings Card */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-5">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Taxonomy &amp; Metadata</h3>
             
             {/* Category Select */}
@@ -1710,7 +1710,7 @@ export default function BlogEditor() {
           </div>
 
           {/* 4. Resource Links Card */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">External Resources</h3>
             <div>
               <label className="block text-xs font-semibold text-slate-500">GitHub Repository URL</label>
@@ -1745,7 +1745,7 @@ export default function BlogEditor() {
           </div>
 
           {/* 5. SEO Details Card */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">SEO Configuration</h3>
             
             <div>

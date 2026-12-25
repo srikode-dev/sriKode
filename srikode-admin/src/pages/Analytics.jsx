@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Users, Eye, Bot, BookOpenCheck, Timer, RefreshCw, Loader2, Info, BarChart2, Globe, LayoutDashboard } from "lucide-react";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import CountUp from "../components/ui/CountUp.jsx";
+import { SkeletonCards, SkeletonPanel } from "../components/ui/Skeleton.jsx";
 import { toast } from "sonner";
 import axiosInstance from "../api/axiosInstance.js";
 import { getClientBaseUrl } from "../utils/urlHelper.js";
@@ -46,11 +49,11 @@ const loadTraffic = (days) => axiosInstance.get(`/analytics/traffic?days=${days}
 
 function Card({ icon: Icon, label, value, hint, tone }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="sk-lift rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
         <Icon className={`h-4 w-4 ${tone}`} /> {label}
       </div>
-      <p className="mt-2 text-3xl font-bold tabular-nums text-slate-800">{value}</p>
+      <div className="mt-2 text-3xl font-bold tabular-nums text-slate-800">{value}</div>
       {hint && <p className="mt-0.5 text-xs text-slate-400">{hint}</p>}
     </div>
   );
@@ -265,34 +268,34 @@ export default function Analytics() {
   const isMap = tab === "locations";
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-800">
-            <BarChart2 className="h-6 w-6 text-blue-600" /> Analytics
-          </h2>
-          <p className="mt-1 max-w-2xl text-sm text-slate-500">
-            How many real people read SriKode, what they read and where they come from. A reader is counted by their own browser
-            after a few seconds on a page, once per page per day. Bots and crawlers are counted separately, so these are the numbers
-            AdSense cares about.
-          </p>
-          {data?.trackingSince && (
-            <p className="mt-1 text-xs text-slate-400">
-              Counting real readers since {new Date(data.trackingSince).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}.
-              The map uses all-time view counts, which include bots from before that date.
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
+    <div className="space-y-5">
+      <PageHeader
+        icon={BarChart2}
+        title="Analytics"
+        desc={
+          <>
+            <span className="block max-w-2xl">
+              How many real people read SriKode, what they read and where they come from. A reader is counted after a few seconds on a
+              page, once per page per day. Bots are counted separately, so these are the numbers AdSense cares about.
+            </span>
+            {data?.trackingSince && (
+              <span className="mt-1 block text-xs text-slate-400">
+                Counting real readers since {new Date(data.trackingSince).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}.
+                The map uses all-time view counts, which include bots from before that date.
+              </span>
+            )}
+          </>
+        }
+      >
           {isMap ? (
             <span className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-500">All time</span>
           ) : (
-            <div className="flex rounded-lg border border-slate-200 p-0.5">
+            <div className="flex rounded-xl border border-slate-200 bg-slate-50 p-1">
               {RANGES.map((r) => (
                 <button
                   key={r}
                   onClick={() => { setLoading(true); setDays(r); }}
-                  className={`rounded-md px-3 py-1 text-xs font-bold transition cursor-pointer ${days === r ? "bg-slate-800 text-white" : "text-slate-500 hover:bg-slate-100"}`}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${days === r ? "bg-linear-to-r from-blue-600 to-indigo-500 text-white shadow-[0_0_12px_-3px_rgba(59,130,246,0.8)]" : "text-slate-500 hover:bg-white"}`}
                 >
                   {r === 365 ? "1 year" : `${r} days`}
                 </button>
@@ -306,15 +309,17 @@ export default function Analytics() {
           >
             {loading && !isMap ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
           </button>
-        </div>
-      </div>
+      </PageHeader>
 
       <PageTabs tabs={TABS} current={currentTab} onSelect={selectTab} label="Analytics views" />
 
       {isMap ? (
         <LocationsPanel key={mapKey} />
       ) : !data ? (
-        <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-blue-600" /></div>
+        <div className="space-y-6">
+          <SkeletonCards count={5} className="sm:grid-cols-2 lg:grid-cols-5" />
+          <SkeletonPanel height="h-80" />
+        </div>
       ) : tab === "readers" ? (
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             <BarList title="Where readers come from" rows={data.referrers} total={landings} labelOf={(r) => REF_LABELS[r.name] || r.name} color="bg-emerald-500" />
@@ -372,11 +377,11 @@ export default function Analytics() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-            <Card icon={Users} label="Visitors" value={t.visitors.toLocaleString()} hint="unique per day, added up" tone="text-emerald-600" />
-            <Card icon={Eye} label="Page views" value={humans.toLocaleString()} hint="by real readers" tone="text-blue-600" />
+            <Card icon={Users} label="Visitors" value={<CountUp value={t.visitors} />} hint="unique per day, added up" tone="text-emerald-600" />
+            <Card icon={Eye} label="Page views" value={<CountUp value={humans} />} hint="by real readers" tone="text-blue-600" />
             <Card icon={BookOpenCheck} label="Engaged" value={`${pct(t.engaged, humans)}%`} hint="read half the page or stayed 30s+" tone="text-violet-600" />
             <Card icon={Timer} label="Avg. time" value={fmtSeconds(t.avgSeconds || 0)} hint="on a page" tone="text-amber-600" />
-            <Card icon={Bot} label="Bot requests" value={bots.toLocaleString()} hint={humans + bots ? `${pct(bots, humans + bots)}% of all page requests` : "none yet"} tone="text-rose-600" />
+            <Card icon={Bot} label="Bot requests" value={<CountUp value={bots} />} hint={humans + bots ? `${pct(bots, humans + bots)}% of all page requests` : "none yet"} tone="text-rose-600" />
           </div>
 
           <TrafficChart series={data.series} oldDaily={oldDaily} />
