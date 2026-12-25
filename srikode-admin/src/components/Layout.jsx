@@ -105,7 +105,7 @@ export default function Layout() {
         </div>
 
         {/* Sidebar Navigation */}
-        <nav aria-label="Admin" className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-5">
+        <nav aria-label="Admin" className="sk-scroll-dark flex-1 overflow-y-auto overflow-x-hidden px-3 py-5">
           {isCollapsed ? <SidebarNavCollapsed /> : <SidebarNav />}
         </nav>
 
@@ -168,7 +168,7 @@ export default function Layout() {
             </div>
 
             {/* Menu */}
-            <nav aria-label="Admin" className="flex-1 overflow-y-auto px-4 py-6">
+            <nav aria-label="Admin" className="sk-scroll-dark flex-1 overflow-y-auto px-4 py-6">
               <SidebarNav onNavigate={() => setMobileMenuOpen(false)} />
             </nav>
 
@@ -233,7 +233,7 @@ export default function Layout() {
               type="button"
               onClick={openSearch}
               title="Search (Ctrl + K)"
-              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 text-slate-500 transition hover:border-blue-300 hover:bg-white hover:text-blue-600 hover:shadow-[0_0_14px_-4px_rgba(59,130,246,0.6)] cursor-pointer lg:w-56 lg:px-3 2xl:w-64"
+              className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-slate-500 transition hover:border-blue-300 hover:bg-white hover:text-blue-600 hover:shadow-[0_0_14px_-4px_rgba(59,130,246,0.6)] cursor-pointer lg:w-56 lg:px-3 2xl:w-64"
             >
               <Search className="h-4 w-4 shrink-0" />
               <span className="hidden flex-1 truncate whitespace-nowrap text-left text-xs lg:block">Search…</span>
