@@ -52,7 +52,7 @@ function ProfileForm({ initial, onSaved }) {
           label="Profile photo"
           value={p.avatar}
           onChange={set("avatar")}
-          hint="Shown in the top bar and sidebar of this panel only."
+          hint="Shown in the top bar of this panel only."
           fallback={<UserAvatar user={p} className="h-full w-full text-2xl" />}
         />
 
@@ -153,7 +153,7 @@ export default function MyProfile() {
 
   return (
     <div className="space-y-5">
-      <PageHeader icon={UserCog} title="My profile" desc="Your name, details and photo for this admin panel." />
+      <PageHeader icon={UserCog} title="My account" desc="Your name, details and photo for this admin panel." />
       {!profile ? <SkeletonForm /> : <ProfileForm key={profile.updatedAt || "new"} initial={profile} onSaved={saved} />}
     </div>
   );

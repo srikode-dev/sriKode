@@ -23,6 +23,7 @@ import Security from "./pages/Security.jsx";
 import MyProfile from "./pages/MyProfile.jsx";
 import CmsFestivals from "./pages/cms/CmsFestivals.jsx";
 import ContentCheck from "./pages/ContentCheck.jsx";
+import Calendar from "./pages/Calendar.jsx";
 
 // CMS Individual Section Pages
 import CmsStats from "./pages/cms/CmsStats.jsx";
@@ -73,6 +74,7 @@ export default function App() {
           <Route path="blogs" element={<Blogs />} />
           <Route path="blogs/new" element={<BlogEditor />} />
           <Route path="blogs/bulk" element={<BulkImport />} />
+          <Route path="calendar" element={<Calendar />} />
           <Route path="content-check" element={<ContentCheck />} />
           <Route path="images" element={<ImageStudio />} />
           <Route path="social" element={<Social />} />

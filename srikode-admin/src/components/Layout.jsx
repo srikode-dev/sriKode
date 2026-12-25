@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LogOut, Menu, X, PanelLeftClose, PanelLeftOpen, Search, ChevronRight } from "lucide-react";
+import { Menu, X, PanelLeftClose, PanelLeftOpen, Search, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import useAuthStore from "../store/authStore.js";
 import AppVersion from "./AppVersion.jsx";
@@ -8,7 +8,7 @@ import { findNavItem, findNavSection } from "../utils/adminNav.js";
 import CommandPalette from "./CommandPalette.jsx";
 import HeaderClock from "./HeaderClock.jsx";
 import { openSearch } from "../utils/search.js";
-import UserAvatar from "./ui/UserAvatar.jsx";
+import AccountMenu from "./AccountMenu.jsx";
 
 export default function Layout() {
   const { user, logout, refreshUser } = useAuthStore();
@@ -58,6 +58,7 @@ export default function Layout() {
     if (pathname.startsWith("/blogs/new")) return "Create New Blog";
     if (pathname.startsWith("/blogs/bulk")) return "Bulk Import Blogs";
     if (pathname.startsWith("/blogs/edit")) return "Edit Blog Post";
+    if (pathname.startsWith("/profile")) return "My Account";
     return findNavItem(pathname)?.name || "Admin Panel";
   };
   const sectionLabel = location.pathname.startsWith("/blogs/") ? "Content" : findNavSection(location.pathname)?.label;
@@ -109,41 +110,9 @@ export default function Layout() {
           {isCollapsed ? <SidebarNavCollapsed /> : <SidebarNav />}
         </nav>
 
-        {/* User Card & Logout Bottom */}
-        <div className="border-t border-slate-800 p-3 bg-slate-950/40">
-          {!isCollapsed ? (
-            <div>
-              <Link to="/profile" title="My profile" className="flex items-center gap-3 mb-3 rounded-xl px-1 py-1 transition hover:bg-slate-800/60">
-                <UserAvatar user={user} className="h-10 w-10 text-sm ring-2 ring-slate-700/60" />
-                <div className="overflow-hidden min-w-0">
-                  <p className="text-sm font-bold text-white truncate">{user?.name || "Admin"}</p>
-                  <p className="text-xs text-slate-500 truncate">{user?.email || "admin@srikode.dev"}</p>
-                </div>
-              </Link>
-              <button
-                onClick={handleLogout}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-900/60 hover:bg-red-500/10 hover:border-red-500/30 hover:text-red-400 py-2.5 text-xs font-semibold text-slate-400 transition cursor-pointer"
-              >
-                <LogOut className="h-4 w-4" />
-                Log Out
-              </button>
-              <div className="mt-2.5"><AppVersion /></div>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-2">
-              <Link to="/profile" title={`My profile: ${user?.name || "Admin"}`}>
-                <UserAvatar user={user} className="h-10 w-10 text-sm ring-2 ring-slate-700/60 transition hover:ring-blue-500/60" />
-              </Link>
-              <button
-                onClick={handleLogout}
-                title="Log Out"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/60 hover:bg-red-500/10 hover:border-red-500/30 hover:text-red-400 text-slate-400 transition cursor-pointer"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-              <AppVersion compact />
-            </div>
-          )}
+        {/* App version */}
+        <div className="border-t border-slate-800 bg-slate-950/40 px-3 py-2.5">
+          {isCollapsed ? <div className="flex justify-center"><AppVersion compact /></div> : <AppVersion />}
         </div>
       </aside>
 
@@ -172,22 +141,8 @@ export default function Layout() {
               <SidebarNav onNavigate={() => setMobileMenuOpen(false)} />
             </nav>
 
-            {/* User */}
-            <div className="border-t border-slate-800 p-4 bg-slate-950/40">
-              <Link to="/profile" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 mb-4 rounded-xl px-2 py-1 transition hover:bg-slate-800/60">
-                <UserAvatar user={user} className="h-10 w-10 text-sm ring-2 ring-slate-700/60" />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-white">{user?.name || "Admin"}</p>
-                  <p className="truncate text-xs text-slate-500">{user?.email || "admin@srikode.dev"}</p>
-                </div>
-              </Link>
-              <button
-                onClick={handleLogout}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-900/50 hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-400 py-2.5 text-xs font-semibold text-slate-400 transition"
-              >
-                <LogOut className="h-4 w-4" />
-                Log Out
-              </button>
+            <div className="border-t border-slate-800 bg-slate-950/40 px-4 py-2.5">
+              <AppVersion />
             </div>
           </div>
         </div>
@@ -241,12 +196,7 @@ export default function Layout() {
             </button>
             <HeaderClock />
             <div className="h-8 w-px bg-slate-200 hidden sm:block"></div>
-            <Link to="/profile" title="My profile" className="group flex items-center gap-2.5 rounded-full">
-              <span className="text-sm font-semibold text-slate-700 hidden xl:inline-block group-hover:text-blue-600 transition">
-                {user?.name || "Admin"}
-              </span>
-              <UserAvatar user={user} className="h-9 w-9 text-sm shadow-sm ring-2 ring-white transition group-hover:shadow-[0_0_14px_-2px_rgba(59,130,246,0.7)]" />
-            </Link>
+            <AccountMenu user={user} onLogout={handleLogout} />
           </div>
         </header>
 
