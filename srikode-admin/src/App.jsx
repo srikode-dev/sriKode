@@ -25,13 +25,12 @@ import ContentCheck from "./pages/ContentCheck.jsx";
 
 // CMS Individual Section Pages
 import CmsStats from "./pages/cms/CmsStats.jsx";
-import CmsSponsors from "./pages/cms/CmsSponsors.jsx";
+import CmsAds from "./pages/cms/CmsAds.jsx";
 import CmsSocialCard from "./pages/cms/CmsSocialCard.jsx";
 import CmsNewsletter from "./pages/cms/CmsNewsletter.jsx";
 import CmsAbout from "./pages/cms/CmsAbout.jsx";
 import CmsContact from "./pages/cms/CmsContact.jsx";
 import CmsTheme from "./pages/cms/CmsTheme.jsx";
-import CmsAdsense from "./pages/cms/CmsAdsense.jsx";
 import CmsAuthor from "./pages/cms/CmsAuthor.jsx";
 
 // Store check auth trigger
@@ -94,13 +93,14 @@ export default function App() {
           <Route path="cms" element={<Navigate to="/cms/stats" replace />} />
           <Route path="cms/sections" element={<Navigate to="/cms/stats" replace />} />
           <Route path="cms/stats" element={<CmsStats />} />
-          <Route path="cms/sponsors" element={<CmsSponsors />} />
+          <Route path="cms/ads" element={<CmsAds />} />
+          <Route path="cms/sponsors" element={<Navigate to="/cms/ads?tab=sponsors" replace />} />
           <Route path="cms/social-card" element={<CmsSocialCard />} />
           <Route path="cms/newsletter" element={<CmsNewsletter />} />
           <Route path="cms/about" element={<CmsAbout />} />
           <Route path="cms/contact" element={<CmsContact />} />
           <Route path="cms/theme" element={<CmsTheme />} />
-          <Route path="cms/adsense" element={<CmsAdsense />} />
+          <Route path="cms/adsense" element={<Navigate to="/cms/ads?tab=adsense" replace />} />
           <Route path="cms/author" element={<CmsAuthor />} />
         </Route>
 

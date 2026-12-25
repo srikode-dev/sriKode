@@ -21,3 +21,18 @@
 ::-webkit-scrollbar-thumb {
   @apply bg-slate-300 rounded-full hover:bg-slate-400;
 }
+
+/* Sidebar: tree lines draw down and items slide in when a section opens */
+@keyframes sk-draw {
+  from { transform: scaleY(0); opacity: 0; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+@keyframes sk-in {
+  from { transform: translateX(-6px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.sk-draw { transform-origin: top; animation: sk-draw 0.35s ease-out both; }
+.sk-in { animation: sk-in 0.3s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .sk-anim { animation: none !important; }
+}

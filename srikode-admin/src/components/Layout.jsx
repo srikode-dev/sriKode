@@ -1,38 +1,16 @@
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { 
-  LayoutDashboard, 
-  BarChart2, 
-  FileText, 
-  Video, 
-  MessageSquare, 
-  Mail, 
-  Send, 
-  LogOut, 
-  User, 
-  Menu, 
-  X,
-  PanelsTopLeft,
-  ChevronDown,
-  ChevronRight,
-  BarChart3,
-  Share2,
-  PhoneCall,
-  Palette,
-  Megaphone,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Images, Bot, ShieldCheck, FileSearch, BadgeDollarSign, UserRound
-} from "lucide-react";
+import { LogOut, User, Menu, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useState } from "react";
 import useAuthStore from "../store/authStore.js";
 import AppVersion from "./AppVersion.jsx";
+import { SidebarNav, SidebarNavCollapsed } from "./SidebarNav.jsx";
+import { findNavItem } from "../utils/adminNav.js";
 
 export default function Layout() {
   const { user, logout } = useAuthStore();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [cmsOpen, setCmsOpen] = useState(true);
   const [isCollapsed, setIsCollapsed] = useState(() => {
     try {
       return localStorage.getItem("srikode_admin_sidebar_collapsed") === "true";
@@ -53,58 +31,17 @@ export default function Layout() {
     });
   };
 
-  const menuItems = [
-    { name: "Dashboard", href: "/", icon: LayoutDashboard },
-    { name: "Analytics", href: "/analytics", icon: BarChart2 },
-    { name: "Readers & Bots", href: "/traffic", icon: Bot },
-    { name: "Blogs", href: "/blogs", icon: FileText },
-    { name: "Content Check", href: "/content-check", icon: FileSearch },
-    { name: "Image Studio", href: "/images", icon: Images },
-    { name: "Social Sharing", href: "/social", icon: Share2 },
-    { 
-      name: "CMS", 
-      icon: PanelsTopLeft, 
-      subItems: [
-        { name: "Landing Stats", href: "/cms/stats", icon: BarChart3 },
-        { name: "Sponsors & Ads", href: "/cms/sponsors", icon: Megaphone },
-        { name: "Social Card", href: "/cms/social-card", icon: Share2 },
-        { name: "Newsletter", href: "/cms/newsletter", icon: Mail },
-        { name: "About Page", href: "/cms/about", icon: User },
-        { name: "Contact Details", href: "/cms/contact", icon: PhoneCall },
-        { name: "Theme Colors", href: "/cms/theme", icon: Palette },
-        { name: "Google AdSense", href: "/cms/adsense", icon: BadgeDollarSign },
-        { name: "Author Profile", href: "/cms/author", icon: UserRound },
-      ]
-    },
-    { name: "Videos", href: "/videos", icon: Video },
-    { name: "Comments", href: "/comments", icon: MessageSquare },
-    { name: "Contact Inbox", href: "/contacts", icon: Mail },
-    { name: "Email & Subscribers", href: "/newsletter", icon: Send },
-    { name: "Security", href: "/security", icon: ShieldCheck },
-  ];
-
   const handleLogout = () => {
     logout();
     navigate("/login");
   };
 
   const getPageTitle = () => {
-    if (location.pathname === "/cms/stats") return "CMS — Landing Stats";
-    if (location.pathname === "/cms/sponsors") return "CMS — Sponsors & Ads";
-    if (location.pathname === "/cms/social-card") return "CMS — Social Card";
-    if (location.pathname === "/cms/newsletter") return "CMS — Newsletter CTA";
-    if (location.pathname === "/cms/about") return "CMS — About Page";
-    if (location.pathname === "/cms/contact") return "CMS — Contact Details";
-    if (location.pathname === "/cms/theme") return "CMS — Theme Colors";
-    if (location.pathname === "/cms/adsense") return "CMS — Google AdSense";
-    if (location.pathname === "/cms/author") return "CMS — Author Profile";
-    if (location.pathname.startsWith("/cms")) return "CMS Management";
-    const current = menuItems.find(item => item.href === location.pathname);
-    if (current) return current.name;
-    if (location.pathname.startsWith("/blogs/new")) return "Create New Blog";
-    if (location.pathname.startsWith("/blogs/bulk")) return "Bulk Import Blogs";
-    if (location.pathname.startsWith("/blogs/edit") || location.pathname.includes("/edit")) return "Edit Blog Post";
-    return "Admin Panel";
+    const { pathname } = location;
+    if (pathname.startsWith("/blogs/new")) return "Create New Blog";
+    if (pathname.startsWith("/blogs/bulk")) return "Bulk Import Blogs";
+    if (pathname.startsWith("/blogs/edit")) return "Edit Blog Post";
+    return findNavItem(pathname)?.name || "Admin Panel";
   };
 
   return (
@@ -150,154 +87,8 @@ export default function Layout() {
         </div>
 
         {/* Sidebar Navigation */}
-        <nav className="flex-1 space-y-1.5 px-3 py-5 overflow-y-auto overflow-x-hidden">
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-
-            // Group: CMS Submenu
-            if (item.subItems) {
-              const isGroupActive = location.pathname.startsWith("/cms");
-              
-              if (isCollapsed) {
-                // Collapsed CMS icon with hover flyout
-                return (
-                  <div key={item.name} className="group relative">
-                    <button
-                      type="button"
-                      onClick={() => navigate("/cms/stats")}
-                      className={`relative flex h-11 w-full items-center justify-center rounded-xl transition duration-200 cursor-pointer ${
-                        isGroupActive
-                          ? "bg-blue-600 text-white shadow-md shadow-blue-600/20 font-bold"
-                          : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                      }`}
-                    >
-                      <Icon className="h-5 w-5" />
-                      {/* Active indicator dot */}
-                      {isGroupActive && (
-                        <span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-white ring-2 ring-blue-600" />
-                      )}
-                    </button>
-
-                    {/* Floating Flyout Submenu on Hover */}
-                    <div className="absolute left-full top-0 ml-3 hidden min-w-[210px] rounded-xl border border-slate-800 bg-slate-950 p-2 shadow-2xl z-50 group-hover:block">
-                      <div className="px-3 py-1.5 border-b border-slate-800/80 mb-1">
-                        <p className="text-xs font-bold text-white uppercase tracking-wider">CMS Management</p>
-                      </div>
-                      <div className="space-y-0.5">
-                        {item.subItems.map((sub) => {
-                          const isSubActive = location.pathname.startsWith(sub.href);
-                          const SubIcon = sub.icon;
-                          return (
-                            <Link
-                              key={sub.name}
-                              to={sub.href}
-                              className={`flex items-center gap-2.5 px-3 py-2 text-xs font-semibold rounded-lg transition ${
-                                isSubActive
-                                  ? "bg-blue-600 text-white font-bold"
-                                  : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                              }`}
-                            >
-                              <SubIcon className="h-4 w-4 shrink-0" />
-                              <span className="truncate">{sub.name}</span>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                );
-              }
-
-              // Expanded CMS Accordion
-              return (
-                <div key={item.name} className="space-y-1">
-                  <button
-                    type="button"
-                    onClick={() => setCmsOpen(!cmsOpen)}
-                    className={`w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-semibold rounded-xl transition duration-200 cursor-pointer ${
-                      isGroupActive
-                        ? "bg-slate-800 text-white font-bold"
-                        : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Icon className={`h-5 w-5 shrink-0 ${isGroupActive ? "text-blue-400" : "text-slate-400"}`} />
-                      <span className="truncate">{item.name}</span>
-                    </div>
-                    {cmsOpen ? (
-                      <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4 text-slate-400 shrink-0" />
-                    )}
-                  </button>
-
-                  {cmsOpen && (
-                    <div className="pl-6 space-y-1 pt-0.5">
-                      {item.subItems.map((sub) => {
-                        const isSubActive = location.pathname.startsWith(sub.href);
-                        const SubIcon = sub.icon;
-                        return (
-                          <Link
-                            key={sub.name}
-                            to={sub.href}
-                            className={`flex items-center gap-2.5 px-3 py-2 text-xs font-semibold rounded-lg transition duration-200 ${
-                              isSubActive
-                                ? "bg-blue-600 text-white shadow-xs font-bold"
-                                : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                            }`}
-                          >
-                            <SubIcon className="h-3.5 w-3.5 shrink-0" />
-                            <span className="truncate">{sub.name}</span>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            }
-
-            // Normal Top-Level Menu Items
-            const isActive = location.pathname === item.href || 
-                             (item.href !== "/" && location.pathname.startsWith(item.href));
-
-            if (isCollapsed) {
-              return (
-                <div key={item.name} className="group relative">
-                  <Link
-                    to={item.href}
-                    className={`flex h-11 w-full items-center justify-center rounded-xl transition duration-200 ${
-                      isActive
-                        ? "bg-blue-600 text-white shadow-md shadow-blue-600/20"
-                        : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                    }`}
-                  >
-                    <Icon className="h-5 w-5" />
-                  </Link>
-
-                  {/* Floating tooltip on hover */}
-                  <div className="absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden items-center rounded-lg bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white shadow-2xl border border-slate-800 whitespace-nowrap z-50 group-hover:flex pointer-events-none">
-                    {item.name}
-                  </div>
-                </div>
-              );
-            }
-
-            return (
-              <Link
-                key={item.name}
-                to={item.href}
-                className={`flex items-center gap-3 px-3.5 py-2.5 text-sm font-semibold rounded-xl transition duration-200 ${
-                  isActive
-                    ? "bg-blue-600 text-white shadow-md shadow-blue-600/10 font-bold"
-                    : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                }`}
-              >
-                <Icon className={`h-5 w-5 shrink-0 ${isActive ? "text-white" : "text-slate-400 group-hover:text-white"}`} />
-                <span className="truncate">{item.name}</span>
-              </Link>
-            );
-          })}
+        <nav aria-label="Admin" className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-5">
+          {isCollapsed ? <SidebarNavCollapsed /> : <SidebarNav />}
         </nav>
 
         {/* User Card & Logout Bottom */}
@@ -364,71 +155,8 @@ export default function Layout() {
             </div>
 
             {/* Menu */}
-            <nav className="flex-1 space-y-1.5 px-4 py-6 overflow-y-auto">
-              {menuItems.map((item) => {
-                const Icon = item.icon;
-
-                if (item.subItems) {
-                  const isGroupActive = location.pathname.startsWith("/cms");
-                  return (
-                    <div key={item.name} className="space-y-1">
-                      <div
-                        className={`flex items-center justify-between px-4 py-3 text-sm font-semibold rounded-xl ${
-                          isGroupActive
-                            ? "bg-slate-800 text-white font-bold"
-                            : "text-slate-400"
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <Icon className={`h-5 w-5 ${isGroupActive ? "text-blue-400" : "text-slate-400"}`} />
-                          <span>{item.name}</span>
-                        </div>
-                      </div>
-
-                      <div className="pl-6 space-y-1 pt-0.5">
-                        {item.subItems.map((sub) => {
-                          const isSubActive = location.pathname.startsWith(sub.href);
-                          const SubIcon = sub.icon;
-                          return (
-                            <Link
-                              key={sub.name}
-                              to={sub.href}
-                              onClick={() => setMobileMenuOpen(false)}
-                              className={`flex items-center gap-2.5 px-3 py-2 text-xs font-semibold rounded-lg transition duration-200 ${
-                                isSubActive
-                                  ? "bg-blue-600 text-white"
-                                  : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                              }`}
-                            >
-                              <SubIcon className="h-3.5 w-3.5" />
-                              {sub.name}
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                }
-
-                const isActive = location.pathname === item.href ||
-                                 (item.href !== "/" && location.pathname.startsWith(item.href));
-                
-                return (
-                  <Link
-                    key={item.name}
-                    to={item.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-3 px-4 py-3 text-sm font-semibold rounded-xl transition duration-200 ${
-                      isActive
-                        ? "bg-blue-600 text-white"
-                        : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                    }`}
-                  >
-                    <Icon className="h-5 w-5" />
-                    {item.name}
-                  </Link>
-                );
-              })}
+            <nav aria-label="Admin" className="flex-1 overflow-y-auto px-4 py-6">
+              <SidebarNav onNavigate={() => setMobileMenuOpen(false)} />
             </nav>
 
             {/* User */}
