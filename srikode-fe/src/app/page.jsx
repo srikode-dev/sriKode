@@ -16,7 +16,7 @@ export default async function Home() {
 
   try {
     const [blogsRes, videosRes, cmsRes] = await Promise.allSettled([
-      getBlogs({ limit: 12 }),
+      getBlogs({ limit: 100 }), // all posts: the newest for the page, all of them for learning paths
       getVideos(),
       getCmsConfig(),
     ]);

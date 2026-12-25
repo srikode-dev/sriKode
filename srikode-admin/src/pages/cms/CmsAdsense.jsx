@@ -8,10 +8,19 @@ import { SkeletonForm } from "../../components/ui/Skeleton.jsx";
 
 const SITE = getClientBaseUrl();
 const SLOTS = [
-  { key: "inArticle", label: "In-article", hint: "Middle of each post" },
+  { key: "inArticle", label: "After the post text", hint: "Every post" },
   { key: "sidebar", label: "Sidebar", hint: "Home page and post sidebar" },
-  { key: "preComments", label: "Before comments", hint: "End of each post" }
+  { key: "preComments", label: "Before comments", hint: "Every post, above related posts" }
 ];
+// These stay hidden until you fill them in (or pick a sponsor for them)
+const EXTRA_SLOTS = [
+  { key: "feed", label: "Between posts", hint: "Home, Blogs and topic pages, as a card in the list" },
+  { key: "sidebarSticky", label: "Beside the post", hint: "Under the contents list, stays in view (desktop)" },
+  { key: "endOfPost", label: "End of the post", hint: "Right after “Was this helpful?”" },
+  { key: "midArticle", label: "Middle of long posts", hint: "Only posts over 1,500 words" },
+  { key: "aboveFooter", label: "Above the footer", hint: "Home, Blogs, topic and video pages" }
+];
+const ALL_SLOTS = [...SLOTS, ...EXTRA_SLOTS];
 
 function Step({ done, children }) {
   return (
@@ -25,10 +34,10 @@ function Step({ done, children }) {
 function AdsenseForm({ initial, saving, onSave }) {
   const [publisherId, setPublisherId] = useState(initial.publisherId || "");
   const [enabled, setEnabled] = useState(Boolean(initial.enabled));
-  const [slots, setSlots] = useState({ inArticle: "", sidebar: "", preComments: "", ...(initial.slots || {}) });
+  const [slots, setSlots] = useState({ ...Object.fromEntries(ALL_SLOTS.map((s) => [s.key, ""])), ...(initial.slots || {}) });
 
   const saved = initial.publisherId || "";
-  const anySlot = SLOTS.some((s) => initial.slots?.[s.key]);
+  const anySlot = ALL_SLOTS.some((s) => initial.slots?.[s.key]);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
@@ -66,11 +75,11 @@ function AdsenseForm({ initial, saving, onSave }) {
             <h2 className="text-sm font-bold text-slate-800">Ad units (optional)</h2>
             <p className="text-xs text-slate-500">
               Simplest: switch on <b>Auto ads</b> in AdSense and leave these empty. To pick the spots yourself, create display ad units in
-              AdSense and paste each <code>data-ad-slot</code> number. Empty spots show your own sponsor cards instead.
+              AdSense and paste each <code>data-ad-slot</code> number. The first three show your own sponsor cards when empty; the rest stay hidden until you fill them in or pick a sponsor for them.
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            {SLOTS.map((s) => (
+            {ALL_SLOTS.map((s) => (
               <div key={s.key}>
                 <label className="text-xs font-bold text-slate-700" htmlFor={s.key}>{s.label}</label>
                 <input

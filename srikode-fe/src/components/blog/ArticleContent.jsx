@@ -395,12 +395,40 @@ function renderParagraphOrTable(text, key) {
   );
 }
 
-export default function ArticleContent({ content, toc = [] }) {
+/**
+ * Where the middle-of-post ad goes: before the section heading nearest the middle,
+ * or else after the paragraph nearest the middle. Never in the first few blocks.
+ */
+function middleSpot(content) {
+  const half = content.length / 2;
+  const nearest = (type, level) =>
+    content.reduce((best, b, i) => {
+      if (i < 3 || b.type !== type || (level && b.level !== level)) return best;
+      return best === -1 || Math.abs(i - half) < Math.abs(best - half) ? i : best;
+    }, -1);
+  const heading = nearest("heading", 2);
+  if (heading !== -1) return heading;
+  const para = nearest("paragraph");
+  return para !== -1 && para + 1 < content.length ? para + 1 : -1;
+}
+
+export default function ArticleContent({ content, toc = [], midAd = null }) {
   if (!content) return null;
+  const midAt = midAd ? middleSpot(content) : -1;
 
   return (
     <div className="prose-content text-sk-text-muted">
-      {content.map((block, i) => {
+      {content.map((block, i) => (
+        <React.Fragment key={i}>
+          {i === midAt && midAd}
+          {renderBlock(block, i, toc)}
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+
+function renderBlock(block, i, toc) {
         switch (block.type) {
           case "heading": {
             const matchingToc = toc.find(
@@ -539,7 +567,4 @@ export default function ArticleContent({ content, toc = [] }) {
           default:
             return null;
         }
-      })}
-    </div>
-  );
 }

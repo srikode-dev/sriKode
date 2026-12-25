@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getFestival } from "../utils/festivals.js";
+import useFestival from "../utils/useFestival.js";
 import FestivalMark from "./FestivalMark.jsx";
 
 /** Live date and time for the top bar, with today's festival if there is one. */
@@ -19,7 +19,7 @@ export default function HeaderClock() {
     };
   }, []);
 
-  const festival = getFestival(now);
+  const festival = useFestival(now);
   const time = now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" });
   const date = now.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 

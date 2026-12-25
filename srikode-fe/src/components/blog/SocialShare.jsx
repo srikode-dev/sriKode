@@ -32,10 +32,11 @@ export default function SocialShare({ title = "", slug = "" }) {
   )}`;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sk-border bg-sk-bg-subtle/40 p-4 sm:p-5">
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sk-border bg-sk-bg-subtle/40 p-3 sm:gap-4 sm:p-5">
       <div className="flex items-center gap-2 text-sm font-bold text-sk-text">
         <Share2 size={16} className="text-sk-primary" />
-        <span>Share this tutorial:</span>
+        <span className="sm:hidden">Share</span>
+        <span className="hidden sm:inline">Share this tutorial:</span>
       </div>
 
       <div className="flex items-center gap-2 flex-wrap">

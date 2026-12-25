@@ -9,8 +9,10 @@ import {
   updateBlogAdmin,
   deleteBlogAdmin,
   getAnalyticsAdmin,
-  deleteManyBlogsAdmin
+  deleteManyBlogsAdmin,
+  voteHelpful
 } from "../controllers/blogController.js";
+import { voteLimiter } from "../middlewares/rateLimiter.js";
 import multer from "multer";
 import {
   getImageKitAuthParams,
@@ -130,6 +132,31 @@ router.get("/featured", getFeaturedBlogs);
  *         description: Blog not found
  */
 router.get("/post/:slug", getBlogBySlug); // /api/v1/blogs/post/:slug
+
+/**
+ * @swagger
+ * /blogs/post/{slug}/helpful:
+ *   post:
+ *     summary: Reader vote on whether a post was helpful
+ *     tags: [Blogs]
+ *     parameters:
+ *       - in: path
+ *         name: slug
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               vote: { type: string, enum: [yes, no] }
+ *               previous: { type: string, enum: [yes, no], description: "The reader's earlier vote, when changing it" }
+ *     responses:
+ *       200: { description: Counted }
+ *       404: { description: Post not found }
+ */
+router.post("/post/:slug/helpful", voteLimiter, voteHelpful);
 
 // --- ADMIN ROUTES ---
 // Protect all routes below with Authentication and Role Check

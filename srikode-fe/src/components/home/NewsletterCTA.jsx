@@ -42,7 +42,8 @@ export default function NewsletterCTA({ data }) {
 
   return (
     <section
-      className="py-16"
+      // Phones already get the signup between the posts and in the footer
+      className="hidden py-16 sm:block"
       style={{
         backgroundColor: "var(--sk-bg-subtle)",
         borderTop: "1px solid var(--sk-border)",

@@ -1,15 +1,17 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from "react";
+import { Fragment, useState, useMemo, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Search, X, ArrowRight, Grid, List, ChevronLeft, ChevronRight } from "lucide-react";
-import { getBlogs, getCmsConfig } from "@/lib/api";
+import { getBlogs, getCmsConfig, adsenseFrom } from "@/lib/api";
 import { formatDate } from "@/data";
 import Container from "@/components/shared/Container";
 import Sidebar from "@/components/home/sidebar/Sidebar";
 import BlogCard from "@/components/home/blog/BlogCard";
 import AdBanner from "@/components/shared/AdBanner";
+import AdSpot from "@/components/shared/AdSpot";
+import { adSpot } from "@/lib/ads";
 import Pagination from "@/components/shared/Pagination";
 
 const POSTS_PER_PAGE = 12;
@@ -124,6 +126,13 @@ export default function BlogsPage() {
     } : null;
   }, [cmsConfig]);
 
+  // Sponsored card between posts: one per page, after the 4th post
+  const feedAd = useMemo(() => adSpot(cmsConfig, "feed"), [cmsConfig]);
+  // Same sidebar ad as the home page
+  const sidebarSponsor = (cmsConfig?.sponsors || []).find((s) => s.isActive && (s.slot === "sidebar" || s.slot === "all")) || null;
+  const sidebarAds = adsenseFrom(cmsConfig);
+  const sidebarAd = sidebarAds.enabled && sidebarAds.slots.sidebar ? { adClient: sidebarAds.client, adSlot: sidebarAds.slots.sidebar } : { adClient: null };
+
   // Count blogs per category
   const categoryCounts = useMemo(() => {
     const map = { All: blogs.length };
@@ -159,6 +168,7 @@ export default function BlogsPage() {
     const start = (currentPage - 1) * POSTS_PER_PAGE;
     return filtered.slice(start, start + POSTS_PER_PAGE);
   }, [filtered, currentPage]);
+  const feedAt = paginatedPosts.length >= 3 ? Math.min(3, paginatedPosts.length - 1) : -1;
 
   const handleCategoryChange = (cat) => {
     setActiveCategory(cat);
@@ -188,10 +198,10 @@ export default function BlogsPage() {
   };
 
   return (
-    <div className="pt-5 pb-16">
+    <div className="pt-4 pb-10 sm:pt-5 sm:pb-16">
       <Container>
         {/* Page Header with Top-Right Banner to eliminate empty space */}
-        <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_300px] lg:items-center">
+        <div className="mb-4 grid grid-cols-1 gap-6 sm:mb-8 lg:grid-cols-[1fr_300px] lg:items-center">
           <div>
             <p
               className="mb-1 text-xs font-semibold uppercase tracking-widest"
@@ -200,17 +210,17 @@ export default function BlogsPage() {
               SriKode Blog
             </p>
             <h1
-              className="text-3xl font-extrabold md:text-4xl"
+              className="text-2xl font-extrabold sm:text-3xl md:text-4xl"
               style={{ color: "var(--sk-text)" }}
             >
               All Tutorials &amp; Articles
             </h1>
-            <p className="mt-2 text-sm sm:text-base" style={{ color: "var(--sk-text-muted)" }}>
+            <p className="mt-1 text-sm sm:mt-2 sm:text-base" style={{ color: "var(--sk-text-muted)" }}>
               Practical, step-by-step web development tutorials for modern developers.
             </p>
 
             {/* Search Bar */}
-            <div className="relative mt-4 w-full max-w-xl">
+            <div className="relative mt-3 w-full max-w-xl sm:mt-4">
               <Search
                 size={17}
                 className="absolute left-4 top-1/2 -translate-y-1/2"
@@ -222,7 +232,7 @@ export default function BlogsPage() {
                 value={search}
                 onChange={(e) => handleSearch(e.target.value)}
                 placeholder="Search tutorials by title, topic, or keyword..."
-                className="w-full rounded-xl py-3 pl-11 pr-10 text-sm outline-none focus:ring-2"
+                className="w-full rounded-xl py-2.5 pl-11 pr-10 text-sm outline-none focus:ring-2 sm:py-3"
                 style={{
                   backgroundColor: "var(--sk-bg-card)",
                   border: "1px solid var(--sk-border-strong)",
@@ -249,7 +259,7 @@ export default function BlogsPage() {
         </div>
 
         {/* Category Filter Tabs - Responsive Carousel with Chevron Controls & Direct Selector */}
-        <div className="mb-8 flex items-center gap-2">
+        <div className="mb-4 flex items-center gap-2 sm:mb-8">
           {/* Scroll Left Button */}
           <button
             onClick={() => scrollCategories("left")}
@@ -267,7 +277,7 @@ export default function BlogsPage() {
           {/* Horizontally Scrollable Pills Track */}
           <div
             ref={catScrollRef}
-            className="flex-1 flex items-center gap-2 overflow-x-auto py-1 scroll-smooth"
+            className="-mx-4 flex flex-1 items-center gap-2 overflow-x-auto px-4 py-1 scroll-smooth sm:mx-0 sm:px-0"
             style={{
               scrollbarWidth: "none",
               msOverflowStyle: "none",
@@ -318,7 +328,8 @@ export default function BlogsPage() {
 
           {/* Direct Category Dropdown for quick access when categories grow */}
           {sortedCategories.length > 5 && (
-            <div className="relative shrink-0 sm:ml-2">
+            // Phones swipe the chips instead (the dropdown squeezed them)
+            <div className="relative hidden shrink-0 sm:ml-2 sm:block">
               <label htmlFor="category-select" className="sr-only">Jump to category</label>
               <select
                 id="category-select"
@@ -346,8 +357,8 @@ export default function BlogsPage() {
           {/* Left — Posts */}
           <div>
             {/* Results count & view toggle */}
-            <div className="mb-6 flex items-center justify-between border-b border-sk-border pb-4">
-              <p className="text-sm" style={{ color: "var(--sk-text-muted)" }}>
+            <div className="mb-4 flex items-center justify-between border-b border-sk-border pb-3 sm:mb-6 sm:pb-4">
+              <p className="text-xs sm:text-sm" style={{ color: "var(--sk-text-muted)" }}>
                 Showing{" "}
                 <strong style={{ color: "var(--sk-text)" }}>
                   {filtered.length > 0 ? (currentPage - 1) * POSTS_PER_PAGE + 1 : 0}
@@ -359,9 +370,9 @@ export default function BlogsPage() {
                 {activeCategory !== "All" && <span> in {activeCategory}</span>}
               </p>
               
-              {/* Grid / List Switcher */}
+              {/* Grid / List Switcher (phones already get compact rows) */}
               <div
-                className="flex items-center gap-1 rounded-lg border p-0.5 shadow-2xs"
+                className="hidden items-center gap-1 sm:flex rounded-lg border p-0.5 shadow-2xs"
                 style={{
                   backgroundColor: "var(--sk-bg-card)",
                   borderColor: "var(--sk-border)",
@@ -399,15 +410,21 @@ export default function BlogsPage() {
             ) : paginatedPosts.length > 0 ? (
               <>
                 {viewMode === "grid" ? (
-                  <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-6">
                     {paginatedPosts.map((blog, i) => (
-                      <BlogCard key={blog._id || blog.id} blog={blog} eager={i < 2} />
+                      <Fragment key={blog._id || blog.id}>
+                        <BlogCard blog={blog} eager={i < 2} featured={i === 0} />
+                        {i === feedAt && <AdSpot spot={feedAd} variant="card" />}
+                      </Fragment>
                     ))}
                   </div>
                 ) : (
                   <div className="flex flex-col gap-5">
                     {paginatedPosts.map((blog, i) => (
-                      <BlogListCard key={blog._id || blog.id} blog={blog} eager={i < 2} />
+                      <Fragment key={blog._id || blog.id}>
+                        <BlogListCard blog={blog} eager={i < 2} />
+                        {i === feedAt && <AdSpot spot={feedAd} className="my-0" />}
+                      </Fragment>
                     ))}
                   </div>
                 )}
@@ -444,8 +461,8 @@ export default function BlogsPage() {
           </div>
 
           {/* Right — Sticky Sidebar */}
-          <div className="lg:sticky lg:top-20 lg:self-start">
-            <Sidebar blogs={blogs} />
+          <div className="hidden lg:sticky lg:top-20 lg:block lg:self-start">
+            <Sidebar blogs={blogs} sponsor={sidebarSponsor} ad={sidebarAd} />
           </div>
         </div>
       </Container>

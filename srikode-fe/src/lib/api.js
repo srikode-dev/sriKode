@@ -52,6 +52,27 @@ export async function getBlogs({ category, search, page = 1, limit = 10 } = {}) 
 }
 
 /**
+ * Search posts as the reader types (browser only). Plain fetch, so the page loader bar
+ * doesn't flash on every key press. signal: AbortController signal to drop stale searches.
+ */
+export async function searchBlogs(q, signal) {
+  const res = await fetch(`${API_BASE_URL}/blogs?search=${encodeURIComponent(q)}&limit=8`, { signal });
+  if (!res.ok) throw new Error("Search failed");
+  const data = await res.json();
+  return data.blogs || [];
+}
+
+/** "Was this post helpful?" vote. previous: the reader's earlier vote, when changing it. */
+export async function sendHelpfulVote(slug, vote, previous) {
+  const res = await fetch(`${API_BASE_URL}/blogs/post/${encodeURIComponent(slug)}/helpful`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ vote, ...(previous ? { previous } : {}) }),
+  });
+  return res.ok;
+}
+
+/**
  * Fetch featured blogs (shown on main hero layouts).
  */
 export async function getFeaturedBlogs() {
@@ -124,10 +145,22 @@ export async function subscribeNewsletter(email, guard = {}) {
 /**
  * Fetch dynamic CMS site configuration (Stats, Social Card, Newsletter, About, Contact, Theme).
  */
+/**
+ * Settings text saved before the API stopped encoding "&" and quotes comes back as "&amp;" etc.
+ * Turn those back into the characters (all of this is shown as plain text, never as HTML).
+ */
+const ENTITIES = { "&amp;": "&", "&quot;": '"', "&#x27;": "'", "&#39;": "'", "&#x2F;": "/" };
+function plainText(v) {
+  if (typeof v === "string") return v.replace(/&(amp|quot|#x27|#39|#x2F);/g, (m) => ENTITIES[m]);
+  if (Array.isArray(v)) return v.map(plainText);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plainText(x)]));
+  return v;
+}
+
 export async function getCmsConfig() {
   try {
     const res = await fetchJson("/cms", { cache: "no-store" });
-    return res?.config || res?.data || null;
+    return plainText(res?.config || res?.data || null);
   } catch (error) {
     console.error("Failed to load CMS config:", error.message);
     return null;

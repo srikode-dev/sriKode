@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { createPortal } from "react-dom";
+import useIsClient from "@/lib/useIsClient";
 import { usePathname } from "next/navigation";
 import { IoChevronDown, IoClose } from "react-icons/io5";
 
@@ -17,10 +19,14 @@ export default function MobileMenu({
   const [showCategories, setShowCategories] =
     useState(false);
 
-  return (
+  // Drawn at page level: the header's blur would otherwise trap this fixed layer inside the header
+  const mounted = useIsClient();
+  if (!mounted) return null;
+
+  return createPortal(
     <div
       className={`
-        fixed inset-0 z-50 md:hidden
+        fixed inset-0 z-50 overflow-hidden md:hidden
         ${menuOpen ? "visible" : "invisible"}
       `}
     >
@@ -82,6 +88,7 @@ export default function MobileMenu({
 
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

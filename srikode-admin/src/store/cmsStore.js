@@ -2,6 +2,15 @@ import { create } from "zustand";
 import axiosInstance from "../api/axiosInstance.js";
 import { toast } from "sonner";
 
+// Text saved before the API stopped encoding "&" and quotes comes back as "&amp;" etc.: show the characters
+const ENTITIES = { "&amp;": "&", "&quot;": '"', "&#x27;": "'", "&#39;": "'", "&#x2F;": "/" };
+const plainText = (v) => {
+  if (typeof v === "string") return v.replace(/&(amp|quot|#x27|#39|#x2F);/g, (m) => ENTITIES[m]);
+  if (Array.isArray(v)) return v.map(plainText);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plainText(x)]));
+  return v;
+};
+
 const useCmsStore = create((set) => ({
   config: null,
   liveStats: null,
@@ -13,6 +22,7 @@ const useCmsStore = create((set) => ({
     set({ loading: true, error: null });
     try {
       const response = await axiosInstance.get("/cms");
+      response.data.config = plainText(response.data.config);
       set({ 
         config: response.data.config, 
         liveStats: response.data.liveStats || null,
@@ -31,7 +41,7 @@ const useCmsStore = create((set) => ({
     try {
       const response = await axiosInstance.put("/cms", updatedPayload);
       set({ 
-        config: response.data.config, 
+        config: plainText(response.data.config), 
         liveStats: response.data.liveStats || null,
         saving: false 
       });

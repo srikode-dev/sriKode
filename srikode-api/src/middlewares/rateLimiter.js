@@ -49,6 +49,7 @@ export const beaconLimiter = limiter(15, 300, "Too many requests.");
 
 // Public forms
 export const commentLimiter = limiter(10, 5, "You're commenting too fast. Please wait a few minutes.");
+export const voteLimiter = limiter(60, 30, "Thanks! You've sent a lot of votes, please try again later.");
 export const newsletterLimiter = limiter(60, 5, "Too many sign-up attempts. Please try again later.");
 
 // Specific rate limiter for contact form submissions

@@ -174,6 +174,9 @@ const blogSchema = new mongoose.Schema({
     type: Number, 
     default: 0 
   },
+  // "Was this post helpful?" votes from readers
+  helpfulYes: { type: Number, default: 0, min: 0 },
+  helpfulNo: { type: Number, default: 0, min: 0 },
   readingTime: { 
     type: String, 
     default: "1 min" 

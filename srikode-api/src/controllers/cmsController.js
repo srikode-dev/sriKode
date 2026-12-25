@@ -91,7 +91,7 @@ const applyAdsense = (a, out) => {
     out["adsense.publisherId"] = id;
   }
   if (a.slots !== undefined) {
-    for (const key of ["inArticle", "sidebar", "preComments"]) {
+    for (const key of ["inArticle", "sidebar", "preComments", "feed", "sidebarSticky", "endOfPost", "midArticle", "aboveFooter"]) {
       if (a.slots?.[key] === undefined) continue;
       const v = String(a.slots[key] || "").trim();
       if (!/^\d{0,20}$/.test(v)) return "Ad unit IDs are numbers only (the data-ad-slot value from AdSense).";
@@ -124,6 +124,58 @@ const applyAuthor = (a, out) => {
   return null;
 };
 
+const FESTIVE_DECOR = ["none", "snow", "fireworks", "embers", "kites", "tricolour", "petals", "colours", "crescent", "diyas"];
+const FESTIVE_ACCENTS = ["festive", "gold", "fire", "sky", "tricolour", "peace", "holi", "emerald", "rose", "peacock", "blue"];
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Checks the festival list from the admin and adds it to the update. Returns an error message or null. */
+function applyFestive(festive, out) {
+  if (typeof festive !== "object" || festive === null) return "Invalid festive settings.";
+  if (festive.enabled !== undefined) {
+    if (typeof festive.enabled !== "boolean") return "Invalid festive switch.";
+    out["festive.enabled"] = festive.enabled;
+  }
+  if (festive.events !== undefined) {
+    if (!Array.isArray(festive.events) || festive.events.length > 60) return "Up to 60 festivals can be saved.";
+    const events = [];
+    for (const e of festive.events) {
+      // The request cleaner turns & < > " ' into HTML codes; festival text is always shown as plain
+      // text (never as HTML), so it is stored as typed: "Sankranti & Pongal", not "&amp;".
+      const plain = (v) => v.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&#x2F;/g, "/").replace(/&amp;/g, "&");
+      const text = (v, max) => (typeof v === "string" ? plain(v).trim().slice(0, max) : "");
+      const ev = {
+        name: text(e?.name, 60),
+        greeting: text(e?.greeting, 80),
+        message: text(e?.message, 140),
+        emoji: text(e?.emoji, 8) || "🎉",
+        decor: FESTIVE_DECOR.includes(e?.decor) ? e.decor : "none",
+        accent: FESTIVE_ACCENTS.includes(e?.accent) ? e.accent : "blue",
+        startDate: e?.startDate,
+        endDate: e?.endDate,
+        active: e?.active !== false,
+      };
+      if (!ev.name || !ev.greeting) return "Every festival needs a name and a greeting.";
+      if (!DAY_RE.test(ev.startDate || "") || !DAY_RE.test(ev.endDate || "")) return `"${ev.name}" needs a start and end date.`;
+      if (ev.endDate < ev.startDate) return `"${ev.name}" ends before it starts.`;
+      events.push(ev);
+    }
+    out["festive.events"] = events;
+  }
+  return null;
+}
+
+/**
+ * The request cleaner encodes & and quotes in every text ("Git & GitHub" -> "Git &amp; GitHub").
+ * Settings text is only ever shown as plain text, so store those as typed (tags are already dealt with by the cleaner).
+ */
+const ENTITIES = { "&amp;": "&", "&quot;": '"', "&#x27;": "'", "&#39;": "'", "&#x2F;": "/" };
+function asTyped(v) {
+  if (typeof v === "string") return v.replace(/&(amp|quot|#x27|#39|#x2F);/g, (m) => ENTITIES[m]);
+  if (Array.isArray(v)) return v.map(asTyped);
+  if (v && typeof v === "object" && !(v instanceof Date)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, asTyped(x)]));
+  return v;
+}
+
 /**
  * Admin: Update CMS sections, sponsor slots, and theme settings
  */
@@ -140,7 +192,8 @@ export const updateCmsConfig = async (req, res) => {
       theme,
       crawlers,
       adsense,
-      author
+      author,
+      festive
     } = req.body;
 
     const updatePayload = {};
@@ -152,6 +205,10 @@ export const updateCmsConfig = async (req, res) => {
     if (about !== undefined) updatePayload.about = about;
     if (contact !== undefined) updatePayload.contact = contact;
     if (theme !== undefined) updatePayload.theme = theme;
+    if (festive !== undefined) {
+      const err = applyFestive(festive, updatePayload);
+      if (err) return res.status(400).json({ success: false, message: err });
+    }
     if (crawlers !== undefined) {
       for (const key of ["aiTraining", "aiSearch"]) {
         if (crawlers[key] !== undefined) {
@@ -174,7 +231,7 @@ export const updateCmsConfig = async (req, res) => {
 
     const config = await SiteConfig.findOneAndUpdate(
       { key: "default" },
-      { $set: updatePayload },
+      { $set: asTyped(updatePayload) },
       { upsert: true, returnDocument: "after", setDefaultsOnInsert: true, runValidators: true }
     );
 

@@ -21,6 +21,7 @@ import NewsletterHub from "./pages/NewsletterHub.jsx";
 import Inbox from "./pages/Inbox.jsx";
 import Security from "./pages/Security.jsx";
 import MyProfile from "./pages/MyProfile.jsx";
+import CmsFestivals from "./pages/cms/CmsFestivals.jsx";
 import ContentCheck from "./pages/ContentCheck.jsx";
 
 // CMS Individual Section Pages
@@ -102,6 +103,7 @@ export default function App() {
           <Route path="cms/about" element={<Navigate to="/cms/profile" replace />} />
           <Route path="cms/contact" element={<CmsContact />} />
           <Route path="cms/theme" element={<CmsTheme />} />
+          <Route path="cms/festivals" element={<CmsFestivals />} />
           <Route path="cms/adsense" element={<Navigate to="/cms/ads?tab=adsense" replace />} />
           <Route path="cms/author" element={<Navigate to="/cms/profile?tab=author" replace />} />
         </Route>

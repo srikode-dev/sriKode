@@ -258,4 +258,32 @@
 }
 
 
+
+/* Rows you swipe sideways on phones: no visible scrollbar */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Festival greeting bar */
+.fest-dot { background-color: var(--cl); }
+.dark .fest-dot { background-color: var(--cd); }
+@keyframes sk-fall { from { transform: translate3d(0, -6px, 0); } to { transform: translate3d(var(--dx, 10px), 52px, 0); } }
+@keyframes sk-burst { 0% { transform: scale(0.1); opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes sk-twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.15); } }
+@keyframes sk-flicker { 0%, 100% { transform: scaleY(1); opacity: 1; } 30% { transform: scaleY(1.15) translateY(-1px); opacity: 0.85; } 60% { transform: scaleY(0.92); } }
+@keyframes sk-float { 0%, 100% { transform: translateY(0) rotate(var(--r, -8deg)); } 50% { transform: translateY(-4px) rotate(calc(var(--r, -8deg) * -1)); } }
+@keyframes sk-rise { from { transform: translateY(0) scale(1); opacity: 0.9; } to { transform: translateY(-40px) scale(0.4); opacity: 0; } }
+.sk-fall { animation: sk-fall linear infinite; }
+.sk-burst { animation: sk-burst ease-out infinite; }
+.sk-twinkle { animation: sk-twinkle ease-in-out infinite; }
+.sk-flicker { transform-origin: bottom center; animation: sk-flicker 1.2s ease-in-out infinite; }
+.sk-kite { animation: sk-float ease-in-out infinite; }
+.sk-ember { animation: sk-rise ease-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .sk-fall, .sk-burst, .sk-twinkle, .sk-flicker, .sk-kite, .sk-ember { animation: none !important; }
+}
+
 /* End  */
+/* Search window pop-in */
+@keyframes sk-pop { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: none; } }
+.sk-pop { animation: sk-pop 0.18s ease-out; }
+@media (prefers-reduced-motion: reduce) { .sk-pop { animation: none; } }
