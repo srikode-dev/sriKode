@@ -68,6 +68,12 @@ export default function Footer() {
               >
                 Cookie Policy
               </Link>
+              <Link
+                href="/disclaimer"
+                className="block text-sm text-sk-text-muted hover:text-sk-primary transition-colors duration-200"
+              >
+                Disclaimer
+              </Link>
             </div>
           </div>
 

@@ -128,7 +128,9 @@ export default async function BlogDetailPage({ params, searchParams }) {
   const preCommentsSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'footer' || s.slot === 'all')));
   const sidebarSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'sidebar' || s.slot === 'all')));
 
-  const relatedBlogs = blog.relatedPosts || [];
+  // Related posts: the ones picked in the admin first, then the closest matches
+  // (same category, shared tags, newest first), so every post links to 3 others.
+  const relatedBlogs = pickRelated(blog, dbBlogs, 3);
 
   // Dynamically generate table of contents items from headings inside the article content
   const tocItems = blog.content
@@ -465,4 +467,21 @@ export default async function BlogDetailPage({ params, searchParams }) {
       <ScrollToTop />
     </>
   );
+}
+
+/** Picked related posts first, then other posts ranked by same category and shared tags. */
+function pickRelated(blog, all, count) {
+  const picked = (blog.relatedPosts || []).filter((p) => p && p.slug && p.slug !== blog.slug);
+  const taken = new Set([blog.slug, ...picked.map((p) => p.slug)]);
+  const tags = new Set((blog.tags || []).map((t) => String(t).toLowerCase()));
+  const ranked = (all || [])
+    .filter((p) => p && p.slug && !taken.has(p.slug))
+    .map((p) => ({
+      p,
+      score: (p.category && p.category === blog.category ? 3 : 0) + (p.tags || []).filter((t) => tags.has(String(t).toLowerCase())).length * 2,
+      time: new Date(p.createdAt || 0).getTime()
+    }))
+    .sort((a, b) => b.score - a.score || b.time - a.time)
+    .map((x) => x.p);
+  return [...picked, ...ranked].slice(0, count);
 }
