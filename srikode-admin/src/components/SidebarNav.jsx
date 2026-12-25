@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import { NAV_SECTIONS, isItemActive } from "../utils/adminNav.js";
+import { useBadges } from "../utils/badges.js";
 
 const OPEN_KEY = "srikode_admin_nav_open";
 const readOpen = () => {
@@ -18,9 +19,22 @@ const ACTIVE =
   "shadow-[0_0_18px_-3px_rgba(59,130,246,0.75)]";
 const IDLE = "text-slate-400 hover:bg-slate-800/70 hover:text-white";
 
+const Count = ({ n, active }) =>
+  n > 0 ? (
+    <span
+      className={`ml-auto rounded-full px-1.5 py-px text-[10px] font-bold tabular-nums ${
+        active ? "bg-white text-blue-700" : "bg-rose-500 text-white shadow-[0_0_8px_rgba(244,63,94,0.7)]"
+      }`}
+      aria-label={`${n} waiting`}
+    >
+      {n > 99 ? "99+" : n}
+    </span>
+  ) : null;
+
 /** Full sidebar menu: section headings that open and close, items joined by tree lines. */
 export function SidebarNav({ onNavigate }) {
   const { pathname } = useLocation();
+  const badges = useBadges({ poll: true });
   const [open, setOpen] = useState(readOpen);
 
   const toggle = (id) =>
@@ -98,6 +112,7 @@ export function SidebarNav({ onNavigate }) {
                       >
                         <Icon className={`h-4 w-4 shrink-0 ${active ? "text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.6)]" : ""}`} />
                         <span className="truncate">{item.name}</span>
+                        {item.badge && <Count n={badges[item.badge]} active={active} />}
                       </Link>
                     </li>
                   );
@@ -114,6 +129,7 @@ export function SidebarNav({ onNavigate }) {
 /** Collapsed sidebar: icons only, sections split by short lines, names in hover tooltips. */
 export function SidebarNavCollapsed() {
   const { pathname } = useLocation();
+  const badges = useBadges({ poll: true });
   return (
     <div className="space-y-2">
       {NAV_SECTIONS.map((section, si) => (
@@ -128,9 +144,12 @@ export function SidebarNavCollapsed() {
                   to={item.href}
                   aria-label={item.name}
                   aria-current={active ? "page" : undefined}
-                  className={`flex h-10 w-full items-center justify-center rounded-xl transition duration-200 ${active ? ACTIVE : IDLE}`}
+                  className={`relative flex h-10 w-full items-center justify-center rounded-xl transition duration-200 ${active ? ACTIVE : IDLE}`}
                 >
                   <Icon className="h-5 w-5" />
+                  {item.badge && badges[item.badge] > 0 && (
+                    <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 shadow-[0_0_8px_2px_rgba(244,63,94,0.7)]" />
+                  )}
                 </Link>
                 <div className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white shadow-2xl group-hover:flex">
                   <span className="mr-1.5 text-slate-500">{section.label} ·</span>

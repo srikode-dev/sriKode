@@ -12,7 +12,8 @@ const fmtDateTime = (d) =>
 
 const KIND = {
   post: { label: "New post", cls: "bg-blue-50 text-blue-700 border-blue-100" },
-  digest: { label: "Digest", cls: "bg-violet-50 text-violet-700 border-violet-100" },
+  digest: { label: "Daily digest", cls: "bg-violet-50 text-violet-700 border-violet-100" },
+  roundup: { label: "Weekly/monthly digest", cls: "bg-indigo-50 text-indigo-700 border-indigo-100" },
   announcement: { label: "Announcement", cls: "bg-amber-50 text-amber-700 border-amber-100" }
 };
 const STATUS = {

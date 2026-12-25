@@ -15,7 +15,9 @@ import {
   getEmailOverview,
   processEmailOutbox,
   queueAnnouncement,
-  renderAnnouncement
+  renderAnnouncement,
+  previewRoundup,
+  queueRoundup
 } from "../services/emailOutbox.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -158,8 +160,10 @@ export const getOverview = async (req, res) => {
 
 export const updateEmailSettings = async (req, res) => {
   try {
-    const { postMode, dailyLimit, monthlyLimit, reserve } = req.body || {};
+    const { postMode, dailyLimit, monthlyLimit, reserve, roundupWeekly, roundupMonthly } = req.body || {};
     const set = {};
+    if (roundupWeekly !== undefined) set.roundupWeekly = roundupWeekly === true;
+    if (roundupMonthly !== undefined) set.roundupMonthly = roundupMonthly === true;
     if (postMode !== undefined) {
       if (!["instant", "digest", "off"].includes(postMode)) {
         return res.status(400).json({ success: false, message: "Post emails must be instant, digest or off." });
@@ -239,6 +243,66 @@ export const sendAnnouncement = async (req, res) => {
   } catch (error) {
     logger.error(`sendAnnouncement error: ${error.message}`);
     return res.status(500).json({ success: false, message: "Couldn't queue the announcement." });
+  }
+};
+
+const readRoundup = (src = {}) => {
+  const period = src.period === "month" ? "month" : src.period === "week" ? "week" : null;
+  const intro = unescapeHtml(String(src.intro || "")).trim();
+  if (!period) return { error: "Pick a weekly or monthly digest." };
+  if (intro.length > 600) return { error: "Keep the opening note under 600 characters." };
+  return { period, intro, calendarMonth: period === "month" && (src.calendarMonth === true || src.calendarMonth === "1") };
+};
+
+/** GET /newsletter/admin/email/roundup/preview?period=week|month&calendarMonth=1&intro=... */
+export const roundupPreview = async (req, res) => {
+  try {
+    const fields = readRoundup(req.query);
+    if (fields.error) return res.status(400).json({ success: false, message: fields.error });
+    const p = await previewRoundup(fields);
+    return res.status(200).json({
+      success: true,
+      rangeLabel: p.rangeLabel,
+      from: p.from,
+      to: p.to,
+      count: p.count,
+      subject: p.subject || "",
+      html: p.html ? p.html.replaceAll("{{PREFS_URL}}", "#") : "",
+      posts: (p.posts || []).map(({ title, url, category, readingTime }) => ({ title, url, category, readingTime }))
+    });
+  } catch (error) {
+    logger.error(`roundupPreview error: ${error.message}`);
+    return res.status(500).json({ success: false, message: "Couldn't build the digest preview." });
+  }
+};
+
+/** POST /newsletter/admin/email/roundup  { period, intro?, calendarMonth?, test? } */
+export const sendRoundup = async (req, res) => {
+  try {
+    const fields = readRoundup(req.body);
+    if (fields.error) return res.status(400).json({ success: false, message: fields.error });
+
+    if (req.body?.test) {
+      const to = cleanEmail(req.user?.email || ADMIN_EMAIL);
+      if (!to) return res.status(400).json({ success: false, message: "No admin email to send the test to." });
+      if (!process.env.RESEND_API_KEY) return res.status(400).json({ success: false, message: "Resend API key is not set." });
+      const p = await previewRoundup(fields);
+      if (!p.html) return res.status(400).json({ success: false, message: "No posts went live in this period, so there's nothing to send." });
+      const html = p.html.replaceAll("{{PREFS_URL}}", preferencesUrl(to));
+      const { error } = await resend.emails.send({ from: senderAddress, to, subject: `[Test] ${p.subject}`, html });
+      if (error) return res.status(502).json({ success: false, message: `Resend: ${error.message}` });
+      await recordEmailUsage(1);
+      return res.status(200).json({ success: true, message: `Test email sent to ${to}.` });
+    }
+
+    const { job, error } = await queueRoundup({ ...fields, createdBy: req.user?.email || "" });
+    if (error) return res.status(400).json({ success: false, message: error });
+    const run = await processEmailOutbox().catch((err) => ({ error: err.message }));
+    const fresh = await EmailJob.findById(job._id).select("-recipients -html").lean();
+    return res.status(201).json({ success: true, job: fresh, run });
+  } catch (error) {
+    logger.error(`sendRoundup error: ${error.message}`);
+    return res.status(500).json({ success: false, message: "Couldn't queue the digest." });
   }
 };
 

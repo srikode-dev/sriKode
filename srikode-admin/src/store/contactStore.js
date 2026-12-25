@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import axiosInstance from "../api/axiosInstance.js";
+import { refreshBadges } from "../utils/badges.js";
 
 const useContactStore = create((set) => ({
   contacts: [],
@@ -33,6 +34,7 @@ const useContactStore = create((set) => ({
           contact._id === id ? { ...contact, isRead } : contact
         )
       }));
+      refreshBadges(); // update the sidebar counts
       return { success: true };
     } catch (error) {
       return {
@@ -49,6 +51,7 @@ const useContactStore = create((set) => ({
       set((state) => ({
         contacts: state.contacts.filter((contact) => contact._id !== id)
       }));
+      refreshBadges(); // update the sidebar counts
       return { success: true };
     } catch (error) {
       return {

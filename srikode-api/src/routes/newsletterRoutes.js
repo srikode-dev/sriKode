@@ -13,6 +13,8 @@ import {
   updateEmailSettings,
   listEmailJobs,
   sendAnnouncement,
+  roundupPreview,
+  sendRoundup,
   runOutbox,
   retryEmailJob,
   cancelEmailJob,
@@ -236,6 +238,24 @@ router.patch("/admin/subscribers/:id", updateSubscriberAdmin);
  *       - { in: path, name: id, required: true, schema: { type: string } }
  *     responses:
  *       200: { description: Requeued }
+ * /newsletter/admin/email/roundup/preview:
+ *   get:
+ *     summary: Preview the weekly or monthly digest
+ *     tags: [Newsletter]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - { in: query, name: period, required: true, schema: { type: string, enum: [week, month] } }
+ *       - { in: query, name: calendarMonth, schema: { type: string, enum: ["1"] } }
+ *       - { in: query, name: intro, schema: { type: string } }
+ *     responses:
+ *       200: { description: "{ subject, html, count, rangeLabel, posts }" }
+ * /newsletter/admin/email/roundup:
+ *   post:
+ *     summary: Send the weekly or monthly digest (or a test to the admin)
+ *     tags: [Newsletter]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       201: { description: Queued }
  * /newsletter/admin/email/jobs/{id}/cancel:
  *   post:
  *     summary: Cancel a mailing that is still waiting
@@ -250,6 +270,8 @@ router.get("/admin/email/overview", getOverview);
 router.put("/admin/email/settings", updateEmailSettings);
 router.get("/admin/email/jobs", listEmailJobs);
 router.post("/admin/email/announcement", sendAnnouncement);
+router.get("/admin/email/roundup/preview", roundupPreview);
+router.post("/admin/email/roundup", sendRoundup);
 router.post("/admin/email/process", runOutbox);
 router.post("/admin/email/jobs/:id/retry", retryEmailJob);
 router.post("/admin/email/jobs/:id/cancel", cancelEmailJob);

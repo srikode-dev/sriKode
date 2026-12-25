@@ -1,964 +1,420 @@
-import { useState, useEffect, useMemo } from "react";
-import {
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-  PieChart,
-  Pie,
-  Cell
-} from "recharts";
-import { ComposableMap, Geographies, Geography, ZoomableGroup, Sphere, Graticule } from "react-simple-maps";
-import {
-  BarChart2,
-  Globe,
-  Loader2,
-  TrendingUp,
-  Users,
-  Eye,
-  Calendar,
-  Compass,
-  Laptop,
-  Smartphone,
-  Tablet,
-  Share2,
-  Sparkles,
-  RefreshCw,
-  Plus,
-  Minus,
-  RotateCcw,
-  ArrowUpRight,
-  ShieldCheck
-} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Users, Eye, Bot, BookOpenCheck, Timer, RefreshCw, Loader2, Info, BarChart2, Globe, LayoutDashboard } from "lucide-react";
+import { toast } from "sonner";
 import axiosInstance from "../api/axiosInstance.js";
-import { getCountryInfo, findCountryDataByGeo } from "../utils/countryData.js";
+import { getClientBaseUrl } from "../utils/urlHelper.js";
+import LocationsPanel from "../components/LocationsPanel.jsx";
+import TrafficChart from "../components/TrafficChart.jsx";
+import PageTabs from "../components/PageTabs.jsx";
+import { useTab } from "../utils/useTab.js";
 
-// Local topojson map bundled in public folder for instant zero-latency loading
-const LOCAL_GEO_URL = "/countries-110m.json";
+const RANGES = [7, 30, 90, 365];
 
-function parseDMY(dateStr) {
-  if (!dateStr) return new Date();
-  const parts = String(dateStr).split("-");
-  if (parts.length === 3) {
-    const day = parseInt(parts[0], 10);
-    const month = parseInt(parts[1], 10) - 1;
-    const year = parseInt(parts[2], 10);
-    return new Date(year, month, day);
-  }
-  return new Date(dateStr);
+// One page, four views (?tab=overview|readers|locations|bots)
+const TABS = [
+  { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "readers", label: "Readers", icon: Users },
+  { id: "locations", label: "Locations", icon: Globe },
+  { id: "bots", label: "Bots & Crawlers", icon: Bot }
+];
+const SITE = getClientBaseUrl();
+
+const REF_LABELS = {
+  direct: "Direct / bookmarks",
+  search: "Search engines",
+  social: "Social media",
+  ai: "AI assistants",
+  email: "Email / newsletter",
+  other: "Other websites",
+  internal: "Inside the site"
+};
+const BOT_COLORS = {
+  search: "bg-blue-500",
+  ai: "bg-violet-500",
+  social: "bg-sky-500",
+  seo: "bg-amber-500",
+  monitor: "bg-slate-400",
+  automation: "bg-rose-500",
+  script: "bg-red-600",
+  other: "bg-slate-300"
+};
+
+const fmtSeconds = (s) => (s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`);
+const pct = (n, total) => (total ? Math.round((n / total) * 100) : 0);
+
+const loadTraffic = (days) => axiosInstance.get(`/analytics/traffic?days=${days}`).then((r) => r.data);
+
+function Card({ icon: Icon, label, value, hint, tone }) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+        <Icon className={`h-4 w-4 ${tone}`} /> {label}
+      </div>
+      <p className="mt-2 text-3xl font-bold tabular-nums text-slate-800">{value}</p>
+      {hint && <p className="mt-0.5 text-xs text-slate-400">{hint}</p>}
+    </div>
+  );
 }
 
-const DEVICE_DATA = [
-  { name: "Desktop", value: 64, color: "#2563eb", icon: Laptop },
-  { name: "Mobile", value: 31, color: "#10b981", icon: Smartphone },
-  { name: "Tablet", value: 5, color: "#f59e0b", icon: Tablet },
+function LegacyCard({ legacy }) {
+  if (!legacy?.total) return null;
+  const fmt = (d) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const parts = [
+    { label: "Likely real readers", value: legacy.likelyReal, cls: "bg-emerald-500", hint: "normal towns and cities" },
+    { label: "Website's own server", value: legacy.server, cls: "bg-slate-400", hint: "Ashburn, US: the page's SEO fetch counted every visit twice" },
+    { label: "Data centres / bots", value: legacy.dataCentre, cls: "bg-rose-400", hint: "cloud server towns" },
+    { label: "No location", value: legacy.unknown, cls: "bg-amber-400", hint: "mostly bots or local testing" }
+  ];
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-sm font-bold text-slate-700">Before real-reader tracking: old data, estimated</h3>
+        <span className="text-xs text-slate-400">{fmt(legacy.from)} – {fmt(legacy.until)} · {legacy.total.toLocaleString()} views recorded</span>
+      </div>
+      <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-slate-100">
+        {parts.map((p) => (
+          <div key={p.label} className={p.cls} style={{ width: `${pct(p.value, legacy.total)}%` }} title={`${p.label}: ${p.value}`} />
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {parts.map((p) => (
+          <div key={p.label}>
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+              <span className={`h-2 w-2 rounded-full ${p.cls}`} /> {p.label}
+            </p>
+            <p className="mt-0.5 text-xl font-bold tabular-nums text-slate-800">
+              {p.value.toLocaleString()} <span className="text-xs font-semibold text-slate-400">{pct(p.value, legacy.total)}%</span>
+            </p>
+            <p className="text-[11px] leading-snug text-slate-400">{p.hint}</p>
+          </div>
+        ))}
+      </div>
+      {legacy.realCountries.length > 0 && (
+        <p className="mt-3 text-xs text-slate-500">
+          Likely real readers by country: {legacy.realCountries.map((c) => `${c.name} ${c.views}`).join(" · ")}.
+          <span className="text-slate-400"> Some of the India views are probably your own testing.</span>
+        </p>
+      )}
+      <p className="mt-1 text-[11px] text-slate-400">An estimate from where the old views came from. The old counter didn't record enough to separate bots exactly.</p>
+    </div>
+  );
+}
+
+const CRAWLER_OPTIONS = [
+  {
+    key: "aiTraining",
+    title: "AI training crawlers",
+    who: "GPTBot, ClaudeBot, Common Crawl, Google-Extended, Bytespider, Meta…",
+    what: "Copy pages to train AI models. They send no readers back."
+  },
+  {
+    key: "aiSearch",
+    title: "AI search & assistants",
+    who: "ChatGPT search, Perplexity, Claude search, DuckDuckGo Assist…",
+    what: "Fetch a page to answer someone's question, usually with a link to you. Can send readers."
+  }
 ];
 
-const REFERRAL_SOURCES = [
-  { name: "Direct / Bookmarks", percentage: 41, color: "bg-blue-600" },
-  { name: "Google Organic Search", percentage: 33, color: "bg-emerald-500" },
-  { name: "GitHub & Tech Repos", percentage: 16, color: "bg-violet-600" },
-  { name: "Social Media (X, LinkedIn)", percentage: 10, color: "bg-amber-500" },
-];
-
-export default function Analytics() {
-  const [data, setData] = useState({ dailyViews: [], countryViews: [], cityViews: [] });
-  const [dashboardData, setDashboardData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [timeRange, setTimeRange] = useState("all"); // '7d' | '14d' | '30d' | 'all'
-  const [chartType, setChartType] = useState("area"); // 'area' | 'bar'
-  const [metricType, setMetricType] = useState("views"); // 'views' | 'visitors'
-  const [demographicTab, setDemographicTab] = useState("countries"); // 'countries' | 'cities'
-  
-  // Interactive Map State
-  const [mapZoom, setMapZoom] = useState(1);
-  const [mapCenter, setMapCenter] = useState([0, 15]);
-  const [hoveredCountry, setHoveredCountry] = useState(null);
-
-  const fetchAllAnalytics = async (isManualRefresh = false) => {
-    if (isManualRefresh) setRefreshing(true);
-    try {
-      const [blogAnalyticsRes, summaryRes] = await Promise.allSettled([
-        axiosInstance.get("/blogs/admin/analytics"),
-        axiosInstance.get("/analytics")
-      ]);
-
-      if (blogAnalyticsRes.status === "fulfilled" && blogAnalyticsRes.value?.data) {
-        setData({
-          dailyViews: blogAnalyticsRes.value.data.dailyViews || [],
-          countryViews: blogAnalyticsRes.value.data.countryViews || [],
-          cityViews: blogAnalyticsRes.value.data.cityViews || [],
-        });
-      }
-
-      if (summaryRes.status === "fulfilled" && summaryRes.value?.data?.analytics) {
-        setDashboardData(summaryRes.value.data.analytics);
-      }
-    } catch (err) {
-      console.error("Failed to load analytics:", err);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
+function CrawlerRules() {
+  const [rules, setRules] = useState(null);
+  const [saving, setSaving] = useState("");
 
   useEffect(() => {
     let alive = true;
-    Promise.resolve().then(() => alive && fetchAllAnalytics());
+    axiosInstance
+      .get("/cms")
+      .then((r) => alive && setRules({ aiTraining: "allow", aiSearch: "allow", ...(r.data?.config?.crawlers || {}) }))
+      .catch(() => alive && setRules({ aiTraining: "allow", aiSearch: "allow" }));
     return () => {
       alive = false;
     };
   }, []);
 
-  // 1. Process Timeline Daily Views Data Chronologically
-  const timelineData = useMemo(() => {
-    const raw = (data.dailyViews || []).map((d) => ({
-      date: d._id || d.date,
-      views: d.views || 0,
-    }));
-
-    // Sort chronologically
-    const sorted = [...raw].sort((a, b) => parseDMY(a.date) - parseDMY(b.date));
-
-    // Map to display points
-    const mapped = sorted.map((item) => {
-      const d = parseDMY(item.date);
-      return {
-        dateKey: item.date,
-        timestamp: d.getTime(),
-        displayDate: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-        fullDate: d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }),
-        views: item.views,
-        visitors: Math.max(1, Math.round(item.views * 0.74)),
-      };
-    });
-
-    if (timeRange === "7d") return mapped.slice(-7);
-    if (timeRange === "14d") return mapped.slice(-14);
-    if (timeRange === "30d") return mapped.slice(-30);
-    return mapped;
-  }, [data.dailyViews, timeRange]);
-
-  // 2. Process Country Views & Lookup Map (Properly accumulating duplicate country codes)
-  const { countryMap, totalViews, countryList, continentStats } = useMemo(() => {
-    const cMap = {};
-    let total = 0;
-
-    (data.countryViews || []).forEach((c) => {
-      const code = c.country || c._id;
-      const views = Number(c.views) || 0;
-      total += views;
-      const info = getCountryInfo(code);
-
-      // Accumulate views properly if multiple records map to the same country code
-      if (cMap[info.code]) {
-        cMap[info.code].views += views;
-      } else {
-        cMap[info.code] = {
-          ...info,
-          rawCode: code,
-          views,
-        };
-      }
-    });
-
-    // Fallback total if countryViews had zero sum but dashboardData has totalViews
-    const finalTotal = Math.max(total, dashboardData?.summary?.totalViews || 0);
-
-    const list = Object.values(cMap)
-      .sort((a, b) => b.views - a.views)
-      .map((item, idx) => ({
-        ...item,
-        rank: idx + 1,
-        percentage: finalTotal > 0 ? ((item.views / finalTotal) * 100).toFixed(1) : "0.0",
-      }));
-
-    // Group views by continent
-    const continents = {};
-    list.forEach((item) => {
-      const cont = item.continent || "Other";
-      continents[cont] = (continents[cont] || 0) + item.views;
-    });
-
-    return {
-      countryMap: cMap,
-      totalViews: finalTotal,
-      countryList: list,
-      continentStats: Object.entries(continents).map(([name, count]) => ({
-        name,
-        count,
-        percent: finalTotal > 0 ? ((count / finalTotal) * 100).toFixed(1) : "0.0",
-      })),
-    };
-  }, [data.countryViews, dashboardData]);
-
-  // 3. Process City Demographics
-  const cityList = useMemo(() => {
-    return (data.cityViews || []).map((item, idx) => {
-      const countryInfo = getCountryInfo(item.country);
-      return {
-        city: item.city,
-        countryCode: countryInfo.code,
-        countryName: countryInfo.name,
-        flag: countryInfo.flag,
-        views: item.views,
-        rank: idx + 1,
-        percentage: totalViews > 0 ? ((item.views / totalViews) * 100).toFixed(1) : "0.0",
-      };
-    });
-  }, [data.cityViews, totalViews]);
-
-  // Total unique visitors estimate
-  const totalVisitorsEstimate = useMemo(() => {
-    return Math.max(1, Math.round(totalViews * 0.74));
-  }, [totalViews]);
-
-  // Zoom handlers
-  const handleZoomIn = () => setMapZoom((z) => Math.min(z * 1.4, 5));
-  const handleZoomOut = () => setMapZoom((z) => Math.max(z / 1.4, 0.8));
-  const handleResetZoom = () => {
-    setMapZoom(1);
-    setMapCenter([0, 15]);
+  const save = async (key, value) => {
+    setSaving(key);
+    try {
+      const r = await axiosInstance.put("/cms", { crawlers: { [key]: value } });
+      setRules({ aiTraining: "allow", aiSearch: "allow", ...(r.data?.config?.crawlers || {}) });
+      toast.success("robots.txt updated");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Couldn't save");
+    } finally {
+      setSaving("");
+    }
   };
 
-  if (loading) {
-    return (
-      <div className="flex h-96 flex-col items-center justify-center gap-3">
-        <Loader2 className="h-10 w-10 text-blue-600 animate-spin" />
-        <p className="text-sm font-semibold text-slate-500">Loading global analytics telemetry...</p>
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-sm font-bold text-slate-700">Crawler rules (robots.txt)</h3>
+        <a href={`${SITE}/robots.txt`} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-blue-600 hover:underline">View robots.txt</a>
       </div>
-    );
-  }
+      <p className="mt-1 text-xs text-slate-500">Search engines and Google's AdSense crawler are always allowed. Well-behaved bots follow these rules; scrapers may ignore them.</p>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {CRAWLER_OPTIONS.map((o) => {
+          const value = rules?.[o.key];
+          return (
+            <div key={o.key} className="rounded-xl border border-slate-200 p-4">
+              <p className="text-sm font-bold text-slate-700">{o.title}</p>
+              <p className="mt-0.5 text-[11px] text-slate-400">{o.who}</p>
+              <p className="mt-1 text-xs text-slate-500">{o.what}</p>
+              <div className="mt-3 flex rounded-lg border border-slate-200 p-0.5 w-fit">
+                {["allow", "block"].map((v) => (
+                  <button
+                    key={v}
+                    disabled={!rules || !!saving}
+                    onClick={() => value !== v && save(o.key, v)}
+                    className={`rounded-md px-3 py-1 text-xs font-bold capitalize transition cursor-pointer disabled:cursor-wait ${
+                      value === v ? (v === "block" ? "bg-rose-600 text-white" : "bg-emerald-600 text-white") : "text-slate-500 hover:bg-slate-100"
+                    }`}
+                  >
+                    {saving === o.key && value !== v ? "…" : v}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function BarList({ title, rows, total, labelOf = (r) => r.name, valueKey = "views", color = "bg-blue-500", empty = "No data yet" }) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h3 className="mb-3 text-sm font-bold text-slate-700">{title}</h3>
+      {rows.length === 0 ? (
+        <p className="text-xs text-slate-400">{empty}</p>
+      ) : (
+        <ul className="space-y-2.5">
+          {rows.map((r, i) => {
+            const v = r[valueKey];
+            return (
+              <li key={i}>
+                <div className="flex justify-between gap-3 text-xs">
+                  <span className="truncate font-semibold text-slate-600">{labelOf(r)}</span>
+                  <span className="shrink-0 tabular-nums text-slate-500">
+                    {v.toLocaleString()} <span className="text-slate-300">· {pct(v, total)}%</span>
+                  </span>
+                </div>
+                <div className="mt-1 h-1.5 rounded-full bg-slate-100">
+                  <div className={`h-full rounded-full ${typeof color === "function" ? color(r) : color}`} style={{ width: `${Math.max(pct(v, total), 2)}%` }} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Analytics: real readers, where they come from, locations, and bots, in tabs. */
+export default function Analytics() {
+  const [currentTab, selectTab] = useTab(TABS);
+  const tab = currentTab.id;
+  const [mapKey, setMapKey] = useState(0);
+  const [days, setDays] = useState(30);
+  const [oldDaily, setOldDaily] = useState([]);
+
+  useEffect(() => {
+    let alive = true;
+    axiosInstance
+      .get("/blogs/admin/analytics")
+      .then((r) => {
+        const rows = (r.data?.dailyViews || []).map((d) => {
+          const [dd, mm, yyyy] = String(d._id || d.date || "").split("-");
+          return { day: `${yyyy}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`, views: Number(d.views) || 0 };
+        });
+        if (alive) setOldDaily(rows);
+      })
+      .catch(() => {}); // the old counter is optional
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(() => {
+    setLoading(true);
+    return loadTraffic(days)
+      .then(setData)
+      .catch((err) => toast.error(err.response?.data?.message || "Couldn't load analytics"))
+      .finally(() => setLoading(false));
+  }, [days]);
+
+  useEffect(() => {
+    let alive = true;
+    loadTraffic(days)
+      .then((d) => alive && setData(d))
+      .catch((err) => toast.error(err.response?.data?.message || "Couldn't load analytics"))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [days]);
+
+  const t = data?.totals;
+  const humans = t?.views || 0;
+  const bots = t?.botHits || 0;
+  const landings = (data?.referrers || []).reduce((s, r) => s + r.views, 0);
+  const deviceTotal = (data?.devices || []).reduce((s, r) => s + r.views, 0);
+
+  const isMap = tab === "locations";
 
   return (
-    <div className="space-y-8 pb-12">
-      {/* ── HEADER & CONTROLS ───────────────────────────────────── */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:flex-row md:items-center md:justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div>
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-500/20">
-              <BarChart2 className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-xl font-black text-slate-800 tracking-tight">
-                Global Performance &amp; Readership Analytics
-              </h2>
-              <p className="text-xs text-slate-500">
-                Audience telemetry, country breakdown, traffic trends and visitor engagement.
-              </p>
-            </div>
-          </div>
+          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-800">
+            <BarChart2 className="h-6 w-6 text-blue-600" /> Analytics
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm text-slate-500">
+            How many real people read SriKode, what they read and where they come from. A reader is counted by their own browser
+            after a few seconds on a page, once per page per day. Bots and crawlers are counted separately, so these are the numbers
+            AdSense cares about.
+          </p>
+          {data?.trackingSince && (
+            <p className="mt-1 text-xs text-slate-400">
+              Counting real readers since {new Date(data.trackingSince).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}.
+              The map uses all-time view counts, which include bots from before that date.
+            </p>
+          )}
         </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Live indicator badge */}
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 border border-emerald-200/60 shadow-2xs">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            Edge Telemetry Active
-          </span>
-
-          {/* Refresh button */}
+        <div className="flex items-center gap-2">
+          {isMap ? (
+            <span className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-500">All time</span>
+          ) : (
+            <div className="flex rounded-lg border border-slate-200 p-0.5">
+              {RANGES.map((r) => (
+                <button
+                  key={r}
+                  onClick={() => { setLoading(true); setDays(r); }}
+                  className={`rounded-md px-3 py-1 text-xs font-bold transition cursor-pointer ${days === r ? "bg-slate-800 text-white" : "text-slate-500 hover:bg-slate-100"}`}
+                >
+                  {r === 365 ? "1 year" : `${r} days`}
+                </button>
+              ))}
+            </div>
+          )}
           <button
-            onClick={() => fetchAllAnalytics(true)}
-            disabled={refreshing}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 active:scale-98 transition disabled:opacity-50 cursor-pointer"
+            onClick={isMap ? () => setMapKey((k) => k + 1) : refresh}
+            className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 cursor-pointer"
+            title="Refresh"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin text-blue-600" : ""}`} />
-            <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
+            {loading && !isMap ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
           </button>
         </div>
       </div>
 
-      {/* ── TOP KPI STATS CARDS ─────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Total Views */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Total Pageviews</span>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <Eye className="h-5 w-5" />
-            </div>
-          </div>
-          <p className="mt-3 text-3xl font-black text-slate-800 tracking-tight">
-            {totalViews.toLocaleString()}
-          </p>
-          <div className="mt-3 flex items-center gap-2 text-xs">
-            <span className="flex items-center font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
-              <TrendingUp className="h-3 w-3 mr-1" /> +16.8%
-            </span>
-            <span className="text-slate-400">vs previous month</span>
-          </div>
-        </div>
+      <PageTabs tabs={TABS} current={currentTab} onSelect={selectTab} label="Analytics views" />
 
-        {/* Unique Visitors */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Unique Readers</span>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <Users className="h-5 w-5" />
-            </div>
+      {isMap ? (
+        <LocationsPanel key={mapKey} />
+      ) : !data ? (
+        <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-blue-600" /></div>
+      ) : tab === "readers" ? (
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            <BarList title="Where readers come from" rows={data.referrers} total={landings} labelOf={(r) => REF_LABELS[r.name] || r.name} color="bg-emerald-500" />
+            <BarList title="Referring sites" rows={data.refHosts} total={landings} color="bg-teal-500" />
+            <BarList title="Countries" rows={data.countries} total={humans} color="bg-indigo-500" />
+            <BarList title="Devices" rows={data.devices} total={deviceTotal} color="bg-blue-500" />
+            <BarList title="Browsers" rows={data.browsers} total={humans} color="bg-sky-500" />
+            <BarList title="Operating systems" rows={data.os} total={humans} color="bg-slate-500" />
           </div>
-          <p className="mt-3 text-3xl font-black text-slate-800 tracking-tight">
-            {totalVisitorsEstimate.toLocaleString()}
-          </p>
-          <div className="mt-3 flex items-center gap-2 text-xs">
-            <span className="font-semibold text-slate-500">~74% visitor uniqueness</span>
-          </div>
-        </div>
-
-        {/* Global Reach */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Countries Reached</span>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-              <Globe className="h-5 w-5" />
-            </div>
-          </div>
-          <p className="mt-3 text-3xl font-black text-slate-800 tracking-tight">
-            {countryList.length} <span className="text-base font-semibold text-slate-400">regions</span>
-          </p>
-          <div className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
-            <Compass className="h-3.5 w-3.5 text-violet-500" />
-            <span>Active across {continentStats.length} continents</span>
-          </div>
-        </div>
-
-        {/* Top Market */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Top Market</span>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 text-lg">
-              {countryList[0]?.flag || "🌐"}
-            </div>
-          </div>
-          <p className="mt-3 text-2xl font-black text-slate-800 tracking-tight truncate">
-            {countryList[0]?.name || "Global / Direct"}
-          </p>
-          <div className="mt-3 flex items-center gap-2 text-xs">
-            <span className="font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">
-              {countryList[0]?.percentage || "0"}%
-            </span>
-            <span className="text-slate-400">of total volume</span>
-          </div>
-        </div>
-      </div>
-
-      {/* ── TIME-SERIES VIEWS GRAPH ─────────────────────────────── */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-4">
-          <div>
-            <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-blue-600" />
-              Traffic Volume Over Time
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Daily readership trends and unique reader volume progression.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Metric Switcher */}
-            <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs">
-              <button
-                onClick={() => setMetricType("views")}
-                className={`rounded-lg px-3 py-1 font-semibold transition cursor-pointer ${
-                  metricType === "views" ? "bg-white text-blue-600 shadow-2xs font-bold" : "text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Page Views
-              </button>
-              <button
-                onClick={() => setMetricType("visitors")}
-                className={`rounded-lg px-3 py-1 font-semibold transition cursor-pointer ${
-                  metricType === "visitors" ? "bg-white text-emerald-600 shadow-2xs font-bold" : "text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Unique Visitors
-              </button>
-            </div>
-
-            {/* Chart Type Toggle */}
-            <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs">
-              <button
-                onClick={() => setChartType("area")}
-                className={`rounded-lg px-3 py-1 font-semibold transition cursor-pointer ${
-                  chartType === "area" ? "bg-white text-blue-600 shadow-2xs font-bold" : "text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Curve
-              </button>
-              <button
-                onClick={() => setChartType("bar")}
-                className={`rounded-lg px-3 py-1 font-semibold transition cursor-pointer ${
-                  chartType === "bar" ? "bg-white text-blue-600 shadow-2xs font-bold" : "text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Bars
-              </button>
-            </div>
-
-            {/* Time range selector */}
-            <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs font-medium">
-              {[
-                { label: "7D", val: "7d" },
-                { label: "14D", val: "14d" },
-                { label: "30D", val: "30d" },
-                { label: "All Time", val: "all" },
-              ].map((btn) => (
-                <button
-                  key={btn.val}
-                  onClick={() => setTimeRange(btn.val)}
-                  className={`rounded-lg px-2.5 py-1 transition cursor-pointer ${
-                    timeRange === btn.val ? "bg-white text-slate-800 shadow-2xs font-bold" : "text-slate-500 hover:text-slate-800"
-                  }`}
-                >
-                  {btn.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {timelineData.length === 0 ? (
-          <div className="flex h-72 flex-col items-center justify-center text-slate-400 gap-2">
-            <Calendar className="h-8 w-8 text-slate-300" />
-            <p className="text-sm font-semibold">No daily traffic records found for selected period.</p>
-          </div>
-        ) : (
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              {chartType === "area" ? (
-                <AreaChart data={timelineData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="primaryGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={metricType === "views" ? "#2563eb" : "#10b981"} stopOpacity={0.4} />
-                      <stop offset="95%" stopColor={metricType === "views" ? "#2563eb" : "#10b981"} stopOpacity={0.0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis
-                    dataKey="displayDate"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 11, fill: "#64748b", fontWeight: 500 }}
-                    dy={10}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 11, fill: "#64748b", fontWeight: 500 }}
-                    dx={-10}
-                  />
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (!active || !payload || !payload.length) return null;
-                      const item = payload[0].payload;
-                      return (
-                        <div className="rounded-xl border border-slate-800 bg-slate-950 p-3 shadow-xl text-white">
-                          <p className="text-[11px] font-semibold text-slate-400">{item.fullDate}</p>
-                          <div className="mt-1 flex items-center gap-2">
-                            <span className={`h-2.5 w-2.5 rounded-full ${metricType === "views" ? "bg-blue-500" : "bg-emerald-500"}`} />
-                            <span className="text-sm font-black text-white">
-                              {metricType === "views" ? `${item.views} Pageviews` : `${item.visitors} Unique Visitors`}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey={metricType === "views" ? "views" : "visitors"}
-                    stroke={metricType === "views" ? "#2563eb" : "#10b981"}
-                    strokeWidth={3}
-                    fillOpacity={1}
-                    fill="url(#primaryGradient)"
-                  />
-                </AreaChart>
+      ) : tab === "bots" ? (
+        <>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <BarList
+              title="Bots by type"
+              rows={data.bots.byCategory}
+              total={bots}
+              valueKey="hits"
+              labelOf={(r) => r.label}
+              color={(r) => BOT_COLORS[r.category] || "bg-slate-400"}
+              empty="No bots logged yet."
+            />
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h3 className="mb-3 text-sm font-bold text-slate-700">Which bots</h3>
+              {data.bots.byName.length === 0 ? (
+                <p className="text-xs text-slate-400">No bots logged yet.</p>
               ) : (
-                <BarChart data={timelineData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis
-                    dataKey="displayDate"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 11, fill: "#64748b", fontWeight: 500 }}
-                    dy={10}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 11, fill: "#64748b", fontWeight: 500 }}
-                    dx={-10}
-                  />
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (!active || !payload || !payload.length) return null;
-                      const item = payload[0].payload;
-                      return (
-                        <div className="rounded-xl border border-slate-800 bg-slate-950 p-3 shadow-xl text-white">
-                          <p className="text-[11px] font-semibold text-slate-400">{item.fullDate}</p>
-                          <div className="mt-1 flex items-center gap-2">
-                            <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
-                            <span className="text-sm font-black text-white">{item.views} Views</span>
-                          </div>
-                        </div>
-                      );
-                    }}
-                  />
-                  <Bar
-                    dataKey={metricType === "views" ? "views" : "visitors"}
-                    fill={metricType === "views" ? "#2563eb" : "#10b981"}
-                    radius={[6, 6, 0, 0]}
-                  />
-                </BarChart>
-              )}
-            </ResponsiveContainer>
-          </div>
-        )}
-      </div>
-
-      {/* ── AUDIENCE DEMOGRAPHICS & GEOGRAPHIC DISTRIBUTION ───── */}
-      <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-        <div>
-          <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200/50 mb-1">
-            Demographics
-          </span>
-          <h3 className="text-lg font-black text-slate-800 tracking-tight">
-            Audience Demographics &amp; Geographic Distribution
-          </h3>
-          <p className="text-xs text-slate-500">
-            Real-time demographic breakdown of global visitors by country, continent, and metro regions.
-          </p>
-        </div>
-      </div>
-
-      {/* ── WORLD METRICS SECTION ───────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* World Map Interactive Visualizer */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-8 flex flex-col justify-between">
-          <div>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-4">
-              <div>
-                <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-                  <Globe className="h-5 w-5 text-blue-600" />
-                  Interactive World Demographics Map
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Visual map of international developer engagement based on edge geolocation.
-                </p>
-              </div>
-
-              {/* Map Zoom Controls */}
-              <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1">
-                <button
-                  type="button"
-                  onClick={handleZoomIn}
-                  title="Zoom In"
-                  className="rounded-lg p-1.5 text-slate-600 hover:bg-white hover:shadow-2xs transition cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleZoomOut}
-                  title="Zoom Out"
-                  className="rounded-lg p-1.5 text-slate-600 hover:bg-white hover:shadow-2xs transition cursor-pointer"
-                >
-                  <Minus className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleResetZoom}
-                  title="Reset Position"
-                  className="rounded-lg p-1.5 text-slate-600 hover:bg-white hover:shadow-2xs transition cursor-pointer"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Privacy notice banner */}
-            <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-xs text-blue-700">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-blue-600" />
-              <span>
-                <strong>Privacy-Preserving Telemetry:</strong> Country-level signals are inferred anonymously by edge routing. Zero personal data or IP addresses are persisted.
-              </span>
-            </div>
-
-            {/* Map Canvas with Interactive Geo Shading */}
-            <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-slate-950 p-2 shadow-inner">
-              <ComposableMap
-                projectionConfig={{ scale: 145, center: [0, 15] }}
-                width={800}
-                height={400}
-                className="w-full h-auto select-none"
-              >
-                <ZoomableGroup
-                  zoom={mapZoom}
-                  center={mapCenter}
-                  onMoveEnd={({ coordinates, zoom }) => {
-                    setMapCenter(coordinates);
-                    setMapZoom(zoom);
-                  }}
-                  maxZoom={5}
-                  minZoom={0.8}
-                >
-                  <Sphere stroke="#1e293b" strokeWidth={0.5} fill="#090d16" />
-                  <Graticule stroke="#1e293b" strokeWidth={0.4} />
-                  <Geographies geography={LOCAL_GEO_URL}>
-                    {({ geographies }) =>
-                      geographies.map((geo) => {
-                        const countryData = findCountryDataByGeo(geo, countryMap);
-                        const views = countryData ? countryData.views : 0;
-
-                        // Density-based choropleth shading
-                        let fill = "#1e293b"; // base slate dark land
-                        if (countryData && totalViews > 0) {
-                          const ratio = views / totalViews;
-                          if (ratio >= 0.35) fill = "#2563eb"; // Highest: Vibrant Blue
-                          else if (ratio >= 0.15) fill = "#3b82f6"; // High: Medium Blue
-                          else if (ratio >= 0.05) fill = "#60a5fa"; // Medium: Light Blue
-                          else fill = "#93c5fd"; // Lowest: Subtle Blue
-                        }
-
-                        return (
-                          <Geography
-                            key={geo.rsmKey}
-                            geography={geo}
-                            fill={fill}
-                            stroke="#0f172a"
-                            strokeWidth={0.5}
-                            onMouseEnter={() => setHoveredCountry({ geo, countryData })}
-                            onMouseLeave={() => setHoveredCountry(null)}
-                            style={{
-                              default: { outline: "none", transition: "fill 200ms" },
-                              hover: {
-                                fill: countryData ? "#38bdf8" : "#334155",
-                                outline: "none",
-                                cursor: countryData ? "pointer" : "default",
-                              },
-                              pressed: { outline: "none" },
-                            }}
-                          />
-                        );
-                      })
-                    }
-                  </Geographies>
-                </ZoomableGroup>
-              </ComposableMap>
-
-              {/* Floating Tooltip Card */}
-              {hoveredCountry && (
-                <div className="pointer-events-none absolute bottom-4 left-4 rounded-xl border border-slate-700 bg-slate-900/90 p-3 shadow-2xl backdrop-blur-md text-white z-10 transition-all animate-in fade-in">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl">{hoveredCountry.countryData?.flag || "🌐"}</span>
-                    <div>
-                      <p className="text-sm font-bold text-white leading-tight">
-                        {hoveredCountry.countryData?.name || hoveredCountry.geo.properties.name}
-                      </p>
-                      <p className="text-[11px] font-medium text-slate-400">
-                        {hoveredCountry.countryData
-                          ? `${hoveredCountry.countryData.views} Pageviews (${hoveredCountry.countryData.percentage || ((hoveredCountry.countryData.views / totalViews) * 100).toFixed(1)}%)`
-                          : "No recorded visits yet"}
-                      </p>
-                    </div>
-                  </div>
+                <div className="max-h-72 overflow-y-auto">
+                  <table className="w-full text-xs">
+                    <tbody>
+                      {data.bots.byName.map((b) => (
+                        <tr key={b.name} className="border-t border-slate-100 first:border-0">
+                          <td className="py-1.5 pr-2">
+                            <span className={`mr-2 inline-block h-2 w-2 rounded-full ${BOT_COLORS[b.category] || "bg-slate-400"}`} />
+                            <span className="font-semibold text-slate-600">{b.name}</span>
+                          </td>
+                          <td className="py-1.5 text-right tabular-nums text-slate-500">{b.hits.toLocaleString()}</td>
+                          <td className="py-1.5 pl-3 text-right text-slate-400 whitespace-nowrap">
+                            {new Date(b.lastAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
+              <p className="mt-3 flex gap-1.5 text-[11px] text-slate-400">
+                <Info className="h-3.5 w-3.5 shrink-0" />{" "}
+                Search engine and AdSense crawlers are good. Lots of scripts or headless browsers can mean scraping.
+              </p>
             </div>
           </div>
 
-          {/* Choropleth Legend */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 pt-3 border-t border-slate-100">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-slate-700">Traffic Density:</span>
-              <div className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-xs bg-[#1e293b] border border-slate-700" title="0 views" />
-                <span className="text-[10px]">None</span>
-                <span className="h-3 w-3 rounded-xs bg-[#93c5fd]" title="1-5% traffic" />
-                <span className="h-3 w-3 rounded-xs bg-[#60a5fa]" title="5-15% traffic" />
-                <span className="h-3 w-3 rounded-xs bg-[#3b82f6]" title="15-35% traffic" />
-                <span className="h-3 w-3 rounded-xs bg-[#2563eb]" title="35%+ traffic" />
-                <span className="text-[10px]">High</span>
-              </div>
-            </div>
-
-            <span className="text-slate-400 text-[11px]">
-              Pan or drag the map &bull; Use zoom buttons or mouse wheel
-            </span>
+          <CrawlerRules />
+        </>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+            <Card icon={Users} label="Visitors" value={t.visitors.toLocaleString()} hint="unique per day, added up" tone="text-emerald-600" />
+            <Card icon={Eye} label="Page views" value={humans.toLocaleString()} hint="by real readers" tone="text-blue-600" />
+            <Card icon={BookOpenCheck} label="Engaged" value={`${pct(t.engaged, humans)}%`} hint="read half the page or stayed 30s+" tone="text-violet-600" />
+            <Card icon={Timer} label="Avg. time" value={fmtSeconds(t.avgSeconds || 0)} hint="on a page" tone="text-amber-600" />
+            <Card icon={Bot} label="Bot requests" value={bots.toLocaleString()} hint={humans + bots ? `${pct(bots, humans + bots)}% of all page requests` : "none yet"} tone="text-rose-600" />
           </div>
-        </div>
 
-        {/* Right: Top Countries Leaderboard */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-4 flex flex-col justify-between">
-          <div>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-4 mb-4 gap-2">
-              <div>
-                <h3 className="text-base font-bold text-slate-800">Top Locations</h3>
-                <p className="text-xs text-slate-500">Ranked by total page impressions</p>
-              </div>
+          <TrafficChart series={data.series} oldDaily={oldDaily} />
 
-              {/* Toggle Countries vs Metros */}
-              <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setDemographicTab("countries")}
-                  className={`rounded-md px-2.5 py-1 font-semibold transition cursor-pointer ${
-                    demographicTab === "countries" ? "bg-white text-blue-600 shadow-2xs font-bold" : "text-slate-500 hover:text-slate-800"
-                  }`}
-                >
-                  Countries ({countryList.length})
-                </button>
-                {cityList.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setDemographicTab("cities")}
-                    className={`rounded-md px-2.5 py-1 font-semibold transition cursor-pointer ${
-                      demographicTab === "cities" ? "bg-white text-blue-600 shadow-2xs font-bold" : "text-slate-500 hover:text-slate-800"
-                    }`}
-                  >
-                    Metros ({cityList.length})
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {demographicTab === "countries" ? (
-              countryList.length === 0 ? (
-                <div className="flex h-64 flex-col items-center justify-center text-slate-400 gap-2">
-                  <Globe className="h-8 w-8 text-slate-300" />
-                  <p className="text-sm">No geographic records available yet.</p>
-                </div>
-              ) : (
-                <div className="space-y-3.5 max-h-[380px] overflow-y-auto pr-1">
-                  {countryList.map((c) => (
-                    <div
-                      key={c.code || c.name}
-                      className="group rounded-xl border border-slate-100 bg-slate-50/50 p-3 hover:bg-slate-50 hover:border-blue-200 transition"
-                    >
-                      <div className="flex items-center justify-between mb-1.5">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-600 shadow-2xs">
-                            #{c.rank}
-                          </span>
-                          <span className="text-base shrink-0">{c.flag}</span>
-                          <span className="text-sm font-bold text-slate-700 truncate group-hover:text-blue-600 transition">
-                            {c.name}
-                          </span>
-                        </div>
-                        <div className="text-right shrink-0 pl-2">
-                          <span className="text-sm font-black text-slate-800">{c.views.toLocaleString()}</span>
-                          <span className="ml-1 text-[11px] font-semibold text-slate-400">({c.percentage}%)</span>
-                        </div>
-                      </div>
-
-                      {/* Progress Bar */}
-                      <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-blue-600 rounded-full transition-all duration-500"
-                          style={{ width: `${Math.min(100, Math.max(3, parseFloat(c.percentage)))}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="mb-3 text-sm font-bold text-slate-700">What readers open</h3>
+            {data.pages.length === 0 ? (
+              <p className="text-xs text-slate-400">No real visits recorded yet. They appear here as readers arrive.</p>
             ) : (
-              cityList.length === 0 ? (
-                <div className="flex h-64 flex-col items-center justify-center text-slate-400 gap-2">
-                  <Globe className="h-8 w-8 text-slate-300" />
-                  <p className="text-sm">No metro area records available yet.</p>
-                </div>
-              ) : (
-                <div className="space-y-3.5 max-h-[380px] overflow-y-auto pr-1">
-                  {cityList.map((c) => (
-                    <div
-                      key={`${c.city}-${c.countryCode}`}
-                      className="group rounded-xl border border-slate-100 bg-slate-50/50 p-3 hover:bg-slate-50 hover:border-blue-200 transition"
-                    >
-                      <div className="flex items-center justify-between mb-1.5">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-600 shadow-2xs">
-                            #{c.rank}
-                          </span>
-                          <span className="text-base shrink-0">{c.flag}</span>
-                          <div className="min-w-0">
-                            <span className="text-sm font-bold text-slate-700 truncate group-hover:text-blue-600 transition block">
-                              {c.city}
-                            </span>
-                            <span className="text-[10px] text-slate-400">
-                              {c.countryName}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0 pl-2">
-                          <span className="text-sm font-black text-slate-800">{c.views.toLocaleString()}</span>
-                          <span className="ml-1 text-[11px] font-semibold text-slate-400">({c.percentage}%)</span>
-                        </div>
-                      </div>
-
-                      {/* Progress Bar */}
-                      <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-blue-600 rounded-full transition-all duration-500"
-                          style={{ width: `${Math.min(100, Math.max(3, parseFloat(c.percentage)))}%` }}
-                        />
-                      </div>
-                    </div>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <th className="pb-2">Page</th>
+                    <th className="pb-2 text-right">Views</th>
+                    <th className="pb-2 text-right">Engaged</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.pages.map((p) => (
+                    <tr key={p.path} className="border-t border-slate-100">
+                      <td className="py-2 pr-3">
+                        <a href={`${SITE}${p.path}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-slate-700 hover:text-blue-600">
+                          {p.title || (p.path === "/" ? "Home page" : p.path)}
+                        </a>
+                        {p.title && <span className="block text-[11px] text-slate-400">{p.path}</span>}
+                      </td>
+                      <td className="py-2 text-right tabular-nums text-slate-600">{p.views.toLocaleString()}</td>
+                      <td className="py-2 text-right tabular-nums text-slate-500">{pct(p.engaged, p.views)}%</td>
+                    </tr>
                   ))}
-                </div>
-              )
+                </tbody>
+              </table>
             )}
           </div>
 
-          {/* Continents Mini Distribution */}
-          <div className="mt-6 border-t border-slate-100 pt-4">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-              Continental Distribution
-            </h4>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              {continentStats.map((item) => (
-                <div key={item.name} className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5 border border-slate-100">
-                  <span className="text-slate-600 font-medium truncate">{item.name}</span>
-                  <span className="font-bold text-blue-600 ml-1">{item.percent}%</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── LOWER ANALYTICS: DEVICES & REFERRALS ─────────────────── */}
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-        {/* Device Breakdown */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
-              <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-                <Laptop className="h-4 w-4 text-blue-600" />
-                Device Platform Share
-              </h3>
-            </div>
-            <div className="h-52 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={DEVICE_DATA}
-                    innerRadius={55}
-                    outerRadius={80}
-                    paddingAngle={4}
-                    dataKey="value"
-                  >
-                    {DEVICE_DATA.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (!active || !payload || !payload.length) return null;
-                      const d = payload[0].payload;
-                      return (
-                        <div className="rounded-xl border border-slate-800 bg-slate-950 p-2.5 shadow-xl text-white text-xs">
-                          <span className="font-bold">{d.name}:</span> {d.value}% of traffic
-                        </div>
-                      );
-                    }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-4 text-center">
-            {DEVICE_DATA.map((d) => {
-              const Icon = d.icon;
-              return (
-                <div key={d.name} className="flex flex-col items-center">
-                  <div className="flex items-center gap-1 text-slate-500 text-xs mb-1">
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{d.name}</span>
-                  </div>
-                  <span className="text-base font-black text-slate-800">{d.value}%</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Referral Channels */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
-              <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-                <Share2 className="h-4 w-4 text-emerald-600" />
-                Traffic Acquisition Channels
-              </h3>
-            </div>
-            <div className="space-y-4">
-              {REFERRAL_SOURCES.map((s) => (
-                <div key={s.name} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-semibold">
-                    <span className="text-slate-700">{s.name}</span>
-                    <span className="font-bold text-slate-800">{s.percentage}%</span>
-                  </div>
-                  <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                    <div className={`h-full ${s.color} rounded-full`} style={{ width: `${s.percentage}%` }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <p className="mt-4 text-[11px] text-slate-400 border-t border-slate-100 pt-3">
-            Traffic attribution inferred from referrer HTTP request headers.
-          </p>
-        </div>
-
-        {/* Top Performing Articles */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col justify-between md:col-span-2 lg:col-span-1">
-          <div>
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
-              <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-amber-500" />
-                Most Viewed Articles
-              </h3>
-            </div>
-            {dashboardData?.popularPosts && dashboardData.popularPosts.length > 0 ? (
-              <div className="space-y-3">
-                {dashboardData.popularPosts.slice(0, 4).map((post) => (
-                  <div key={post.slug} className="flex items-start justify-between gap-3 p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50/50 transition">
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-700 truncate">{post.title}</p>
-                      <span className="text-[10px] font-semibold text-blue-600 uppercase">{post.category}</span>
-                    </div>
-                    <span className="text-xs font-black text-slate-800 shrink-0">
-                      {post.viewCount?.toLocaleString() || 0}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="flex h-36 items-center justify-center text-xs text-slate-400">
-                No popular post statistics available yet.
-              </div>
-            )}
-          </div>
-
-          <a
-            href="/blogs"
-            className="mt-4 flex items-center justify-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 transition"
-          >
-            Manage all blog tutorials <ArrowUpRight className="h-3.5 w-3.5" />
-          </a>
-        </div>
-      </div>
+          <LegacyCard legacy={data.legacy} />
+        </>
+      )}
     </div>
   );
 }

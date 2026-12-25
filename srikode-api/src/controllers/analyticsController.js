@@ -7,6 +7,20 @@ import logger from "../config/logger.js";
 /**
  * Admin: Get aggregated dashboard analytics
  */
+/** Admin: what's waiting for a reply, for the sidebar badges. Two quick counts. */
+export const getBadges = async (req, res) => {
+  try {
+    const [pendingComments, unreadContacts] = await Promise.all([
+      Comment.countDocuments({ isApproved: false }),
+      Contact.countDocuments({ isRead: false })
+    ]);
+    return res.status(200).json({ success: true, pendingComments, unreadContacts });
+  } catch (error) {
+    logger.error(`getBadges error: ${error.message}`);
+    return res.status(500).json({ success: false, message: "Couldn't load counts." });
+  }
+};
+
 export const getAdminAnalytics = async (req, res) => {
   try {
     // 1. Gather counts & sums in parallel

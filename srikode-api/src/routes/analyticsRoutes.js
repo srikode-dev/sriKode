@@ -1,5 +1,5 @@
 import express from "express";
-import { getAdminAnalytics } from "../controllers/analyticsController.js";
+import { getAdminAnalytics, getBadges } from "../controllers/analyticsController.js";
 import { recordHit, recordEngagement, recordBotHit, getTraffic } from "../controllers/trafficController.js";
 import { beaconLimiter } from "../middlewares/rateLimiter.js";
 import { isAuthenticated, authorizeRoles } from "../middlewares/auth.js";
@@ -62,6 +62,18 @@ router.use(isAuthenticated, authorizeRoles("admin"));
  *       200: { description: Traffic report }
  */
 router.get("/traffic", getTraffic);
+
+/**
+ * @swagger
+ * /analytics/badges:
+ *   get:
+ *     summary: Pending comments and unread messages (sidebar badges)
+ *     tags: [Analytics]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: "{ pendingComments, unreadContacts }" }
+ */
+router.get("/badges", getBadges);
 
 /**
  * @swagger

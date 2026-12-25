@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import axiosInstance from "../api/axiosInstance.js";
+import { refreshBadges } from "../utils/badges.js";
 
 const useCommentStore = create((set) => ({
   comments: [],
@@ -36,6 +37,7 @@ const useCommentStore = create((set) => ({
           comment._id === id ? { ...comment, isApproved: response.data.comment.isApproved } : comment
         )
       }));
+      refreshBadges(); // update the sidebar counts
       return { success: true };
     } catch (error) {
       return {
@@ -52,6 +54,7 @@ const useCommentStore = create((set) => ({
       set((state) => ({
         comments: state.comments.filter((comment) => comment._id !== id)
       }));
+      refreshBadges(); // update the sidebar counts
       return { success: true };
     } catch (error) {
       return {

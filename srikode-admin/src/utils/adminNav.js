@@ -1,7 +1,7 @@
 import {
-  LayoutDashboard, BarChart2, Bot, FileText, FileSearch, Images, Video, Share2,
-  BarChart3, Megaphone, Mail, User, PhoneCall, UserRound, Palette,
-  MessageSquare, Inbox, Send, ShieldCheck
+  LayoutDashboard, BarChart2, FileText, FileSearch, Images, Video, Share2,
+  BarChart3, Megaphone, PhoneCall, UserRound, Palette,
+  Inbox, Send, ShieldCheck
 } from "lucide-react";
 
 /** The admin menu, grouped into sections. Used by the desktop sidebar, its collapsed form and the mobile drawer. */
@@ -11,8 +11,7 @@ export const NAV_SECTIONS = [
     label: "Overview",
     items: [
       { name: "Dashboard", href: "/", icon: LayoutDashboard },
-      { name: "Analytics", href: "/analytics", icon: BarChart2 },
-      { name: "Readers & Bots", href: "/traffic", icon: Bot }
+      { name: "Analytics", href: "/analytics", icon: BarChart2 }
     ]
   },
   {
@@ -33,10 +32,8 @@ export const NAV_SECTIONS = [
       { name: "Landing Stats", href: "/cms/stats", icon: BarChart3 },
       { name: "Ads & Sponsors", href: "/cms/ads", icon: Megaphone },
       { name: "Social Card", href: "/cms/social-card", icon: Share2 },
-      { name: "Newsletter Box", href: "/cms/newsletter", icon: Mail },
-      { name: "About Page", href: "/cms/about", icon: User },
+      { name: "About & Author", href: "/cms/profile", icon: UserRound },
       { name: "Contact Details", href: "/cms/contact", icon: PhoneCall },
-      { name: "Author Profile", href: "/cms/author", icon: UserRound },
       { name: "Theme Colors", href: "/cms/theme", icon: Palette }
     ]
   },
@@ -44,9 +41,9 @@ export const NAV_SECTIONS = [
     id: "audience",
     label: "Audience",
     items: [
-      { name: "Comments", href: "/comments", icon: MessageSquare },
-      { name: "Contact Inbox", href: "/contacts", icon: Inbox },
-      { name: "Email & Subscribers", href: "/newsletter", icon: Send }
+      // badge: which waiting count to show next to the item (utils/badges.js)
+      { name: "Inbox", href: "/inbox", icon: Inbox, badge: "inbox" },
+      { name: "Newsletter", href: "/newsletter", icon: Send }
     ]
   },
   {

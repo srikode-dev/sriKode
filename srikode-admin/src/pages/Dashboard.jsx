@@ -295,7 +295,7 @@ export default function Dashboard() {
                 <MessageSquare className="h-5 w-5 text-blue-600" />
                 Recent Comments
               </h2>
-              <Link to="/comments" className="flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-500">
+              <Link to="/inbox?tab=comments" className="flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-500">
                 Moderation <ArrowRight className="h-3 w-3" />
               </Link>
             </div>
@@ -340,7 +340,7 @@ export default function Dashboard() {
                 <Mail className="h-5 w-5 text-blue-600" />
                 Recent Inquiries
               </h2>
-              <Link to="/contacts" className="flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-500">
+              <Link to="/inbox" className="flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-500">
                 Inbox <ArrowRight className="h-3 w-3" />
               </Link>
             </div>

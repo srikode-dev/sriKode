@@ -16,10 +16,8 @@ import BulkImport from "./pages/BulkImport.jsx";
 import ImageStudio from "./pages/ImageStudio.jsx";
 import Social from "./pages/Social.jsx";
 import Videos from "./pages/Videos.jsx";
-import Comments from "./pages/Comments.jsx";
-import Contacts from "./pages/Contacts.jsx";
-import Newsletter from "./pages/Newsletter.jsx";
-import Traffic from "./pages/Traffic.jsx";
+import NewsletterHub from "./pages/NewsletterHub.jsx";
+import Inbox from "./pages/Inbox.jsx";
 import Security from "./pages/Security.jsx";
 import ContentCheck from "./pages/ContentCheck.jsx";
 
@@ -27,11 +25,9 @@ import ContentCheck from "./pages/ContentCheck.jsx";
 import CmsStats from "./pages/cms/CmsStats.jsx";
 import CmsAds from "./pages/cms/CmsAds.jsx";
 import CmsSocialCard from "./pages/cms/CmsSocialCard.jsx";
-import CmsNewsletter from "./pages/cms/CmsNewsletter.jsx";
-import CmsAbout from "./pages/cms/CmsAbout.jsx";
 import CmsContact from "./pages/cms/CmsContact.jsx";
 import CmsTheme from "./pages/cms/CmsTheme.jsx";
-import CmsAuthor from "./pages/cms/CmsAuthor.jsx";
+import CmsProfile from "./pages/cms/CmsProfile.jsx";
 
 // Store check auth trigger
 import useAuthStore from "./store/authStore.js";
@@ -65,7 +61,7 @@ export default function App() {
           <Route index element={<Dashboard />} />
           
           <Route path="analytics" element={<Analytics />} />
-          <Route path="traffic" element={<Traffic />} />
+          <Route path="traffic" element={<Navigate to="/analytics" replace />} />
           <Route path="security" element={<Security />} />
 
           {/* Blogs CRUD routes */}
@@ -81,13 +77,14 @@ export default function App() {
           <Route path="videos" element={<Videos />} />
 
           {/* Guest Comments moderation */}
-          <Route path="comments" element={<Comments />} />
+          <Route path="inbox" element={<Inbox />} />
+          <Route path="comments" element={<Navigate to="/inbox?tab=comments" replace />} />
 
           {/* Contact inquiries inbox */}
-          <Route path="contacts" element={<Contacts />} />
+          <Route path="contacts" element={<Navigate to="/inbox" replace />} />
 
           {/* Newsletter subscribers */}
-          <Route path="newsletter" element={<Newsletter />} />
+          <Route path="newsletter" element={<NewsletterHub />} />
 
           {/* CMS & UI Individual Section Pages */}
           <Route path="cms" element={<Navigate to="/cms/stats" replace />} />
@@ -96,12 +93,13 @@ export default function App() {
           <Route path="cms/ads" element={<CmsAds />} />
           <Route path="cms/sponsors" element={<Navigate to="/cms/ads?tab=sponsors" replace />} />
           <Route path="cms/social-card" element={<CmsSocialCard />} />
-          <Route path="cms/newsletter" element={<CmsNewsletter />} />
-          <Route path="cms/about" element={<CmsAbout />} />
+          <Route path="cms/newsletter" element={<Navigate to="/newsletter?tab=signup" replace />} />
+          <Route path="cms/profile" element={<CmsProfile />} />
+          <Route path="cms/about" element={<Navigate to="/cms/profile" replace />} />
           <Route path="cms/contact" element={<CmsContact />} />
           <Route path="cms/theme" element={<CmsTheme />} />
           <Route path="cms/adsense" element={<Navigate to="/cms/ads?tab=adsense" replace />} />
-          <Route path="cms/author" element={<CmsAuthor />} />
+          <Route path="cms/author" element={<Navigate to="/cms/profile?tab=author" replace />} />
         </Route>
 
         {/* Wildcard Fallback redirection */}
