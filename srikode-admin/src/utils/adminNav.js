@@ -20,6 +20,7 @@ export const NAV_SECTIONS = [
     label: "Content",
     items: [
       { name: "Blogs", href: "/blogs", icon: FileText, desc: "Write, schedule and manage posts" },
+      { name: "Calendar", href: "/calendar", icon: CalendarDays, desc: "Live and scheduled posts by day" },
       { name: "Content Check", href: "/content-check", icon: FileSearch, desc: "Originality and quality of every post" },
       { name: "Image Studio", href: "/images", icon: Images, desc: "Cover and in-post pictures" },
       { name: "Videos", href: "/videos", icon: Video, desc: "YouTube videos shown on the site" },
@@ -52,7 +53,6 @@ export const NAV_SECTIONS = [
     id: "system",
     label: "System",
     items: [
-      { name: "My Profile", href: "/profile", icon: UserCog, desc: "Your name and photo in this panel" },
       { name: "Security", href: "/security", icon: ShieldCheck, desc: "Logins and sessions" }
     ]
   }
@@ -69,6 +69,7 @@ export const findNavSection = (pathname) =>
 
 /** Extra places the quick search (Ctrl + K) can jump to: tabs and common actions. */
 export const QUICK_LINKS = [
+  { name: "My account", href: "/profile", icon: UserCog, desc: "Your name and photo in this panel", keywords: "profile photo avatar name" },
   { name: "Write a new post", href: "/blogs/new", icon: Plus, desc: "Open the editor", keywords: "new create article" },
   { name: "Bulk import posts", href: "/blogs/bulk", icon: Upload, desc: "Import many posts at once", keywords: "upload markdown" },
   { name: "Weekly & monthly digest", href: "/newsletter?tab=digest", icon: CalendarDays, desc: "Newsletter", keywords: "roundup email send" },
