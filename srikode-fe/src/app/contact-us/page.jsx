@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Mail, Send, CheckCircle, MessageSquare } from "lucide-react";
+import { Mail, Send, CheckCircle, Copy, Check, PenLine, Clock, ArrowRight } from "lucide-react";
 import { FaGithub, FaYoutube, FaTwitter, FaLinkedin } from "react-icons/fa";
 import { submitContact, getCmsConfig } from "@/lib/api";
 import FormGuard, { readFormGuard, resetFormGuard } from "@/components/shared/FormGuard";
@@ -13,6 +13,7 @@ export default function ContactUsPage() {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [cmsContact, setCmsContact] = useState(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     getCmsConfig()
@@ -127,235 +128,213 @@ export default function ContactUsPage() {
   const guestPostText = cmsContact?.guestPostDesc || cmsContact?.guestPostText || "Got something valuable to share with the dev community? I welcome quality guest posts on web development topics.";
   const guestPostSubject = cmsContact?.guestPostSubject || "Guest Post";
 
+  const field = (bad) =>
+    `w-full rounded-xl border bg-sk-bg px-4 py-3 text-sm text-sk-text outline-none transition placeholder:text-sk-text-faint focus:ring-2 focus:ring-sk-primary/20 ${
+      bad ? "border-red-400 focus:border-red-400" : "border-sk-border-strong focus:border-sk-primary"
+    }`;
+  const labelCls = "mb-1.5 block text-xs font-semibold text-sk-text-muted";
+
+  const quickTopics = ["Question", "Feedback", "Collaboration", guestPostSubject];
+  const setSubject = (subject) => {
+    setForm((f) => ({ ...f, subject }));
+    if (errors.subject) setErrors((err) => ({ ...err, subject: "" }));
+  };
+
+  const startGuestPost = () => {
+    setSubmitted(false);
+    setSubject(guestPostSubject);
+    document.getElementById("contact-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => document.getElementById("contact-message")?.focus(), 400);
+  };
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(directEmail);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {}
+  };
+
   return (
-    <div className="py-12" style={{ backgroundColor: "var(--sk-bg)" }}>
+    <div className="bg-sk-bg pb-10 sm:pb-16">
+      {/* Header */}
+      <section className="relative overflow-hidden border-b border-sk-border">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-60 dark:opacity-40"
+          style={{ backgroundImage: "radial-gradient(circle at 50% 0%, var(--sk-primary-light), transparent 60%)" }}
+        />
+        <Container>
+          <div className="relative py-7 text-center sm:py-12 md:py-14">
+            <span className="inline-block rounded-full bg-sk-primary-light px-4 py-1 text-xs font-semibold uppercase tracking-widest text-sk-primary-text">
+              {badge}
+            </span>
+            <h1 className="mt-3 text-[1.75rem] font-extrabold text-sk-text sm:mt-4 sm:text-3xl md:text-5xl">{heading}</h1>
+            <p className="mx-auto mt-3 max-w-xl text-sm text-sk-text-muted md:text-base">{subtitle}</p>
+            <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-sk-border bg-sk-bg-card px-3 py-1 text-xs text-sk-text-muted">
+              <Clock size={13} className="text-sk-primary" /> {responseTime}
+            </p>
+          </div>
+        </Container>
+      </section>
+
       <Container>
-        {/* Header */}
-        <div className="mb-10 text-center">
-          <span
-            className="mb-3 inline-block rounded-full px-4 py-1 text-xs font-semibold uppercase tracking-widest"
-            style={{
-              backgroundColor: "var(--sk-primary-light)",
-              color: "var(--sk-primary-text)",
-            }}
-          >
-            {badge}
-          </span>
-          <h1 className="text-3xl font-extrabold md:text-4xl" style={{ color: "var(--sk-text)" }}>{heading}</h1>
-          <p className="mx-auto mt-3 max-w-lg text-sm" style={{ color: "var(--sk-text-muted)" }}>
-            {subtitle}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_340px]">
-
-          {/* ── Contact Form ── */}
-          <div
-            className="rounded-2xl border p-8 shadow-sm"
-            style={{
-              backgroundColor: "var(--sk-bg-card)",
-              borderColor: "var(--sk-border)",
-            }}
-          >
-            <div className="mb-6 flex items-center gap-3">
-              <MessageSquare size={20} style={{ color: "var(--sk-primary)" }} />
-              <h2 className="text-lg font-bold" style={{ color: "var(--sk-text)" }}>Send a Message</h2>
-            </div>
+        <div className="grid grid-cols-1 items-start gap-4 pt-5 sm:gap-6 sm:pt-10 lg:grid-cols-[1fr_360px] lg:gap-8">
+          {/* ── Form ── */}
+          <div id="contact-form" className="scroll-mt-24 rounded-2xl border border-sk-border bg-sk-bg-card p-4 shadow-sm sm:p-8">
+            <h2 className="text-lg font-bold text-sk-text">Send a message</h2>
+            <p className="mt-1 text-sm text-sk-text-muted">Fill this in and it lands straight in my inbox.</p>
 
             {submitted ? (
-              <div
-                className="flex flex-col items-center justify-center gap-4 rounded-xl border p-10 text-center"
-                style={{
-                  backgroundColor: "rgba(34,197,94,0.06)",
-                  borderColor: "rgba(34,197,94,0.25)",
-                  color: "#16a34a",
-                }}
-              >
-                <CheckCircle size={40} className="text-green-500" />
-                <p className="text-lg font-bold dark:text-green-400">Message Sent!</p>
-                <p className="text-sm dark:text-green-500">
-                  Thanks for reaching out. I&apos;ll get back to you as soon as possible.
-                </p>
+              <div className="mt-6 flex flex-col items-center gap-3 rounded-xl border border-green-500/25 bg-green-500/5 px-6 py-12 text-center">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-green-500/10">
+                  <CheckCircle size={30} className="text-green-500" />
+                </span>
+                <p className="text-lg font-bold text-sk-text">Message sent!</p>
+                <p className="max-w-sm text-sm text-sk-text-muted">Thanks for reaching out. I&apos;ll get back to you as soon as I can.</p>
+                <button
+                  type="button"
+                  onClick={() => setSubmitted(false)}
+                  className="mt-2 rounded-full border border-sk-border-strong px-5 py-2 text-sm font-semibold text-sk-text transition hover:border-sk-primary hover:text-sk-primary"
+                >
+                  Send another
+                </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} noValidate className="relative flex flex-col gap-5">
+              <form onSubmit={handleSubmit} noValidate className="relative mt-6 flex flex-col gap-5">
                 <FormGuard />
-                {/* Name + Email */}
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="contact-name" className="mb-1.5 block text-xs font-semibold" style={{ color: "var(--sk-text-muted)" }}>
-                      Full Name <span className="text-red-500">*</span>
+                    <label htmlFor="contact-name" className={labelCls}>
+                      Your name <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      id="contact-name"
-                      name="name"
-                      type="text"
-                      value={form.name}
-                      onChange={handleChange}
-                      placeholder="Enter Your Name"
-                      className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:ring-2 focus:ring-sk-primary/20 ${errors.name ? "border-red-400 focus:border-red-400" : "border-sk-border-strong focus:border-sk-primary"}`}
-                      style={{
-                        backgroundColor: "var(--sk-bg)",
-                        color: "var(--sk-text)",
-                      }}
-                    />
+                    <input id="contact-name" name="name" type="text" autoComplete="name" value={form.name} onChange={handleChange} placeholder="Enter your name" className={field(errors.name)} />
                     {errors.name && <p className="mt-1 text-xs text-red-500">{errors.name}</p>}
                   </div>
                   <div>
-                    <label htmlFor="contact-email" className="mb-1.5 block text-xs font-semibold" style={{ color: "var(--sk-text-muted)" }}>
-                      Email Address <span className="text-red-500">*</span>
+                    <label htmlFor="contact-email" className={labelCls}>
+                      Email address <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      id="contact-email"
-                      name="email"
-                      type="email"
-                      value={form.email}
-                      onChange={handleChange}
-                      placeholder="you@example.com"
-                      className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:ring-2 focus:ring-sk-primary/20 ${errors.email ? "border-red-400 focus:border-red-400" : "border-sk-border-strong focus:border-sk-primary"}`}
-                      style={{
-                        backgroundColor: "var(--sk-bg)",
-                        color: "var(--sk-text)",
-                      }}
-                    />
+                    <input id="contact-email" name="email" type="email" autoComplete="email" value={form.email} onChange={handleChange} placeholder="you@example.com" className={field(errors.email)} />
                     {errors.email && <p className="mt-1 text-xs text-red-500">{errors.email}</p>}
                   </div>
                 </div>
 
-                {/* Subject */}
                 <div>
-                  <label htmlFor="contact-subject" className="mb-1.5 block text-xs font-semibold" style={{ color: "var(--sk-text-muted)" }}>
-                    Subject <span className="text-red-500">*</span>
+                  <label htmlFor="contact-subject" className={labelCls}>
+                    What&apos;s it about? <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    id="contact-subject"
-                    name="subject"
-                    type="text"
-                    value={form.subject}
-                    onChange={handleChange}
-                    placeholder="Guest post, collaboration, feedback..."
-                    className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:ring-2 focus:ring-sk-primary/20 ${errors.subject ? "border-red-400 focus:border-red-400" : "border-sk-border-strong focus:border-sk-primary"}`}
-                    style={{
-                      backgroundColor: "var(--sk-bg)",
-                      color: "var(--sk-text)",
-                    }}
-                  />
+                  <div className="mb-2.5 flex flex-wrap gap-2">
+                    {quickTopics.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setSubject(t)}
+                        aria-pressed={form.subject === t}
+                        className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                          form.subject === t
+                            ? "border-sk-primary bg-sk-primary text-white"
+                            : "border-sk-border-strong text-sk-text-muted hover:border-sk-primary hover:text-sk-primary"
+                        }`}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                  <input id="contact-subject" name="subject" type="text" value={form.subject} onChange={handleChange} placeholder="Or type your own subject" className={field(errors.subject)} />
                   {errors.subject && <p className="mt-1 text-xs text-red-500">{errors.subject}</p>}
                 </div>
 
-                {/* Message */}
                 <div>
-                  <label htmlFor="contact-message" className="mb-1.5 block text-xs font-semibold" style={{ color: "var(--sk-text-muted)" }}>
+                  <label htmlFor="contact-message" className={labelCls}>
                     Message <span className="text-red-500">*</span>
                   </label>
-                  <textarea
-                    id="contact-message"
-                    name="message"
-                    rows={6}
-                    value={form.message}
-                    onChange={handleChange}
-                    placeholder="Tell me what's on your mind..."
-                    className={`w-full resize-none rounded-xl border px-4 py-3 text-sm outline-none transition focus:ring-2 focus:ring-sk-primary/20 ${errors.message ? "border-red-400 focus:border-red-400" : "border-sk-border-strong focus:border-sk-primary"}`}
-                    style={{
-                      backgroundColor: "var(--sk-bg)",
-                      color: "var(--sk-text)",
-                    }}
-                  />
+                  <textarea id="contact-message" name="message" rows={5} value={form.message} onChange={handleChange} placeholder="Tell me what's on your mind..." className={`${field(errors.message)} resize-y`} />
                   {errors.message && <p className="mt-1 text-xs text-red-500">{errors.message}</p>}
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-semibold text-white shadow transition active:scale-95 disabled:opacity-60"
-                  style={{
-                    backgroundColor: "var(--sk-primary)",
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "var(--sk-primary-hover)"}
-                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "var(--sk-primary)"}
-                >
-                  {loading ? (
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  ) : (
-                    <><Send size={15} /> Send Message</>
-                  )}
-                </button>
+                <div className="flex flex-col-reverse items-center gap-3 sm:flex-row sm:justify-between">
+                  <p className="text-xs text-sk-text-faint">Your details are only used to reply to you.</p>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="flex w-full items-center justify-center gap-2 rounded-full bg-sk-primary px-7 py-3 text-sm font-semibold text-white shadow transition hover:bg-sk-primary-hover active:scale-95 disabled:opacity-60 sm:w-auto"
+                  >
+                    {loading ? (
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    ) : (
+                      <>
+                        <Send size={15} /> Send message
+                      </>
+                    )}
+                  </button>
+                </div>
               </form>
             )}
           </div>
 
-          {/* ── Right panel ── */}
-          <div className="flex flex-col gap-6">
-            {/* Direct email */}
-            <div
-              className="rounded-2xl border p-6 shadow-sm"
-              style={{
-                backgroundColor: "var(--sk-bg-card)",
-                borderColor: "var(--sk-border)",
-              }}
-            >
-              <div
-                className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl"
-                style={{
-                  backgroundColor: "var(--sk-primary-light)",
-                  color: "var(--sk-primary)",
-                }}
-              >
-                <Mail size={22} />
+          {/* ── Side ── */}
+          <div className="flex flex-col gap-4 lg:sticky lg:top-24">
+            {/* Email */}
+            <div className="rounded-2xl border border-sk-border bg-sk-bg-card p-5 shadow-sm">
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sk-primary-light text-sk-primary">
+                  <Mail size={20} />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sk-text">Prefer email?</h3>
+                  <p className="text-xs text-sk-text-muted">Write to me directly</p>
+                </div>
               </div>
-              <h3 className="font-bold" style={{ color: "var(--sk-text)" }}>Email Directly</h3>
-              <p className="mt-1 text-sm" style={{ color: "var(--sk-text-muted)" }}>Prefer email? Reach me at:</p>
-              <a
-                href={`mailto:${directEmail}`}
-                className="mt-2 block text-sm font-semibold hover:underline"
-                style={{ color: "var(--sk-primary)" }}
-              >
-                {directEmail}
-              </a>
-              <p className="mt-3 text-xs" style={{ color: "var(--sk-text-faint)" }}>{responseTime}</p>
+              <div className="mt-4 flex items-center gap-2 rounded-xl border border-sk-border bg-sk-bg p-1.5 pl-3">
+                <a href={`mailto:${directEmail}`} className="min-w-0 flex-1 truncate text-sm font-semibold text-sk-primary hover:underline">
+                  {directEmail}
+                </a>
+                <button
+                  type="button"
+                  onClick={copyEmail}
+                  aria-label="Copy email address"
+                  className="flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-sk-text-muted transition hover:bg-sk-bg-subtle hover:text-sk-text"
+                >
+                  {copied ? <Check size={14} className="text-green-500" /> : <Copy size={14} />}
+                  {copied ? "Copied" : "Copy"}
+                </button>
+              </div>
             </div>
 
-            {/* Social connect */}
-            <div
-              className="rounded-2xl border p-6 shadow-sm"
-              style={{
-                backgroundColor: "var(--sk-bg-card)",
-                borderColor: "var(--sk-border)",
-              }}
-            >
-              <h3 className="mb-4 font-bold" style={{ color: "var(--sk-text)" }}>Connect on Social</h3>
-              <div className="flex flex-col gap-3">
+            {/* Socials */}
+            <div className="rounded-2xl border border-sk-border bg-sk-bg-card p-5 shadow-sm">
+              <h3 className="mb-3 font-bold text-sk-text">Find me on</h3>
+              <div className="grid grid-cols-2 gap-2">
                 {socials.map(({ icon: Icon, label, handle, href, baseColor, hoverColor }) => (
                   <a
                     key={label}
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`group flex items-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${baseColor} ${hoverColor}`}
+                    className={`group flex min-w-0 flex-col gap-1.5 rounded-xl border p-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${baseColor} ${hoverColor}`}
                   >
-                    <Icon size={18} className="transition-transform group-hover:scale-110" />
-                    <span className="flex-1">{label}</span>
-                    <span className="text-xs font-medium opacity-80 group-hover:opacity-100">{handle}</span>
+                    <Icon size={18} />
+                    <span className="truncate text-sm font-semibold">{label}</span>
+                    <span className="truncate text-[11px] opacity-75 group-hover:opacity-100">{handle}</span>
                   </a>
                 ))}
               </div>
             </div>
 
-            {/* Guest post note */}
-            <div
-              className="rounded-2xl border border-dashed p-6"
-              style={{
-                backgroundColor: "var(--sk-primary-light)",
-                borderColor: "var(--sk-primary)",
-              }}
-            >
-              <h3 className="font-bold" style={{ color: "var(--sk-primary-text)" }}>{guestPostTitle}</h3>
-              <p className="mt-2 text-sm" style={{ color: "var(--sk-primary-text)" }}>
-                {guestPostText}
-              </p>
-              <p className="mt-3 text-xs opacity-75" style={{ color: "var(--sk-primary-text)" }}>
-                Use the contact form with subject: <strong>&quot;{guestPostSubject}&quot;</strong>
-              </p>
+            {/* Guest post */}
+            <div className="relative overflow-hidden rounded-2xl bg-linear-to-br from-sk-primary to-indigo-700 p-5 text-white shadow-sm">
+              <div aria-hidden className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/10" />
+              <PenLine size={20} className="relative" />
+              <h3 className="relative mt-3 font-bold">{guestPostTitle}</h3>
+              <p className="relative mt-1.5 text-sm leading-relaxed text-white/85">{guestPostText}</p>
+              <button
+                type="button"
+                onClick={startGuestPost}
+                className="relative mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-sk-primary transition hover:bg-white/90"
+              >
+                Pitch a post <ArrowRight size={13} />
+              </button>
             </div>
           </div>
         </div>

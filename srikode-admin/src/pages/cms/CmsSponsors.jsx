@@ -212,6 +212,13 @@ export default function CmsSponsors() {
                       <option value="inArticle">In-Article Mid Banner</option>
                       <option value="sidebar">Sidebar Sticky Card</option>
                       <option value="footer">Pre-Comments Wide Leaderboard</option>
+                      <optgroup label="More spots (only this sponsor fills them)">
+                        <option value="feed">Between posts (card in the post lists)</option>
+                        <option value="sidebarSticky">Beside the post (stays in view)</option>
+                        <option value="endOfPost">End of the post</option>
+                        <option value="midArticle">Middle of long posts</option>
+                        <option value="aboveFooter">Above the footer</option>
+                      </optgroup>
                     </select>
                   </div>
 

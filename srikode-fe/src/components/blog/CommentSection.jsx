@@ -82,10 +82,10 @@ export default function CommentSection({ blogId, slug }) {
   };
 
   return (
-    <section className="mt-12 border-t border-sk-border pt-10">
+    <section className="mt-8 border-t border-sk-border pt-6 sm:mt-12 sm:pt-10">
       {/* Heading */}
-      <div className="mb-6">
-        <h2 className="text-xl font-bold text-sk-text">
+      <div className="mb-4 sm:mb-6">
+        <h2 className="text-lg font-bold text-sk-text sm:text-xl">
           Comments
         </h2>
       </div>
@@ -94,7 +94,7 @@ export default function CommentSection({ blogId, slug }) {
       {fetching ? (
         <div className="py-4 text-sm text-sk-text-faint italic">Loading comments...</div>
       ) : comments.length === 0 ? (
-        <div className="mb-10 text-sm text-sk-text-faint italic">No comments approved yet. Be the first to share your thoughts!</div>
+        <div className="mb-5 text-sm text-sk-text-faint italic sm:mb-10">No comments approved yet. Be the first to share your thoughts!</div>
       ) : (
         <div className="mb-10 flex flex-col gap-6">
           {comments.map((c) => (
@@ -104,7 +104,7 @@ export default function CommentSection({ blogId, slug }) {
       )}
 
       {/* Leave a comment */}
-      <div className="rounded-xl border border-sk-border bg-sk-bg-subtle p-6">
+      <div className="rounded-xl border border-sk-border bg-sk-bg-subtle p-4 sm:p-6">
         <h3 className="mb-4 text-base font-bold text-sk-text">Leave a Comment</h3>
 
         {submitted ? (
@@ -168,14 +168,14 @@ export default function CommentSection({ blogId, slug }) {
                 className="w-full resize-none rounded-lg border border-sk-border-strong bg-sk-bg px-4 py-2.5 text-sm text-sk-text outline-none placeholder:text-sk-text-faint focus:border-sk-primary focus:ring-2 focus:ring-sk-primary/20 transition-all duration-200"
               />
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <p className="text-xs text-sk-text-faint">
                 Your email won&apos;t be published. No registration needed.
               </p>
               <button
                 type="submit"
                 disabled={loading}
-                className="flex items-center gap-2 rounded-xl bg-sk-primary px-6 py-2.5 text-sm font-semibold text-white shadow hover:bg-sk-primary-hover active:scale-95 disabled:opacity-60 transition-all duration-200"
+                className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-sk-primary px-5 py-2.5 text-sm font-semibold text-white sm:px-6 shadow hover:bg-sk-primary-hover active:scale-95 disabled:opacity-60 transition-all duration-200"
               >
                 {loading ? (
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />

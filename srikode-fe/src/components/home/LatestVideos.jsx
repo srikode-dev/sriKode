@@ -43,7 +43,7 @@ function VideoCard({ video }) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex flex-col overflow-hidden rounded-xl border border-(--sk-border) bg-(--sk-bg-card) shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+      className="group flex w-full flex-col overflow-hidden rounded-xl border border-(--sk-border) bg-(--sk-bg-card) shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
     >
       {/* Thumbnail */}
       <div className="relative aspect-video overflow-hidden">
@@ -90,14 +90,14 @@ function VideoCard({ video }) {
   );
 }
 
-export default function LatestVideos({ videos = [] }) {
+export default function LatestVideos({ videos = [], channelUrl }) {
   if (!videos || videos.length === 0) return null;
 
   return (
-    <section className="py-14 bg-(--sk-bg-subtle) border-t border-(--sk-border)">
+    <section className="py-8 sm:py-14 bg-(--sk-bg-subtle) border-t border-(--sk-border)">
       <Container>
         {/* Heading */}
-        <div className="mb-8 flex items-center justify-between">
+        <div className="mb-6 sm:mb-8 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="h-5 w-1 rounded-full bg-red-600" />
             <h2 className="text-lg font-bold uppercase tracking-widest text-(--sk-text)">
@@ -105,7 +105,7 @@ export default function LatestVideos({ videos = [] }) {
             </h2>
           </div>
           <a
-            href="https://youtube.com"
+            href={channelUrl || "https://www.youtube.com/@srikode"}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2 rounded-full border border-(--sk-border-strong) px-4 py-1.5 text-xs font-semibold text-(--sk-text-muted) transition hover:border-red-500 hover:text-red-600 dark:hover:border-red-500 dark:hover:text-red-400"
@@ -116,9 +116,12 @@ export default function LatestVideos({ videos = [] }) {
         </div>
 
         {/* Grid */}
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Phones: swipe sideways; larger screens: grid */}
+        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 lg:grid-cols-3">
           {videos.map((video) => (
-            <VideoCard key={video._id || video.id} video={video} />
+            <div key={video._id || video.id} className="flex w-[80%] shrink-0 snap-start sm:w-auto">
+              <VideoCard video={video} />
+            </div>
           ))}
         </div>
       </Container>

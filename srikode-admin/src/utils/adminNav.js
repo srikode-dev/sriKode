@@ -2,7 +2,7 @@ import {
   Plus, Upload, CalendarDays, Mail, MessageSquare, Globe, Bot, BadgeDollarSign, PanelTop, Users,
   LayoutDashboard, BarChart2, FileText, FileSearch, Images, Video, Share2,
   BarChart3, Megaphone, PhoneCall, UserRound, Palette,
-  Inbox, Send, ShieldCheck, UserCog
+  Inbox, Send, ShieldCheck, UserCog, PartyPopper
 } from "lucide-react";
 
 /** The admin menu, grouped into sections. Used by the desktop sidebar, its collapsed form and the mobile drawer. */
@@ -35,7 +35,8 @@ export const NAV_SECTIONS = [
       { name: "Social Card", href: "/cms/social-card", icon: Share2, desc: "The follow card in the sidebar" },
       { name: "About & Author", href: "/cms/profile", icon: UserRound, desc: "About page and author profile" },
       { name: "Contact Details", href: "/cms/contact", icon: PhoneCall, desc: "Email and contact page text" },
-      { name: "Theme Colors", href: "/cms/theme", icon: Palette, desc: "Site colours" }
+      { name: "Theme Colors", href: "/cms/theme", icon: Palette, desc: "Site colours" },
+      { name: "Festivals", href: "/cms/festivals", icon: PartyPopper, desc: "Greeting bar for festivals and special days" }
     ]
   },
   {

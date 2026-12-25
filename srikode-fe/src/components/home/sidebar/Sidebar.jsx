@@ -11,12 +11,17 @@ export default function Sidebar({ blogs = [], socialCard, sponsor, ad = { adClie
   const featured = featuredPosts.length > 0 ? featuredPosts : fallbackFeatured;
 
   return (
-    <aside className="flex flex-col gap-6">
+    <aside className="flex min-w-0 flex-col gap-4 lg:gap-6">
       <SocialStats data={socialCard} />
       <MostPopular blogs={blogs} />
       <AdBanner slot="sidebar" customSponsor={sponsor} {...ad} />
-      <FeaturedPost blog={featured} blogs={featuredPosts} />
-      <CategoryList blogs={blogs} />
+      {/* On phones these repeat the top of the page and the category chips, so they show from desktop up */}
+      <div className="hidden lg:block">
+        <FeaturedPost blog={featured} blogs={featuredPosts} />
+      </div>
+      <div className="hidden lg:block">
+        <CategoryList blogs={blogs} />
+      </div>
     </aside>
   );
 }

@@ -11,6 +11,17 @@ const getSocialIcon = (platform = "") => {
   return FaShareAlt;
 };
 
+// Platform name from the link itself, for links saved without one (e.g. "facebook.com" -> "Facebook")
+const NAMES = { facebook: "Facebook", instagram: "Instagram", youtube: "YouTube", youtu: "YouTube", github: "GitHub", twitter: "X", x: "X", linkedin: "LinkedIn" };
+const platformFrom = (href = "") => {
+  try {
+    const host = new URL(href).hostname.replace(/^www\./, "").split(".")[0];
+    return NAMES[host] || host.charAt(0).toUpperCase() + host.slice(1);
+  } catch {
+    return "";
+  }
+};
+
 const defaultStats = [
   {
     icon: FaFacebook,
@@ -41,15 +52,20 @@ export default function SocialStats({ data }) {
 
   let items = defaultStats;
   if (data?.links && Array.isArray(data.links) && data.links.length > 0) {
-    items = data.links.map((link) => ({
-      icon: getSocialIcon(link.platform || link.label),
+    items = data.links.map((link) => {
+      // Trust the saved name only if it is a real platform (some links were saved as "Follow")
+      const known = /face|insta|you|git|twit|^x$|linked|tiktok|discord|telegram|whatsapp|threads|pinterest/i.test(link.platform || "");
+      const platform = (known && link.platform) || platformFrom(link.href) || link.platform || link.label;
+      return {
+      icon: getSocialIcon(`${platform} ${link.href || ""}`),
       // Caption shows the platform; a per-link label (e.g. "Follow") becomes the button text
-      label: link.platform || link.label,
-      action: link.platform && link.label ? link.label : "",
+      label: platform,
+      action: link.label && link.label !== platform ? link.label : "",
       count: link.count || "",
       color: link.color || "bg-blue-600",
       href: link.href || "#",
-    }));
+      };
+    });
   }
 
   return (

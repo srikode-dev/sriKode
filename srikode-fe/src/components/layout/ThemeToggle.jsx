@@ -9,25 +9,16 @@ export default function ThemeToggle() {
   const mounted = useIsClient();
 
   if (!mounted) {
-    return <div className="w-8 h-8 rounded-lg" />;
+    return <div className="h-9 w-9 rounded-full" />;
   }
 
   return (
     <button
       onClick={toggleTheme}
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-      className="flex h-8 w-8 items-center justify-center rounded-lg border transition-all duration-200 active:scale-95 hover:bg-sk-primary-light/50"
-      style={{
-        backgroundColor: "var(--sk-bg-card)",
-        borderColor: "var(--sk-border-strong)",
-        color: "var(--sk-text)",
-      }}
+      className="flex h-9 w-9 items-center justify-center rounded-full border border-sk-border-strong bg-sk-bg-card/60 text-sk-text-muted transition hover:border-sk-primary hover:text-sk-primary active:scale-95"
     >
-      {theme === "dark" ? (
-        <FiSun size={15} style={{ color: "var(--sk-primary)" }} />
-      ) : (
-        <FiMoon size={15} style={{ color: "var(--sk-text)" }} />
-      )}
+      {theme === "dark" ? <FiSun size={16} className="text-sk-primary" /> : <FiMoon size={16} />}
     </button>
   );
 }

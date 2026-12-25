@@ -378,6 +378,7 @@ export default function Blogs() {
                     </div>
                     <p className="mt-1.5 text-[11px] text-slate-400">
                       {blog.category} · <span className="font-semibold text-slate-600">{(blog.viewCount || 0).toLocaleString()} views</span> ·{" "}
+                      {(blog.helpfulYes > 0 || blog.helpfulNo > 0) && <>👍 {blog.helpfulYes || 0} 👎 {blog.helpfulNo || 0} ·{" "}</>}
                       {new Date(blog.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
                     </p>
                   </div>
@@ -496,6 +497,11 @@ export default function Blogs() {
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap text-right text-sm font-semibold tabular-nums text-slate-700">
                       {(blog.viewCount || 0).toLocaleString()}
+                      {(blog.helpfulYes > 0 || blog.helpfulNo > 0) && (
+                        <span className="mt-0.5 block text-[11px] font-medium text-slate-400" title="Readers who found it helpful / not helpful">
+                          👍 {blog.helpfulYes || 0} · 👎 {blog.helpfulNo || 0}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap text-sm font-medium text-slate-500">
                       {(() => {

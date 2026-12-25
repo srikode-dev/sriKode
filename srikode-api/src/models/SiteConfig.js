@@ -40,7 +40,7 @@ const siteConfigSchema = new mongoose.Schema(
           ctaText: { type: String, default: "Learn More" },
           targetUrl: { type: String, default: "#" },
           imageUrl: { type: String, default: "" },
-          slot: { type: String, enum: ["all", "header", "inArticle", "sidebar", "footer"], default: "all" },
+          slot: { type: String, enum: ["all", "header", "inArticle", "sidebar", "footer", "feed", "sidebarSticky", "endOfPost", "midArticle", "aboveFooter"], default: "all" },
           isActive: { type: Boolean, default: true },
         }
       ],
@@ -189,6 +189,29 @@ const siteConfigSchema = new mongoose.Schema(
     },
 
     // 6. Brand Theme Colors
+    // Festival greetings and light decorations on the website (Christmas, Diwali, Holi, ...)
+    // Festival greetings: a slim bar on the website (and the admin dashboard banner).
+    // Each event is added in the admin with its own dates; the one live today is shown.
+    festive: {
+      enabled: { type: Boolean, default: true },
+      events: {
+        type: [
+          {
+            name: { type: String, required: true, maxlength: 60 },
+            greeting: { type: String, required: true, maxlength: 80 },
+            message: { type: String, default: "", maxlength: 140 },
+            emoji: { type: String, default: "🎉", maxlength: 8 },
+            decor: { type: String, default: "none" },
+            accent: { type: String, default: "blue" },
+            startDate: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ }, // India's date
+            endDate: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
+            active: { type: Boolean, default: true },
+          },
+        ],
+        default: [],
+      },
+    },
+
     theme: {
       primaryColor: { type: String, default: "#2563eb" },
       primaryHover: { type: String, default: "#1d4ed8" },
@@ -209,7 +232,13 @@ const siteConfigSchema = new mongoose.Schema(
       slots: {
         inArticle: { type: String, default: "", match: /^\d{0,20}$/ },
         sidebar: { type: String, default: "", match: /^\d{0,20}$/ },
-        preComments: { type: String, default: "", match: /^\d{0,20}$/ }
+        preComments: { type: String, default: "", match: /^\d{0,20}$/ },
+        // Newer spots: these only show when set up (an ad unit here or a sponsor picked for the spot)
+        feed: { type: String, default: "", match: /^\d{0,20}$/ }, // between posts in the post lists
+        sidebarSticky: { type: String, default: "", match: /^\d{0,20}$/ }, // beside the post, stays in view
+        endOfPost: { type: String, default: "", match: /^\d{0,20}$/ }, // after "Was this helpful?"
+        midArticle: { type: String, default: "", match: /^\d{0,20}$/ }, // middle of long posts
+        aboveFooter: { type: String, default: "", match: /^\d{0,20}$/ } // strip above the footer
       }
     },
 

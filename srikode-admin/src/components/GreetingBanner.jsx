@@ -4,7 +4,8 @@ import { Sun, Moon, Cloud, CloudSun, CloudMoon, CloudRain, CloudFog, CloudSnow, 
 import { SkyScene, FestiveDecor } from "./BannerScene.jsx";
 import FestivalMark from "./FestivalMark.jsx";
 import { SKY, partOfDay, greetingFor, describeWeather, cachedWeather, loadWeather, locationPermission } from "../utils/sky.js";
-import { getFestival, festiveOff, setFestiveOff } from "../utils/festivals.js";
+import { festiveOff, setFestiveOff } from "../utils/festivals.js";
+import useFestival from "../utils/useFestival.js";
 
 const WEATHER_ICON = { clear: [Sun, Moon], cloudy: [CloudSun, CloudMoon], overcast: [Cloud, Cloud], fog: [CloudFog, CloudFog], rain: [CloudRain, CloudRain], snow: [CloudSnow, CloudSnow], storm: [CloudLightning, CloudLightning] };
 
@@ -47,7 +48,7 @@ export default function GreetingBanner({ firstName, summary, loading, actions })
 
   const part = partOfDay(now);
   const w = weather ? describeWeather(weather.code) : null;
-  const festival = getFestival(now);
+  const festival = useFestival(now);
   const showFestive = festival && !hideFestive;
   const night = part === "night";
   const [DayIcon, NightIcon] = WEATHER_ICON[w?.kind || "clear"];

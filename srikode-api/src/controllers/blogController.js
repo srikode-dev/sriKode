@@ -67,24 +67,56 @@ const applyScheduleRules = (data) => {
  * Public: Get all published blogs
  * Supports pagination, search, category filtering, and tag filtering
  */
+/**
+ * POST /blogs/post/:slug/helpful  { vote: "yes" | "no", previous?: "yes" | "no" }
+ * "Was this post helpful?" A reader changing their mind sends their earlier vote as previous.
+ */
+export const voteHelpful = async (req, res) => {
+  try {
+    const { vote, previous } = req.body || {};
+    const field = { yes: "helpfulYes", no: "helpfulNo" };
+    if (!field[vote] || (previous !== undefined && previous !== null && !field[previous])) {
+      return res.status(400).json({ success: false, message: "Invalid vote." });
+    }
+    if (previous === vote) return res.status(200).json({ success: true });
+
+    const blog = await Blog.findOne({ slug: String(req.params.slug), isPublished: true }).select("_id helpfulYes helpfulNo");
+    if (!blog) return res.status(404).json({ success: false, message: "Post not found." });
+
+    const inc = { [field[vote]]: 1 };
+    if (previous && blog[field[previous]] > 0) inc[field[previous]] = -1;
+    await Blog.updateOne({ _id: blog._id }, { $inc: inc });
+    return res.status(200).json({ success: true, message: "Thanks for letting us know!" });
+  } catch (error) {
+    logger.error(`voteHelpful error: ${error.message}`);
+    return res.status(500).json({ success: false, message: "Couldn't save your vote." });
+  }
+};
+
 export const getAllBlogsPublic = async (req, res) => {
   try {
     const { category, tag, search, page = 1, limit = 8 } = req.query;
 
     const query = { isPublished: true };
 
+    // Reader input is matched as plain text, never as a pattern
+    const plain = (v) => String(v).trim().slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
     if (category) {
-      query.category = { $regex: new RegExp(`^${category.trim()}$`, "i") };
+      query.category = { $regex: new RegExp(`^${plain(category)}$`, "i") };
     }
 
     if (tag) {
-      query.tags = { $regex: new RegExp(`^${tag.trim()}$`, "i") };
+      query.tags = { $regex: new RegExp(`^${plain(tag)}$`, "i") };
     }
 
-    if (search) {
+    if (search && String(search).trim()) {
+      const q = plain(search);
       query.$or = [
-        { title: { $regex: search, $options: "i" } },
-        { excerpt: { $regex: search, $options: "i" } }
+        { title: { $regex: q, $options: "i" } },
+        { excerpt: { $regex: q, $options: "i" } },
+        { category: { $regex: q, $options: "i" } },
+        { tags: { $regex: q, $options: "i" } }
       ];
     }
 
@@ -198,7 +230,7 @@ export const getBlogBySlug = async (req, res) => {
 export const getAllBlogsAdmin = async (req, res) => {
   try {
     const blogs = await Blog.find({})
-      .select("title slug excerpt tags category coverImage isPublished scheduledAt isFeatured adsEnabled viewCount readingTime createdAt updatedAt")
+      .select("title slug excerpt tags category coverImage isPublished scheduledAt isFeatured adsEnabled viewCount helpfulYes helpfulNo readingTime createdAt updatedAt")
       .sort({ createdAt: -1 })
       .lean();
 

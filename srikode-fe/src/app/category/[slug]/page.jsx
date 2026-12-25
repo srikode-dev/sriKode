@@ -2,10 +2,14 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { formatDate } from "@/data";
-import { getBlogs } from "@/lib/api";
+import { Fragment } from "react";
+import { getBlogs, getCmsConfig, adsenseFrom } from "@/lib/api";
+import { adSpot } from "@/lib/ads";
+import AdSpot from "@/components/shared/AdSpot";
 import Container from "@/components/shared/Container";
 import Sidebar from "@/components/home/sidebar/Sidebar";
 import BlogCard from "@/components/home/blog/BlogCard";
+import ChipScroller from "@/components/shared/ChipScroller";
 
 // Dynamic revalidation settings
 export const revalidate = 60; // 60 seconds
@@ -60,9 +64,17 @@ export default async function CategoryPage({ params }) {
   const { slug } = await params;
   
   let dbBlogs = [];
+  let feedAd = null;
+  let sidebarSponsor = null;
+  let sidebarAd = { adClient: null };
   try {
-    const res = await getBlogs({ limit: 100 });
+    const [res, cms] = await Promise.all([getBlogs({ limit: 100 }), getCmsConfig().catch(() => null)]);
     dbBlogs = res.blogs || [];
+    feedAd = adSpot(cms, "feed");
+    // Same sidebar ad as the home page
+    sidebarSponsor = (cms?.sponsors || []).find((s) => s.isActive && (s.slot === "sidebar" || s.slot === "all")) || null;
+    const ads = adsenseFrom(cms);
+    if (ads.enabled && ads.slots.sidebar) sidebarAd = { adClient: ads.client, adSlot: ads.slots.sidebar };
   } catch (error) {
     console.error("Failed to load category page logs in SSR: ", error);
   }
@@ -76,61 +88,66 @@ export default async function CategoryPage({ params }) {
   );
 
   return (
-    <div className="py-10">
+    <div className="pt-4 pb-10 sm:py-10">
       <Container>
         {/* Breadcrumb */}
-        <nav className="mb-6 flex items-center gap-2 text-xs text-gray-400">
-          <Link href="/" className="hover:text-blue-600 dark:hover:text-blue-400">Home</Link>
+        <nav className="mb-3 flex items-center gap-2 text-xs text-sk-text-faint sm:mb-6">
+          <Link href="/" className="hover:text-sk-primary">Home</Link>
           <ChevronRight size={12} />
-          <Link href="/blogs" className="hover:text-blue-600 dark:hover:text-blue-400">Blogs</Link>
+          <Link href="/blogs" className="hover:text-sk-primary">Blogs</Link>
           <ChevronRight size={12} />
-          <span className="font-semibold text-gray-700 dark:text-zinc-300">{cat.name}</span>
+          <span className="font-semibold text-sk-text-muted">{cat.name}</span>
         </nav>
 
         {/* Page Header */}
-        <div className="mb-8">
-          <span className="mb-2 inline-block rounded-full bg-blue-50 dark:bg-blue-950/40 px-4 py-1 text-xs font-semibold uppercase tracking-widest text-blue-700 dark:text-blue-400">
+        <div className="mb-4 sm:mb-8">
+          <span className="mb-2 inline-block rounded-full bg-sk-primary-light px-4 py-1 text-xs font-semibold uppercase tracking-widest text-sk-primary-text">
             Category
           </span>
-          <h1 className="text-3xl font-extrabold text-gray-900 md:text-4xl dark:text-white">{cat.name}</h1>
-          <p className="mt-2 text-gray-500 dark:text-zinc-400">
+          <h1 className="text-2xl font-extrabold text-sk-text sm:text-3xl md:text-4xl">{cat.name}</h1>
+          <p className="mt-1 text-sm text-sk-text-muted sm:mt-2 sm:text-base">
             {categoryBlogs.length} article{categoryBlogs.length !== 1 ? "s" : ""} in {cat.name}
           </p>
         </div>
 
         {/* Category pills */}
-        <div className="mb-8 flex flex-wrap gap-2">
+        <ChipScroller label="Categories" activeKey={slug} className="mb-4 sm:mb-8">
           {categories.map((c) => (
             <Link
               key={c.slug}
               href={`/category/${c.slug}`}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+              aria-current={c.slug === slug ? "page" : undefined}
+              className={`shrink-0 snap-start rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                 c.slug === slug
-                  ? "bg-blue-600 text-white shadow dark:bg-blue-550"
-                  : "border border-gray-200 bg-white text-gray-600 hover:border-blue-400 hover:text-blue-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                  ? "bg-sk-primary text-white shadow"
+                  : "border border-sk-border-strong bg-sk-bg-card text-sk-text-muted hover:border-sk-primary hover:text-sk-primary"
               }`}
             >
               {c.name}
               <span className="ml-1.5 opacity-70">({c.count})</span>
             </Link>
           ))}
-        </div>
+        </ChipScroller>
 
         {/* Main layout */}
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_300px]">
           {/* Blog grid */}
           <div>
             {categoryBlogs.length > 0 ? (
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                {categoryBlogs.map((blog) => (
-                  <BlogCard key={blog._id || blog.id} blog={blog} />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-6">
+                {categoryBlogs.map((blog, i) => (
+                  <Fragment key={blog._id || blog.id}>
+                    <BlogCard blog={blog} featured={i === 0} />
+                    {/* One sponsored card, after the 4th post */}
+                    {categoryBlogs.length >= 3 && i === Math.min(3, categoryBlogs.length - 1) && <AdSpot spot={feedAd} variant="card" />}
+                  </Fragment>
                 ))}
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 py-20 text-center dark:border-zinc-800">
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-sk-border py-20 text-center">
                 <span className="text-4xl">📂</span>
-                <p className="mt-4 font-semibold text-gray-700 dark:text-zinc-300">No posts in this category yet</p>
-                <Link href="/blogs" className="mt-4 rounded-full bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                <p className="mt-4 font-semibold text-sk-text">No posts in this category yet</p>
+                <Link href="/blogs" className="mt-4 rounded-full bg-sk-primary px-5 py-2 text-sm font-semibold text-white hover:bg-sk-primary-hover">
                   Browse All Posts
                 </Link>
               </div>
@@ -138,8 +155,8 @@ export default async function CategoryPage({ params }) {
           </div>
 
           {/* Sidebar */}
-          <div className="lg:sticky lg:top-20 lg:self-start">
-            <Sidebar blogs={dbBlogs} />
+          <div className="hidden lg:sticky lg:top-20 lg:block lg:self-start">
+            <Sidebar blogs={dbBlogs} sponsor={sidebarSponsor} ad={sidebarAd} />
           </div>
         </div>
       </Container>

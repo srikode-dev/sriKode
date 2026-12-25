@@ -9,6 +9,10 @@ import GlobalLoader from "@/components/shared/GlobalLoader";
 import TrafficTracker from "@/components/shared/TrafficTracker";
 import { getCmsConfig, adsenseFrom } from "@/lib/api";
 import { SITE_URL } from "@/lib/site";
+import FestiveBar from "@/components/shared/FestiveBar";
+import { activeEvent } from "@/lib/festivals";
+import { adSpot } from "@/lib/ads";
+import FooterAd from "@/components/layout/FooterAd";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -77,15 +81,24 @@ export const metadata = {
 export default async function RootLayout({ children }) {
   let theme = null;
   let adsense = adsenseFrom(null);
+  let festiveOn = true;
+  let festiveEvents = [];
+  let footerSpot = null;
   try {
     const cms = await getCmsConfig();
     adsense = adsenseFrom(cms);
+    footerSpot = adSpot(cms, "aboveFooter");
+    festiveOn = cms?.festive?.enabled !== false;
+    festiveEvents = cms?.festive?.events || [];
     if (cms?.theme) {
       theme = cms.theme;
     }
   } catch (err) {
     // Graceful fallback to default CSS theme
   }
+
+  // Festival greeting bar: festivals and their dates are set in the admin (Site Settings → Festivals)
+  const festival = festiveOn ? activeEvent(festiveEvents) : null;
 
   const primaryColor = theme?.primaryColor || "#2563eb";
   const primaryHover = theme?.primaryHover || "#1d4ed8";
@@ -130,7 +143,7 @@ export default async function RootLayout({ children }) {
                 --sk-primary: ${primaryColor} !important;
                 --sk-primary-hover: ${primaryHover} !important;
                 --sk-primary-light: ${primaryLight.startsWith('#') ? `${primaryLight}25` : primaryLight} !important;
-                --sk-primary-text: ${primaryText} !important;
+                --sk-primary-text: color-mix(in srgb, ${primaryText} 40%, white) !important;
                 --primary: var(--sk-primary) !important;
                 --primary-hover: var(--sk-primary-hover) !important;
               }
@@ -145,8 +158,10 @@ export default async function RootLayout({ children }) {
               <GlobalLoader />
             </Suspense>
             <TrafficTracker />
+            <FestiveBar festival={festival} />
             <Header />
             <main className="min-h-screen">{children}</main>
+            <FooterAd spot={footerSpot} />
             <Footer />
           </SmoothScrollProvider>
         </ThemeProvider>

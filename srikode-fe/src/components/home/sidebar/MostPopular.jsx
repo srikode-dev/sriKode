@@ -20,9 +20,10 @@ export default function MostPopular({ blogs = [] }) {
         </h3>
       </div>
 
-      <ul className="divide-y divide-sk-border px-4 py-2">
+      {/* Phones: a row you swipe sideways; desktop: a list */}
+      <ul className="no-scrollbar flex snap-x scroll-px-3 gap-3 overflow-x-auto p-3 lg:block lg:divide-y lg:divide-sk-border lg:overflow-visible lg:px-4 lg:py-2">
         {popular.map((blog) => (
-          <li key={blog._id || blog.id} className="group py-3">
+          <li key={blog._id || blog.id} className="group w-64 shrink-0 snap-start rounded-lg border border-sk-border p-2 lg:w-auto lg:rounded-none lg:border-0 lg:px-0 lg:py-3">
             <Link href={`/blog/${blog.slug}`} className="flex items-start gap-3">
               {/* Thumbnail */}
               <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg">

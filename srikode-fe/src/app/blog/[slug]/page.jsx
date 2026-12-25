@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import { formatDate } from "@/data";
 import { getBlogs, getBlogBySlug, getCmsConfig, adsenseFrom, authorFor } from "@/lib/api";
+import { adSpot, wordCount, LONG_POST_WORDS } from "@/lib/ads";
+import AdSpot from "@/components/shared/AdSpot";
 import Container from "@/components/shared/Container";
 import FitImage from "@/components/shared/FitImage";
 import Sidebar from "@/components/home/sidebar/Sidebar";
@@ -20,6 +22,11 @@ import BlogFaq from "@/components/blog/BlogFaq";
 import SocialShare from "@/components/blog/SocialShare";
 import AuthorBio from "@/components/blog/AuthorBio";
 import AdBanner from "@/components/shared/AdBanner";
+import SaveButton from "@/components/shared/SaveButton";
+import ReadingTracker from "@/components/blog/ReadingTracker";
+import HelpfulVote from "@/components/blog/HelpfulVote";
+import PathNav from "@/components/blog/PathNav";
+import { pathFor } from "@/lib/paths";
 import { SITE_URL } from "@/lib/site";
 
 export async function generateStaticParams() {
@@ -127,10 +134,18 @@ export default async function BlogDetailPage({ params, searchParams }) {
   const inArticleSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'inArticle' || s.slot === 'all')));
   const preCommentsSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'footer' || s.slot === 'all')));
   const sidebarSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'sidebar' || s.slot === 'all')));
+  // Newer spots: only when set up in the admin, and never on posts with ads switched off
+  const postAds = blog.adsEnabled !== false;
+  const midSpot = postAds && wordCount(blog.content) >= LONG_POST_WORDS ? adSpot(cmsConfig, "midArticle") : null;
+  const endSpot = postAds ? adSpot(cmsConfig, "endOfPost") : null;
+  const stickySpot = postAds ? adSpot(cmsConfig, "sidebarSticky") : null;
 
   // Related posts: the ones picked in the admin first, then the closest matches
   // (same category, shared tags, newest first), so every post links to 3 others.
   const relatedBlogs = pickRelated(blog, dbBlogs, 3);
+  // The learning path this post belongs to (its category, read in publishing order)
+  const path = pathFor(blog, dbBlogs);
+  const savable = { slug: blog.slug, title: blog.title, coverImage: blog.coverImage || "", category: blog.category || "", readingTime: blog.readingTime || "" };
 
   // Dynamically generate table of contents items from headings inside the article content
   const tocItems = blog.content
@@ -174,6 +189,7 @@ export default async function BlogDetailPage({ params, searchParams }) {
     <>
       {/* ── Reading Progress Bar fixed at top ── */}
       <ReadingProgressBar />
+      <ReadingTracker post={savable} />
 
       <script
         type="application/ld+json"
@@ -184,10 +200,10 @@ export default async function BlogDetailPage({ params, searchParams }) {
           the <nav>/<aside>/<footer> parts (ads, share bars, sidebar, related, comments) */}
       <article>
       {/* ── Breadcrumb & Title Area ── */}
-      <header className="pt-4 pb-8 border-b border-sk-border">
+      <header className="pt-3 pb-5 border-b border-sk-border sm:pt-4 sm:pb-8">
         <Container>
           {/* Breadcrumbs */}
-          <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-xs text-sk-text-faint font-medium">
+          <nav aria-label="Breadcrumb" className="mb-3 flex sm:mb-6 items-center gap-2 text-xs text-sk-text-faint font-medium">
             <Link href="/" className="hover:text-sk-primary transition-colors">Home</Link>
             <ChevronRight size={12} />
             <Link href="/blogs" className="hover:text-sk-primary transition-colors">Blogs</Link>
@@ -213,7 +229,7 @@ export default async function BlogDetailPage({ params, searchParams }) {
                 )}
               </div>
 
-              <h1 className="mt-3 text-3xl font-black leading-tight tracking-tight text-sk-text sm:text-4xl md:text-5xl">
+              <h1 className="mt-2.5 text-[1.75rem] font-black leading-tight tracking-tight text-sk-text sm:mt-3 sm:text-4xl md:text-5xl">
                 {blog.title}
               </h1>
             </div>
@@ -229,14 +245,14 @@ export default async function BlogDetailPage({ params, searchParams }) {
       </header>
 
       {/* ── Body ── */}
-      <div className="py-10">
+      <div className="pt-4 pb-8 sm:py-10">
         <Container>
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_300px]">
 
             {/* ── Left: Article ── */}
             <div className="min-w-0">
               {/* Author / Meta Bar */}
-              <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-sk-border pb-6 text-sm text-sk-text-muted">
+              <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-sk-border pb-4 text-xs text-sk-text-muted sm:mb-6 sm:gap-x-5 sm:gap-y-3 sm:pb-6 sm:text-sm">
                 <div className="flex items-center gap-2">
                   <User size={14} className="text-sk-text-faint" />
                   <span className="font-semibold text-sk-text">{author.name || "SriKode"}</span>
@@ -256,7 +272,7 @@ export default async function BlogDetailPage({ params, searchParams }) {
               </div>
 
               {/* Cover Image Card */}
-              <figure className="w-full overflow-hidden rounded-2xl bg-sk-bg-subtle shadow-xs border border-sk-border mb-8">
+              <figure className="w-full overflow-hidden rounded-xl bg-sk-bg-subtle shadow-xs border border-sk-border mb-5 sm:mb-8 sm:rounded-2xl">
                 {/* Natural aspect ratio so the uploaded cover is never cropped */}
                 <Image
                   src={blog.coverImage || "/placeholder-banner.webp"}
@@ -271,24 +287,29 @@ export default async function BlogDetailPage({ params, searchParams }) {
               </figure>
 
               {/* Excerpt lead */}
-              <p className="mb-8 text-lg leading-relaxed text-sk-text-muted border-l-4 border-sk-primary pl-5 italic">
+              <p className="mb-5 text-base leading-relaxed text-sk-text-muted border-l-4 border-sk-primary pl-4 italic sm:mb-8 sm:pl-5 sm:text-lg">
                 {blog.excerpt}
               </p>
 
               {/* Top Social Share Bar */}
-              <aside aria-label="Share this post" className="mb-8">
+              <aside aria-label="Share this post" className="mb-6 flex flex-wrap items-center gap-2 sm:mb-8 sm:gap-3">
                 <SocialShare title={blog.title} slug={blog.slug} />
+                <SaveButton post={savable} variant="pill" />
               </aside>
 
               {/* Table of Contents (mobile) */}
               {tocItems.length > 0 && (
-                <nav aria-label="Table of contents" className="mb-8 lg:hidden">
+                <nav aria-label="Table of contents" className="mb-6 lg:hidden sm:mb-8">
                   <TableOfContents items={tocItems} />
                 </nav>
               )}
 
               {/* Article body */}
-              <ArticleContent content={blog.content} toc={tocItems} />
+              <ArticleContent
+                content={blog.content}
+                toc={tocItems}
+                midAd={midSpot && <AdSpot spot={midSpot} />}
+              />
 
               {/* Mid-Article In-Content Ad Banner Slot */}
               {blog.adsEnabled !== false && (
@@ -368,26 +389,38 @@ export default async function BlogDetailPage({ params, searchParams }) {
               )}
 
               {/* Everything below is post chrome, not article text */}
+              {/* End of the post text (reading progress is measured up to here) */}
+              <div id="sk-article-end" aria-hidden="true" />
+
               <footer>
+              {/* ── Was this helpful? ── */}
+              <HelpfulVote slug={blog.slug} />
+
+              {/* ── End-of-post ad (readers who got this far) ── */}
+              <AdSpot spot={endSpot} />
+
+              {/* ── Learning path this post is part of ── */}
+              {path && <PathNav path={path} slug={blog.slug} />}
+
               {/* ── Author Bio Box ── */}
               <AuthorBio author={author} />
 
               {/* Bottom Social Share Bar */}
-              <aside aria-label="Share this post" className="my-8">
+              <aside aria-label="Share this post" className="my-6 sm:my-8">
                 <SocialShare title={blog.title} slug={blog.slug} />
               </aside>
 
               {/* Prev / Next navigation */}
-              <nav aria-label="More posts" className="mt-10 grid grid-cols-1 gap-4 border-t border-sk-border pt-8 sm:grid-cols-2">
+              <nav aria-label="More posts" className="mt-6 grid grid-cols-2 gap-2 border-t border-sk-border pt-6 sm:mt-10 sm:gap-4 sm:pt-8">
                 {prevBlog ? (
                   <Link
                     href={`/blog/${prevBlog.slug}`}
-                    className="group flex items-center gap-3 rounded-xl border border-sk-border bg-sk-bg-card p-4 transition hover:border-sk-primary hover:bg-sk-primary-light/30"
+                    className="group flex items-center gap-3 rounded-xl border border-sk-border bg-sk-bg-card p-3 transition hover:border-sk-primary hover:bg-sk-primary-light/30 sm:p-4"
                   >
-                    <ArrowLeft size={18} className="shrink-0 text-sk-text-faint transition-colors group-hover:text-sk-primary" />
+                    <ArrowLeft size={18} className="hidden shrink-0 sm:block text-sk-text-faint transition-colors group-hover:text-sk-primary" />
                     <div className="min-w-0">
                       <p className="text-[10px] uppercase tracking-widest text-sk-text-faint">Previous</p>
-                      <p className="line-clamp-1 text-sm font-bold text-sk-text group-hover:text-sk-primary">
+                      <p className="line-clamp-2 text-xs font-bold sm:line-clamp-1 sm:text-sm text-sk-text group-hover:text-sk-primary">
                         {prevBlog.title}
                       </p>
                     </div>
@@ -397,15 +430,15 @@ export default async function BlogDetailPage({ params, searchParams }) {
                 {nextBlog && (
                   <Link
                     href={`/blog/${nextBlog.slug}`}
-                    className="group flex items-center justify-end gap-3 rounded-xl border border-sk-border bg-sk-bg-card p-4 text-right transition hover:border-sk-primary hover:bg-sk-primary-light/30"
+                    className="group col-start-2 flex items-center justify-end gap-3 rounded-xl border border-sk-border bg-sk-bg-card p-3 text-right transition hover:border-sk-primary hover:bg-sk-primary-light/30 sm:p-4"
                   >
                     <div className="min-w-0">
                       <p className="text-[10px] uppercase tracking-widest text-sk-text-faint">Next</p>
-                      <p className="line-clamp-1 text-sm font-bold text-sk-text group-hover:text-sk-primary">
+                      <p className="line-clamp-2 text-xs font-bold sm:line-clamp-1 sm:text-sm text-sk-text group-hover:text-sk-primary">
                         {nextBlog.title}
                       </p>
                     </div>
-                    <ArrowRight size={18} className="shrink-0 text-sk-text-faint transition-colors group-hover:text-sk-primary" />
+                    <ArrowRight size={18} className="hidden shrink-0 sm:block text-sk-text-faint transition-colors group-hover:text-sk-primary" />
                   </Link>
                 )}
               </nav>
@@ -419,18 +452,19 @@ export default async function BlogDetailPage({ params, searchParams }) {
 
               {/* Related Posts */}
               {relatedBlogs.length > 0 && (
-                <aside aria-label="Related posts" className="mt-12 border-t border-sk-border pt-10">
-                  <div className="mb-5 flex items-center gap-3">
+                <aside aria-label="Related posts" className="mt-8 border-t border-sk-border pt-6 sm:mt-12 sm:pt-10">
+                  <div className="mb-3 flex items-center gap-3 sm:mb-5">
                     <span className="h-4 w-1 rounded-full bg-sk-primary" />
-                    <h2 className="text-lg font-bold uppercase tracking-widest text-sk-text">Related Posts</h2>
+                    <h2 className="text-base font-bold sm:text-lg uppercase tracking-widest text-sk-text">Related Posts</h2>
                   </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  {/* Phones: compact rows (picture beside the title); larger screens: three cards */}
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-4">
                     {relatedBlogs.map((rb) => (
-                      <Link key={rb._id || rb.id} href={`/blog/${rb.slug}`} className="group block overflow-hidden rounded-xl border border-sk-border bg-sk-bg-card shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-                        <div className="relative aspect-video overflow-hidden">
+                      <Link key={rb._id || rb.id} href={`/blog/${rb.slug}`} className="group flex gap-3 overflow-hidden rounded-xl border border-sk-border bg-sk-bg-card p-2 shadow-sm transition hover:-translate-y-1 hover:shadow-md sm:block sm:p-0">
+                        <div className="relative aspect-video w-28 shrink-0 self-center overflow-hidden rounded-lg sm:w-auto sm:rounded-none">
                           <FitImage src={rb.coverImage || "/placeholder-banner.webp"} alt={rb.title} className="transition-transform duration-500 group-hover:scale-105" sizes="300px" />
                         </div>
-                        <div className="p-3">
+                        <div className="min-w-0 py-0.5 sm:p-3">
                           <span className="text-[10px] font-semibold uppercase text-sk-primary">{rb.category}</span>
                           <p className="mt-1 line-clamp-2 text-sm font-bold text-sk-text group-hover:text-sk-primary">{rb.title}</p>
                           <p className="mt-1 text-[11px] text-sk-text-faint">{formatDate(rb.createdAt)}</p>
@@ -449,13 +483,15 @@ export default async function BlogDetailPage({ params, searchParams }) {
             </div>
 
             {/* ── Right: Sticky Sidebar ── */}
-            <aside className="lg:sticky lg:top-20 lg:self-start">
+            <aside className="hidden lg:sticky lg:top-20 lg:block lg:self-start">
               {/* Table of Contents (desktop) */}
               {tocItems.length > 0 && (
                 <div className="mb-6 hidden lg:block">
                   <TableOfContents items={tocItems} />
                 </div>
               )}
+              {/* Sits under the contents list, which stays in view while reading (desktop only) */}
+              <AdSpot spot={stickySpot} variant="box" className="mb-6 hidden lg:block" />
               <Sidebar blogs={dbBlogs} sponsor={sidebarSponsor} ad={adUnit("sidebar")} />
             </aside>
           </div>
