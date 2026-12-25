@@ -32,8 +32,12 @@ export const splitBlogSources = (rawText) => {
     while (k >= 0 && !lines[k].trim()) k--;
     return k >= 0 ? lines[k].trim() : null;
   };
+  let inFence = false;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
+    // Example frontmatter inside a code block is part of the post, not the start of a new one
+    if (/^(```|~~~)/.test(line)) inFence = !inFence;
+    if (inFence) continue;
     if (line === "---") {
       let j = i + 1;
       while (j < lines.length && !lines[j].trim()) j++;
