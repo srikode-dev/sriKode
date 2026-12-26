@@ -50,7 +50,8 @@
       "body-parser": "^2.4.0",
       "semver": "^7.8.6",
       "brace-expansion": "^5.0.12",
-      "sanitize-html>htmlparser2": "^10.1.0"
+      "sanitize-html>htmlparser2": "^10.1.0",
+      "nodemon>minimatch": "^11.0.8"
     }
   },
   "engines": {

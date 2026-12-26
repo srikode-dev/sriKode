@@ -12,5 +12,10 @@
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "shell-quote": "^1.12.0"
+    }
   }
 }
