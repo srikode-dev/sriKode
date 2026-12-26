@@ -270,7 +270,13 @@ export const scheduleApi = {
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
     return Array.isArray(data) ? data.length : 0;
   },
-  pause: async () => (await axiosInstance.post("/blogs/admin/scheduled/pause")).data,
-  resume: async () => (await axiosInstance.post("/blogs/admin/scheduled/resume")).data,
+  /** time: "HH:mm" to pause or resume only that slot; leave out for all. */
+  pause: async (time) => (await axiosInstance.post("/blogs/admin/scheduled/pause", time ? { time } : {})).data,
+  resume: async (time) => (await axiosInstance.post("/blogs/admin/scheduled/resume", time ? { time } : {})).data,
+  /** Moves upcoming posts by days (negative = earlier), keeping their time of day. */
+  shift: async (days, time) => (await axiosInstance.post("/blogs/admin/scheduled/shift", { days, ...(time ? { time } : {}) })).data,
+  /** Re-plans the queue in order into the given daily times from start ("YYYY-MM-DD"). */
+  spread: async ({ start, times, includePaused }) =>
+    (await axiosInstance.post("/blogs/admin/scheduled/spread", { start, times, includePaused })).data,
   deleteAll: async () => (await axiosInstance.post("/blogs/admin/scheduled/delete-all", { confirm: "DELETE" })).data,
 };

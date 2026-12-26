@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import axiosInstance from "../api/axiosInstance.js";
 import useBlogStore from "../store/blogStore.js";
 import StartFreshPanel from "../components/StartFreshPanel.jsx";
+import MoveQueuePanel from "../components/MoveQueuePanel.jsx";
 import {
   parseBlogSources,
   slugifyTitle,
@@ -52,6 +53,7 @@ const STATUS_LABELS = {
 
 export default function BulkImport() {
   const { blogs, fetchBlogs } = useBlogStore();
+  const [queueVersion, setQueueVersion] = useState(0); // bumps after queue changes so the side panels re-read their counts
   const navigate = useNavigate();
   const [rawText, setRawText] = useState("");
   const [items, setItems] = useState([]);
@@ -579,7 +581,8 @@ export default function BulkImport() {
             </Link>
           </div>
 
-          <StartFreshPanel disabled={running} onChange={() => fetchBlogs()} />
+          <StartFreshPanel key={`fresh-${queueVersion}`} disabled={running} onChange={() => { fetchBlogs(); setQueueVersion((v) => v + 1); }} />
+          <MoveQueuePanel blogs={blogs} disabled={running} onChange={() => { fetchBlogs(); setQueueVersion((v) => v + 1); }} />
         </div>
       </div>
     </div>

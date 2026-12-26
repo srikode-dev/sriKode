@@ -1,3 +1,4 @@
+import Flag from "../components/ui/Flag.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -33,6 +34,7 @@ import EmptyState from "../components/ui/EmptyState.jsx";
 import { Skeleton, SkeletonCards, SkeletonPanel, SkeletonRows } from "../components/ui/Skeleton.jsx";
 
 const CATEGORY_COLOURS = ["#3b82f6", "#6366f1", "#8b5cf6", "#06b6d4", "#10b981", "#f59e0b", "#ec4899", "#64748b"];
+const TOP_CATEGORIES = 6;
 
 const sum = (rows, key) => rows.reduce((n, r) => n + (Number(r[key]) || 0), 0);
 
@@ -119,6 +121,7 @@ export default function Dashboard() {
     return dates.length ? new Date(Math.min(...dates)) : null;
   }, [email]);
 
+  const [showAllCats, setShowAllCats] = useState(false);
   const demographicList = useMemo(() => {
     const raw = demographics?.countryViews || [];
     const total = raw.reduce((n, item) => n + (Number(item.views) || 0), 0) || summary.totalViews || 1;
@@ -257,7 +260,7 @@ export default function Dashboard() {
           <SkeletonPanel height="h-40" />
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-3 lg:items-start">
+        <div className="grid gap-5 lg:grid-cols-3">
           <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
             <SectionTitle icon={TrendingUp} link={{ to: "/blogs", label: "Manage posts" }}>Most read</SectionTitle>
             {popularPosts.length === 0 ? (
@@ -302,15 +305,17 @@ export default function Dashboard() {
             )}
           </div>
 
-          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          {/* Same height as Most read on wide screens: the card fills the row and its list scrolls inside */}
+          <div className="relative min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm max-lg:p-5">
+           <div className="flex flex-col lg:absolute lg:inset-0 lg:p-5">
             <SectionTitle icon={Tags}>Categories</SectionTitle>
             {categories.length === 0 ? (
               <EmptyState compact icon={Tags} title="No categories yet" text="Categories appear once posts have one." />
             ) : (
               <>
-                <ul className="space-y-3">
+                <ul className={`space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2 ${showAllCats ? "max-lg:max-h-80 max-lg:overflow-y-auto max-lg:pr-2" : ""}`}>
                   {[...categories].sort((a, b) => b.count - a.count).map((c, i) => (
-                    <li key={c.name}>
+                    <li key={c.name} className={!showAllCats && i >= TOP_CATEGORIES ? "max-lg:hidden" : ""}>
                       <div className="flex items-center justify-between gap-2 text-sm">
                         <span className="flex min-w-0 items-center gap-2 font-semibold text-slate-600">
                           <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: CATEGORY_COLOURS[i % CATEGORY_COLOURS.length] }} />
@@ -326,11 +331,21 @@ export default function Dashboard() {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-400">
-                  {categories.length} categories across {summary.totalBlogs} posts
-                </p>
+                <div className="mt-4 flex shrink-0 items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-400">
+                  <span>{categories.length} categories across {summary.totalBlogs} posts</span>
+                  {categories.length > TOP_CATEGORIES && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllCats((v) => !v)}
+                      className="shrink-0 font-bold text-blue-600 hover:underline lg:hidden"
+                    >
+                      {showAllCats ? "Show top 6" : `Show all ${categories.length}`}
+                    </button>
+                  )}
+                </div>
               </>
             )}
+           </div>
           </div>
         </div>
       )}
@@ -366,7 +381,7 @@ export default function Dashboard() {
                 <div>
                   <div className="mb-2 flex items-center justify-between">
                     <span className="flex h-5 w-5 items-center justify-center rounded-md border border-slate-200 bg-white text-[10px] font-bold text-slate-600">#{c.rank}</span>
-                    <span className="text-xl">{c.flag}</span>
+                    <Flag code={c.code} size={28} />
                   </div>
                   <p className="truncate text-sm font-bold text-slate-800 transition group-hover:text-blue-600">{c.name}</p>
                   <p className="mt-0.5 text-xs font-medium text-slate-400">{c.continent}</p>

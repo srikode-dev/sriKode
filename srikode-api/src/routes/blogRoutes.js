@@ -25,6 +25,8 @@ import {
   backupUpcoming,
   pauseAllScheduled,
   resumeAllScheduled,
+  shiftUpcoming,
+  spreadUpcoming,
   deleteAllUpcoming
 } from "../controllers/scheduleAdminController.js";
 import { checkDraft, checkOverview } from "../controllers/contentCheckController.js";
@@ -345,6 +347,36 @@ router.post("/admin/scheduled/pause", pauseAllScheduled);
  *         description: "{ resumed: number, overdue: [] }"
  */
 router.post("/admin/scheduled/resume", resumeAllScheduled);
+
+/**
+ * @swagger
+ * /blogs/admin/scheduled/shift:
+ *   post:
+ *     summary: Move upcoming posts by a number of days
+ *     description: "Body { days, time? }. Keeps each post's time of day; with time, only that slot moves. Paused posts move and stay paused."
+ *     tags: [Blogs]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: "{ moved: number, skipped: [] }"
+ */
+router.post("/admin/scheduled/shift", shiftUpcoming);
+
+/**
+ * @swagger
+ * /blogs/admin/scheduled/spread:
+ *   post:
+ *     summary: Re-plan the queue into the chosen daily slots
+ *     description: "Body { start: YYYY-MM-DD, times: [HH:mm], includePaused? }. Keeps the current order, fills each chosen time day after day."
+ *     tags: [Blogs]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: "{ moved: number, first, last }"
+ */
+router.post("/admin/scheduled/spread", spreadUpcoming);
 
 /**
  * @swagger

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Download, PauseCircle, PlayCircle, Trash2, Loader2, RotateCcw, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { scheduleApi, formatIst } from "../utils/bulkImport.js";
+import { slotsApi, timeLabel } from "../utils/publishSlots.js";
 
 /**
  * Start Fresh tools for upcoming (scheduled or paused, not yet live) posts:
@@ -14,6 +15,7 @@ export default function StartFreshPanel({ onChange, disabled = false }) {
   const [confirming, setConfirming] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [backedUp, setBackedUp] = useState(false);
+  const [slotNames, setSlotNames] = useState({}); // "10:00" -> "Morning"
 
   const refresh = useCallback(async () => {
     try {
@@ -28,6 +30,10 @@ export default function StartFreshPanel({ onChange, disabled = false }) {
     scheduleApi
       .summary()
       .then((data) => alive && setSummary(data))
+      .catch(() => {});
+    slotsApi
+      .get()
+      .then((slots) => alive && setSlotNames(Object.fromEntries((slots || []).map((s) => [s.time, s.name]))))
       .catch(() => {});
     return () => {
       alive = false;
@@ -54,20 +60,26 @@ export default function StartFreshPanel({ onChange, disabled = false }) {
       toast.success(`Backup of ${count} post(s) downloaded. Upload it on Bulk Import to restore them.`);
     });
 
-  const handlePause = () =>
-    run("pause", async () => {
-      const { paused } = await scheduleApi.pause();
-      toast.success(`${paused} post(s) paused. Nothing will go live until you resume.`);
+  const slotLabel = (time) => (slotNames[time] ? `${slotNames[time]} (${timeLabel(time)})` : timeLabel(time));
+
+  const handlePause = (time) =>
+    run(time ? `pause-${time}` : "pause", async () => {
+      const { paused } = await scheduleApi.pause(time);
+      toast.success(
+        time
+          ? `${paused} post(s) in the ${slotLabel(time)} slot paused. The other slots keep going.`
+          : `${paused} post(s) paused. Nothing will go live until you resume.`
+      );
     });
 
-  const handleResume = () =>
-    run("resume", async () => {
-      const { resumed, overdue } = await scheduleApi.resume();
+  const handleResume = (time) =>
+    run(time ? `resume-${time}` : "resume", async () => {
+      const { resumed, overdue } = await scheduleApi.resume(time);
       toast.success(`${resumed} post(s) back on their original schedule.`);
       if (overdue?.length) {
         toast.warning(
           `${overdue.length} paused post(s) are past their time and stay paused so they don't all go live at once: ` +
-            overdue.map((b) => `"${b.title}"`).join(", ") + ". Reschedule them in the editor.",
+            overdue.map((b) => `"${b.title}"`).join(", ") + ". Give them new dates in the Calendar, or use Move the queue.",
           { duration: 12000 }
         );
       }
@@ -92,7 +104,7 @@ export default function StartFreshPanel({ onChange, disabled = false }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Start Fresh</h3>
+        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Pause &amp; back up</h3>
         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-50 text-slate-600 border border-slate-200">
           <RotateCcw className="h-3 w-3" /> {scheduled} scheduled{paused ? ` · ${paused} paused` : ""}
         </span>
@@ -112,14 +124,52 @@ export default function StartFreshPanel({ onChange, disabled = false }) {
           Download backup (.json)
         </button>
 
+        {summary?.bySlot?.length > 1 && (
+          <div className="rounded-xl border border-slate-200 p-2.5">
+            <p className="mb-2 px-0.5 text-[11px] font-semibold text-slate-500">One slot at a time</p>
+            <ul className="space-y-1.5">
+              {summary.bySlot.map((s) => (
+                <li key={s.time} className="flex items-center gap-2 rounded-lg bg-slate-50/70 px-2.5 py-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-bold text-slate-700">{slotLabel(s.time)}</p>
+                    <p className="text-[10px] text-slate-500">
+                      {s.scheduled} scheduled{s.paused ? ` · ${s.paused} paused` : ""}
+                    </p>
+                  </div>
+                  {s.scheduled > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handlePause(s.time)}
+                      disabled={locked}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                    >
+                      {busy === `pause-${s.time}` ? <Loader2 className="h-3 w-3 animate-spin" /> : <PauseCircle className="h-3 w-3" />} Pause
+                    </button>
+                  )}
+                  {s.paused > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handleResume(s.time)}
+                      disabled={locked}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                    >
+                      {busy === `resume-${s.time}` ? <Loader2 className="h-3 w-3 animate-spin" /> : <PlayCircle className="h-3 w-3" />} Resume
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {scheduled > 0 && (
-          <button type="button" onClick={handlePause} disabled={locked} className={`${btn} border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800`}>
+          <button type="button" onClick={() => handlePause()} disabled={locked} className={`${btn} border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800`}>
             {busy === "pause" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PauseCircle className="h-3.5 w-3.5" />}
             Pause all scheduled ({scheduled})
           </button>
         )}
         {paused > 0 && (
-          <button type="button" onClick={handleResume} disabled={locked} className={`${btn} border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800`}>
+          <button type="button" onClick={() => handleResume()} disabled={locked} className={`${btn} border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800`}>
             {busy === "resume" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PlayCircle className="h-3.5 w-3.5" />}
             Resume paused ({paused})
           </button>
@@ -177,7 +227,7 @@ export default function StartFreshPanel({ onChange, disabled = false }) {
       </div>
 
       <p className="text-[11px] text-slate-400 leading-relaxed">
-        Pause keeps every post and its time; Resume puts them back. To restore from a backup, upload the .json file on this page.
+        Pause keeps every post and its time; Resume puts them back. Posts whose day passed while paused stay paused. To restore from a backup, upload the .json file on this page.
       </p>
     </div>
   );

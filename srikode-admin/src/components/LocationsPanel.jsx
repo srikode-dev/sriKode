@@ -3,6 +3,7 @@ import { ComposableMap, Geographies, Geography, ZoomableGroup, Sphere, Graticule
 import { Globe, Loader2, Plus, Minus, RotateCcw, ShieldCheck } from "lucide-react";
 import axiosInstance from "../api/axiosInstance.js";
 import { getCountryInfo, findCountryDataByGeo } from "../utils/countryData.js";
+import Flag from "./ui/Flag.jsx";
 
 // World map shapes, bundled in the public folder so the map loads instantly
 const LOCAL_GEO_URL = "/countries-110m.json";
@@ -237,7 +238,7 @@ export default function LocationsPanel() {
               {hoveredCountry && (
                 <div className="pointer-events-none absolute bottom-4 left-4 rounded-xl border border-slate-700 bg-slate-900/90 p-3 shadow-2xl backdrop-blur-md text-white z-10 transition-all animate-in fade-in">
                   <div className="flex items-center gap-2">
-                    <span className="text-xl">{hoveredCountry.countryData?.flag || "🌐"}</span>
+                    <Flag code={hoveredCountry.countryData?.code} size={24} />
                     <div>
                       <p className="text-sm font-bold text-white leading-tight">
                         {hoveredCountry.countryData?.name || hoveredCountry.geo.properties.name}
@@ -327,7 +328,7 @@ export default function LocationsPanel() {
                           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-600 shadow-2xs">
                             #{c.rank}
                           </span>
-                          <span className="text-base shrink-0">{c.flag}</span>
+                          <Flag code={c.code} />
                           <span className="text-sm font-bold text-slate-700 truncate group-hover:text-blue-600 transition">
                             {c.name}
                           </span>
@@ -367,7 +368,7 @@ export default function LocationsPanel() {
                           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-600 shadow-2xs">
                             #{c.rank}
                           </span>
-                          <span className="text-base shrink-0">{c.flag}</span>
+                          <Flag code={c.countryCode} />
                           <div className="min-w-0">
                             <span className="text-sm font-bold text-slate-700 truncate group-hover:text-blue-600 transition block">
                               {c.city}

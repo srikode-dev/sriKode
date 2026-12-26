@@ -15,11 +15,14 @@ import {
   X,
   CalendarClock,
   Search,
-  FolderUp
+  FolderUp,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 import { toast } from "sonner";
 import { imageStudioApi, uploadImageFile, expectedImageName, matchImageFiles, formatIst } from "../utils/bulkImport.js";
 
+const PAGE_SIZE = 10; // posts per page
 const keyOf = (post, slot) => `${post.blogId}:${slot.slot}`;
 const labelOf = (slot) => (slot.kind === "cover" ? "Cover" : `Figure ${slot.figure}`);
 // Small previews load much faster than full images (ImageKit resizes on the fly)
@@ -47,6 +50,15 @@ export default function ImageStudio() {
   const bulkInputRef = useRef(null);
   const fileInputRef = useRef(null);
   const pickForKey = useRef(null);
+  const listTopRef = useRef(null);
+  const [page, setPage] = useState(1);
+  // Back to page 1 whenever the search or the Missing/All switch changes
+  const listKey = `${show}|${query.trim().toLowerCase()}`;
+  const [lastListKey, setLastListKey] = useState(listKey);
+  if (lastListKey !== listKey) {
+    setLastListKey(listKey);
+    setPage(1);
+  }
 
   useEffect(() => {
     let alive = true;
@@ -68,6 +80,16 @@ export default function ImageStudio() {
   // Flat order of cards, used to jump to the next empty one after an image is added
   const order = useMemo(() => posts.flatMap((p) => p.slots.map((s) => ({ key: keyOf(p, s), post: p, slot: s }))), [posts]);
   const byKey = useMemo(() => Object.fromEntries(order.map((o) => [o.key, o])), [order]);
+
+  // Pages of PAGE_SIZE posts (search and "Add files by name" still look at every post)
+  const pageCount = Math.max(1, Math.ceil(posts.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount);
+  const pagePosts = posts.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageOfPost = useMemo(() => Object.fromEntries(posts.map((p, i) => [p.blogId, Math.floor(i / PAGE_SIZE) + 1])), [posts]);
+  const goToPage = (n) => {
+    setPage(Math.min(Math.max(1, n), pageCount));
+    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const unsaved = Object.entries(staged).filter(([, v]) => v.state === "staged" || v.state === "error");
   const unsavedCount = unsaved.length;
@@ -97,10 +119,15 @@ export default function ImageStudio() {
         const idx = order.findIndex((o) => o.key === key);
         const next = order.slice(idx + 1).find((o) => !o.slot.url && !staged[o.key]);
         setSelected(next ? next.key : key);
-        if (next) document.getElementById(`slot-${next.key}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (next) {
+          // The next empty card may be on the next page: turn the page first, then scroll to it
+          const nextPage = pageOfPost[next.post.blogId];
+          if (nextPage && nextPage !== page) setPage(nextPage);
+          setTimeout(() => document.getElementById(`slot-${next.key}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), nextPage !== page ? 80 : 0);
+        }
       }
     },
-    [order, staged]
+    [order, staged, pageOfPost, page]
   );
 
   const unstage = (key) =>
@@ -306,7 +333,7 @@ export default function ImageStudio() {
           <Clipboard className="h-4 w-4 shrink-0 mt-0.5 text-blue-600" />
           <span>
             <b>Copy</b> a prompt → make the image in Gemini or ChatGPT → copy the image → <b>click its card and press Ctrl+V</b> (or drop a file on it). The next empty card is selected
-            automatically. Nothing is saved until you click <b>Save all</b>. Soonest post first.
+            automatically. Nothing is saved until you click <b>Save all</b>. Closest go-live date first.
           </span>
         </div>
         <div className="relative shrink-0">
@@ -347,7 +374,11 @@ export default function ImageStudio() {
           )}
         </div>
       ) : (
-        posts.map((post) => (
+        <>
+        <div ref={listTopRef} className="scroll-mt-28">
+          <Pager page={safePage} pageCount={pageCount} total={posts.length} onPage={goToPage} />
+        </div>
+        {pagePosts.map((post) => (
           <section key={post.blogId} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
@@ -502,7 +533,54 @@ export default function ImageStudio() {
               })}
             </div>
           </section>
-        ))
+        ))}
+        {pageCount > 1 && <Pager page={safePage} pageCount={pageCount} total={posts.length} onPage={goToPage} />}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Page numbers with the first, last and nearby pages; gaps shown as "…". */
+function Pager({ page, pageCount, total, onPage }) {
+  const nums = [...new Set([1, page - 1, page, page + 1, pageCount])].filter((n) => n >= 1 && n <= pageCount).sort((a, b) => a - b);
+  const items = [];
+  nums.forEach((n, i) => {
+    if (i && n - nums[i - 1] > 1) items.push(`gap-${n}`);
+    items.push(n);
+  });
+  const from = (page - 1) * PAGE_SIZE + 1;
+  const to = Math.min(total, page * PAGE_SIZE);
+  const btn = "flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-xs font-bold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40";
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-xs text-slate-500">
+        Posts <b className="text-slate-700">{from}–{to}</b> of <b className="text-slate-700">{total}</b> · page {page} of {pageCount}
+      </p>
+      {pageCount > 1 && (
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={() => onPage(page - 1)} disabled={page === 1} className={`${btn} border border-slate-200 text-slate-600 hover:bg-slate-50`} aria-label="Previous page">
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          {items.map((n) =>
+            typeof n === "string" ? (
+              <span key={n} className="px-1 text-xs text-slate-400">…</span>
+            ) : (
+              <button
+                key={n}
+                type="button"
+                onClick={() => onPage(n)}
+                aria-current={n === page ? "page" : undefined}
+                className={`${btn} ${n === page ? "bg-blue-600 text-white shadow-sm" : "border border-slate-200 text-slate-600 hover:bg-slate-50"}`}
+              >
+                {n}
+              </button>
+            )
+          )}
+          <button type="button" onClick={() => onPage(page + 1)} disabled={page === pageCount} className={`${btn} border border-slate-200 text-slate-600 hover:bg-slate-50`} aria-label="Next page">
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
       )}
     </div>
   );
