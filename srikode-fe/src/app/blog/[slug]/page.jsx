@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { headers } from "next/headers";
 import {
   Calendar, Clock, ArrowLeft, ArrowRight, Tag, User,
   Eye, ChevronRight, ExternalLink, Code2, Play, Sparkles
@@ -41,11 +40,14 @@ export async function generateStaticParams() {
   }
 }
 
-export async function generateMetadata({ params, searchParams }) {
-  const { slug } = await params;
-  const preview = (searchParams ? await searchParams : {})?.preview;
+// Built ahead of time and refreshed every 30 seconds, so this page must not read live request details
+// (search params, headers, cookies): Next.js would then fail when it rebuilds the page (DYNAMIC_SERVER_USAGE).
+// Draft previews (?preview=TOKEN) are sent by proxy.js to /blog-preview/[slug]/[token], which reuses this
+// page as an always-live route; there the token arrives as a route param.
+export async function generateMetadata({ params }) {
+  const { slug, token } = await params;
   // Draft previews must never be indexed
-  if (preview) return { title: "Preview", robots: { index: false, follow: false } };
+  if (token) return { title: "Preview", robots: { index: false, follow: false } };
   try {
     const res = await getBlogBySlug(slug);
     const blog = res.blog;
@@ -76,33 +78,19 @@ export async function generateMetadata({ params, searchParams }) {
   }
 }
 
-export default async function BlogDetailPage({ params, searchParams }) {
-  const { slug } = await params;
-  const search = searchParams ? await searchParams : {};
+export default async function BlogDetailPage({ params }) {
+  const { slug, token } = await params;
   // Signed preview token from the admin (the API checks it); empty for normal visits
-  const isPreview = typeof search?.preview === "string" && /^\d+\.[\w-]+$/.test(search.preview) ? search.preview : "";
+  const isPreview = typeof token === "string" && /^\d+\.[\w-]+$/.test(token) ? token : "";
 
   let blog = null;
   let prevBlog = null;
   let nextBlog = null;
   let dbBlogs = [];
 
-  let clientHeaders = {};
-  try {
-    const headerList = await headers();
-    clientHeaders = {
-      "x-client-country": headerList.get("x-vercel-ip-country") || headerList.get("cf-ipcountry") || "",
-      "x-client-city": headerList.get("x-vercel-ip-city") || headerList.get("cf-ipcity") || "",
-      "x-timezone": headerList.get("x-timezone") || "",
-      "x-forwarded-for": headerList.get("x-forwarded-for") || "",
-    };
-  } catch {
-    // Static generation context fallback
-  }
-
   let cmsConfig = null;
   try {
-    const res = await getBlogBySlug(slug, isPreview, clientHeaders);
+    const res = await getBlogBySlug(slug, isPreview);
     blog = res.blog;
 
     const listRes = await getAllBlogs();

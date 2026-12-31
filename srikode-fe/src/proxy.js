@@ -21,7 +21,16 @@ const POST_PATH = /^\/blog\/([^/]+)\/?$/;
 const known = new Map(); // slug -> expiry time
 const KNOWN_MS = 10 * 60 * 1000;
 
-async function postExists(slug) {
+async function postExists(slug, previewToken = "") {
+  // Draft previews are checked fresh every time (the API validates the token)
+  if (previewToken) {
+    try {
+      const res = await fetch(`${API}/blogs/post/${encodeURIComponent(slug)}?preview=${encodeURIComponent(previewToken)}`, { method: "HEAD", signal: AbortSignal.timeout(1500) });
+      return res.status !== 404;
+    } catch {
+      return true;
+    }
+  }
   const hit = known.get(slug);
   if (hit && hit > Date.now()) return true;
   try {
@@ -58,12 +67,17 @@ export async function proxy(request, event) {
   }
 
   const post = POST_PATH.exec(path);
-  if (post && !request.nextUrl.searchParams.has("preview")) {
+  // Draft preview from the admin: show it through the always-live preview route (same address in the browser)
+  const previewToken = request.nextUrl.searchParams.get("preview");
+  if (post) {
     let slug = post[1];
     try { slug = decodeURIComponent(slug); } catch { /* keep raw */ }
-    if (!(await postExists(slug))) {
+    if (!(await postExists(slug, previewToken || ""))) {
       // An unmatched path renders the site's not-found page with a real 404 status
       return NextResponse.rewrite(new URL("/__post-not-found", request.url), { status: 404 });
+    }
+    if (previewToken) {
+      return NextResponse.rewrite(new URL(`/blog-preview/${post[1]}/${encodeURIComponent(previewToken)}`, request.url));
     }
   }
   return NextResponse.next();
