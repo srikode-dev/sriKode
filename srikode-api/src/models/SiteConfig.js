@@ -44,18 +44,8 @@ const siteConfigSchema = new mongoose.Schema(
           isActive: { type: Boolean, default: true },
         }
       ],
-      default: [
-        {
-          title: "Build Faster with Modern Web Stack",
-          description: "Explore curated templates, boilerplate kits, and verified libraries for rapid React & Next.js production delivery.",
-          badge: "Featured Partner",
-          ctaText: "Explore Now →",
-          targetUrl: "https://srikode.com",
-          imageUrl: "",
-          slot: "all",
-          isActive: true,
-        }
-      ],
+      // No sample sponsor: spots stay empty until a real one is added in the admin
+      default: [],
     },
 
     // 2. Sidebar Social Card Section

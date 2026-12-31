@@ -28,6 +28,8 @@ import HelpfulVote from "@/components/blog/HelpfulVote";
 import PathNav from "@/components/blog/PathNav";
 import { pathFor } from "@/lib/paths";
 import { SITE_URL } from "@/lib/site";
+import { parseYouTube } from "@/lib/youtube";
+import YouTubePlayer from "@/components/shared/YouTubePlayer";
 
 export async function generateStaticParams() {
   try {
@@ -132,6 +134,7 @@ export default async function BlogDetailPage({ params, searchParams }) {
   const author = authorFor(blog, cmsConfig);
   const headerSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'header' || s.slot === 'all')));
   const showHeaderSponsor = blog.adsEnabled !== false && Boolean(headerSponsor);
+  const postVideo = parseYouTube(blog.videoUrl);
   const inArticleSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'inArticle' || s.slot === 'all')));
   const preCommentsSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'footer' || s.slot === 'all')));
   const sidebarSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'sidebar' || s.slot === 'all')));
@@ -319,24 +322,19 @@ export default async function BlogDetailPage({ params, searchParams }) {
                 </aside>
               )}
 
-              {/* Optional Video Walkthrough Section */}
-              {blog.videoUrl && (
+              {/* The post's YouTube video (Shorts play in a tall player) */}
+              {postVideo && (
                 <section className="mt-12 space-y-4">
                   <h3 className="text-lg font-extrabold text-sk-text flex items-center gap-2">
                     <Play className="text-red-500" size={20} fill="currentColor" />
-                    Video Walkthrough Tutorial
+                    {postVideo.isShort ? "Watch the short video" : "Video walkthrough"}
                   </h3>
-                  <div className="overflow-hidden rounded-xl border border-sk-border">
-                    <div className="relative aspect-video">
-                      <iframe
-                        src={blog.videoUrl.replace("watch?v=", "embed/")}
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                        className="absolute inset-0 h-full w-full"
-                        title="Walkthrough video"
-                      />
-                    </div>
-                  </div>
+                  <YouTubePlayer id={postVideo.id} isShort={postVideo.isShort} title={`Video: ${blog.title}`} />
+                  <p className="text-center text-xs text-sk-text-faint">
+                    <a href={postVideo.watch} target="_blank" rel="noopener noreferrer" className="font-semibold text-sk-primary hover:underline">
+                      Watch on YouTube
+                    </a>
+                  </p>
                 </section>
               )}
 

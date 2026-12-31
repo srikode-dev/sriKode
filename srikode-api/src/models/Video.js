@@ -37,6 +37,11 @@ const videoSchema = new mongoose.Schema({
     default: false,
     index: true
   },
+  // A YouTube Short (vertical, up to 3 minutes): shown in a tall player and its own row on the site
+  isShort: {
+    type: Boolean,
+    default: false
+  },
   syncedAt: {
     type: Date,
     default: Date.now

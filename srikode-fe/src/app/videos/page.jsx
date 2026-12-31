@@ -11,7 +11,8 @@ export const metadata = {
   },
 };
 
-import { getVideos, getCmsConfig } from "@/lib/api";
+import { getVideos, getCmsConfig, getAllBlogs } from "@/lib/api";
+import { parseYouTube } from "@/lib/youtube";
 
 const DEFAULT_CHANNEL = "https://www.youtube.com/@srikode";
 
@@ -21,12 +22,21 @@ export const revalidate = 300; // 5 minutes
 export default async function VideosPage() {
   let dbVideos = [];
   let cms = null;
+  let posts = [];
   try {
-    const [res, config] = await Promise.all([getVideos(), getCmsConfig()]);
+    const [res, config, blogsRes] = await Promise.all([getVideos(), getCmsConfig(), getAllBlogs().catch(() => ({ blogs: [] }))]);
     dbVideos = res.videos || [];
     cms = config;
+    posts = blogsRes?.blogs || [];
   } catch (error) {
     console.error("Failed to load videos in Next.js SSR page: ", error);
+  }
+
+  // Which post each video belongs to (the video link saved on the post in the admin)
+  const guides = {};
+  for (const p of posts) {
+    const v = parseYouTube(p.videoUrl);
+    if (v && !guides[v.id]) guides[v.id] = { slug: p.slug, title: p.title };
   }
 
   // Channel link and subscriber count come from the admin (Site Settings → Social Card / About)
@@ -87,7 +97,7 @@ export default async function VideosPage() {
         </div>
 
         {/* Client-side filter + grid */}
-        <VideoFilter videos={dbVideos} />
+        <VideoFilter videos={dbVideos} guides={guides} />
       </Container>
     </div>
   );
