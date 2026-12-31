@@ -50,10 +50,12 @@ export const syncVideosAdmin = async (req, res) => {
       return res.status(500).json(result);
     }
 
+    const subs = Number.isFinite(result.subscribers) ? ` Subscribers: ${result.subscribers.toLocaleString("en-IN")}.` : "";
     return res.status(200).json({
       success: true,
-      message: `YouTube sync complete. Synced ${result.count} videos.`,
-      count: result.count
+      message: `YouTube sync complete. Synced ${result.count} videos.${subs}`,
+      count: result.count,
+      subscribers: result.subscribers ?? null
     });
   } catch (error) {
     logger.error(`syncVideosAdmin controller error: ${error.message}`);

@@ -66,26 +66,32 @@ const siteConfigSchema = new mongoose.Schema(
           {
             platform: "Facebook",
             label: "Facebook",
-            count: "2,000",
+            count: "",
             color: "bg-[#1877F2]",
             href: "https://www.facebook.com/profile.php?id=61590879907360",
           },
           {
             platform: "Instagram",
             label: "Instagram",
-            count: "10,000",
+            count: "",
             color: "bg-gradient-to-br from-[#f9ce34] via-[#ee2a7b] to-[#6228d7]",
             href: "https://www.instagram.com/srikode.dev/",
           },
           {
             platform: "YouTube",
             label: "YouTube",
-            count: "500",
+            count: "",
             color: "bg-[#FF0000]",
             href: "https://www.youtube.com/@srikode",
           },
         ],
       },
+    },
+
+    // Filled by the YouTube sync (never edited by hand): shown on the Videos page when no count is typed in Social Card
+    youtubeStats: {
+      subscribers: { type: Number, default: null },
+      syncedAt: { type: Date, default: null },
     },
 
     // 3. Newsletter Section Content

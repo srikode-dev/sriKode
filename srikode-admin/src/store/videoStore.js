@@ -26,7 +26,7 @@ const useVideoStore = create((set) => ({
   syncYouTube: async () => {
     set({ loading: true, error: null });
     try {
-      await axiosInstance.post("/videos/admin/sync");
+      const sync = await axiosInstance.post("/videos/admin/sync");
       // Re-fetch updated list after sync
       const response = await axiosInstance.get("/videos/admin/all");
       set({
@@ -34,7 +34,7 @@ const useVideoStore = create((set) => ({
         loading: false,
         error: null
       });
-      return { success: true };
+      return { success: true, message: sync.data?.message };
     } catch (error) {
       const message = error.response?.data?.message || "YouTube API Sync failed.";
       set({ loading: false, error: message });
