@@ -1,6 +1,31 @@
 import { YOUTUBE_API_KEY, YOUTUBE_CHANNEL_ID } from "../config/envConfig.js";
 import logger from "../config/logger.js";
 import Video from "../models/Video.js";
+import SiteConfig from "../models/SiteConfig.js";
+
+/**
+ * Save the channel's subscriber count so the site can show it without anyone typing it in.
+ * Returns the number, or null if YouTube hides it or the call fails (the video sync carries on either way).
+ */
+export const syncChannelStats = async () => {
+  try {
+    const url = `https://www.googleapis.com/youtube/v3/channels?part=statistics&id=${YOUTUBE_CHANNEL_ID}&key=${YOUTUBE_API_KEY}`;
+    const data = await (await fetch(url, { signal: AbortSignal.timeout(8000) })).json();
+    const stats = data.items?.[0]?.statistics;
+    if (!stats || stats.hiddenSubscriberCount) return null;
+    const subscribers = Number(stats.subscriberCount);
+    if (!Number.isFinite(subscribers)) return null;
+    await SiteConfig.updateOne(
+      { key: "default" },
+      { $set: { "youtubeStats.subscribers": subscribers, "youtubeStats.syncedAt": new Date() } },
+      { upsert: true }
+    );
+    return subscribers;
+  } catch (error) {
+    logger.warn(`Couldn't read the channel's subscriber count: ${error.message}`);
+    return null;
+  }
+};
 
 // Helper to convert YouTube ISO 8601 duration (e.g., PT15M33S) into standard mm:ss format
 const formatDuration = (isoDuration) => {
@@ -75,6 +100,7 @@ export const syncYouTubeVideos = async () => {
     const uploadsPlaylistId = YOUTUBE_CHANNEL_ID.replace(/^HC/, "UU").replace(/^UC/, "UU");
 
     logger.info(`🔄 Syncing YouTube uploads. Playlist: ${uploadsPlaylistId}`);
+    const subscribers = await syncChannelStats();
 
     // Step 1: Fetch playlist items (latest uploads)
     const playlistUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
@@ -89,7 +115,7 @@ export const syncYouTubeVideos = async () => {
 
     const items = playlistData.items || [];
     if (items.length === 0) {
-      return { success: true, count: 0, message: "No videos found in uploads playlist." };
+      return { success: true, count: 0, subscribers, message: "No videos found in uploads playlist." };
     }
 
     // Step 2: Extract video IDs to query details (duration and views)
@@ -155,7 +181,7 @@ export const syncYouTubeVideos = async () => {
     }
 
     logger.info(`✅ Successfully synced ${upsertCount} YouTube videos to MongoDB cache.`);
-    return { success: true, count: upsertCount };
+    return { success: true, count: upsertCount, subscribers };
   } catch (error) {
     logger.error(`syncYouTubeVideos service error: ${error.message}`);
     return { success: false, message: error.message };

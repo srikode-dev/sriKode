@@ -19,7 +19,7 @@ export default function Videos() {
     const res = await syncYouTube();
     setSyncing(false);
     if (res.success) {
-      toast.success("YouTube channel videos successfully synchronized!");
+      toast.success(res.message || "Videos are up to date with YouTube.");
     } else {
       toast.error(`Sync failed: ${res.message}`);
     }

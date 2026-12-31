@@ -16,6 +16,14 @@ import { parseYouTube } from "@/lib/youtube";
 
 const DEFAULT_CHANNEL = "https://www.youtube.com/@srikode";
 
+// 950 -> "950", 1234 -> "1.2K", 2500000 -> "2.5M"; nothing when there is no number or it is still 0
+const shortCount = (n) => {
+  if (!Number.isFinite(n) || n <= 0) return "";
+  if (n < 1000) return String(n);
+  const [v, unit] = n < 1e6 ? [n / 1e3, "K"] : [n / 1e6, "M"];
+  return `${v >= 100 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, "")}${unit}`;
+};
+
 // Enable dynamic revalidation for YouTube feeds updates
 export const revalidate = 300; // 5 minutes
 
@@ -39,10 +47,11 @@ export default async function VideosPage() {
     if (v && !guides[v.id]) guides[v.id] = { slug: p.slug, title: p.title };
   }
 
-  // Channel link and subscriber count come from the admin (Site Settings → Social Card / About)
+  // Channel link comes from the admin (Site Settings → Social Card / About). Subscriber count: a number typed
+  // into Social Card wins, otherwise the real count saved by the last YouTube sync.
   const youtubeLink = (cms?.socialCard?.links || []).find((l) => /youtu/i.test(`${l.platform} ${l.href}`));
   const channelUrl = youtubeLink?.href || cms?.about?.youtubeUrl || DEFAULT_CHANNEL;
-  const subscribers = String(youtubeLink?.count || "").trim();
+  const subscribers = String(youtubeLink?.count || "").trim() || shortCount(cms?.youtubeStats?.subscribers);
 
   const totalViews = dbVideos.reduce((acc, v) => {
     const viewsStr = String(v.viewCount || "0").replace(/K/gi, "").replace(/M/gi, "");
