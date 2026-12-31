@@ -92,10 +92,12 @@ export default async function RootLayout({ children }) {
   // Festival greeting bar: festivals and their dates are set in the admin (Site Settings → Festivals)
   const festival = festiveOn ? activeEvent(festiveEvents) : null;
 
-  const primaryColor = theme?.primaryColor || "#2563eb";
-  const primaryHover = theme?.primaryHover || "#1d4ed8";
-  const primaryLight = theme?.primaryLight || "#eff6ff";
-  const primaryText = theme?.primaryText || "#1d4ed8";
+  // Colours are written into the page's CSS: anything that isn't a plain colour code uses the default
+  const hex = (v, fallback) => (typeof v === "string" && /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(v.trim()) ? v.trim() : fallback);
+  const primaryColor = hex(theme?.primaryColor, "#2563eb");
+  const primaryHover = hex(theme?.primaryHover, "#1d4ed8");
+  const primaryLight = hex(theme?.primaryLight, "#eff6ff");
+  const primaryText = hex(theme?.primaryText, "#1d4ed8");
 
   return (
     <html

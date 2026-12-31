@@ -40,6 +40,19 @@ const generateTableOfContents = (content) => {
  * - Empty/null scheduledAt cancels the schedule.
  * Returns an error message for invalid input, otherwise null.
  */
+// The fields an admin may set on a post. Counters (views, helpful votes), the pause marker,
+// the table of contents and dates are kept by the server and can't be overwritten by a save.
+const EDITABLE_BLOG_FIELDS = [
+  "slug", "title", "excerpt", "description", "socialCaption", "skipSocial", "coverImage", "coverImagePrompt",
+  "category", "tags", "difficulty", "author", "seo", "content", "faq", "relatedPosts",
+  "githubUrl", "liveUrl", "videoUrl", "isPublished", "scheduledAt", "isFeatured", "adsEnabled", "readingTime",
+];
+const pickBlogFields = (body = {}) => {
+  const out = {};
+  for (const key of EDITABLE_BLOG_FIELDS) if (Object.prototype.hasOwnProperty.call(body, key)) out[key] = body[key];
+  return out;
+};
+
 const applyScheduleRules = (data) => {
   if (data.isPublished === true) {
     data.scheduledAt = null;
@@ -120,8 +133,10 @@ export const getAllBlogsPublic = async (req, res) => {
       ];
     }
 
-    const safeLimit = Math.min(Number(limit) || 8, 100);
-    const skipIndex = (Number(page) - 1) * safeLimit;
+    // Odd values (?page=0, ?page=abc, ?limit=-5) fall back to sensible ones instead of a server error
+    const safePage = Math.max(1, parseInt(page, 10) || 1);
+    const safeLimit = Math.min(Math.max(1, parseInt(limit, 10) || 8), 100);
+    const skipIndex = (safePage - 1) * safeLimit;
 
     // Fetch blogs sorted by published date (updatedAt or createdAt) descending
     const blogs = await Blog.find(query)
@@ -136,8 +151,8 @@ export const getAllBlogsPublic = async (req, res) => {
       success: true,
       count: blogs.length,
       total,
-      page: Number(page),
-      pages: Math.ceil(total / limit),
+      page: safePage,
+      pages: Math.ceil(total / safeLimit),
       blogs,
     });
   } catch (error) {
@@ -298,7 +313,7 @@ export const createBlogAdmin = async (req, res) => {
     }
 
     const blogData = {
-      ...req.body,
+      ...pickBlogFields(req.body),
       slug,
       isPublished: typeof isPublished === "boolean" ? isPublished : false,
       tableOfContents: generateTableOfContents(req.body.content || [])
@@ -340,7 +355,7 @@ export const createBlogAdmin = async (req, res) => {
 export const updateBlogAdmin = async (req, res) => {
   try {
     const { id } = req.params;
-    const updateData = { ...req.body };
+    const updateData = pickBlogFields(req.body);
 
     const blog = await Blog.findById(id);
 

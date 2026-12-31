@@ -1,5 +1,6 @@
 import express from "express";
 import { isAuthenticated, authorizeRoles } from "../middlewares/auth.js";
+import { validId } from "../middlewares/validId.js";
 import {
   listSocialAccounts,
   connectSocialAccount,
@@ -15,6 +16,8 @@ import {
 } from "../controllers/socialController.js";
 
 const router = express.Router();
+// Every :id in these routes is a database id; malformed ones get a 400 before any lookup
+router.param("id", validId);
 router.use(isAuthenticated, authorizeRoles("admin"));
 
 /**

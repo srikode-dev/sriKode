@@ -49,7 +49,8 @@ export async function proxy(request, event) {
     event.waitUntil(
       fetch(`${API}/analytics/bot`, {
         method: "POST",
-        headers: { "Content-Type": "text/plain" },
+        // BOT_LOG_SECRET (server-only, same value as on the API) proves the log comes from this site
+        headers: { "Content-Type": "text/plain", ...(process.env.BOT_LOG_SECRET ? { "x-bot-log-secret": process.env.BOT_LOG_SECRET } : {}) },
         body: JSON.stringify({ ua: ua || "", path }),
         signal: AbortSignal.timeout(3000)
       }).catch(() => {})

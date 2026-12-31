@@ -1,10 +1,10 @@
 import crypto from "crypto";
-import { JWT_SECRET, API_PUBLIC_URL, API_VERSION } from "../config/envConfig.js";
+import { SIGNING_SECRET, API_PUBLIC_URL, API_VERSION } from "../config/envConfig.js";
 
 // Signed per-email token, so a preferences link only works for the address it was sent to
 export const newsletterToken = (email) =>
   crypto
-    .createHmac("sha256", String(JWT_SECRET || "srikode-newsletter"))
+    .createHmac("sha256", SIGNING_SECRET)
     .update(`newsletter:${String(email).trim().toLowerCase()}`)
     .digest("base64url")
     .slice(0, 32);

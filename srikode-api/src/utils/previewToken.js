@@ -1,10 +1,11 @@
 import crypto from "crypto";
+import { SIGNING_SECRET } from "../config/envConfig.js";
 
 // Signed, expiring links that let the admin preview an unpublished post on the website.
 // Before this, "?preview=true" showed any draft or scheduled post to anyone.
 export const PREVIEW_HOURS = 72;
 
-const key = () => crypto.createHash("sha256").update(`post-preview:${process.env.JWT_SECRET || ""}`).digest();
+const key = () => crypto.createHash("sha256").update(`post-preview:${SIGNING_SECRET}`).digest();
 const sign = (id, exp) => crypto.createHmac("sha256", key()).update(`${id}.${exp}`).digest("base64url").slice(0, 32);
 
 /** Token for one post, valid for PREVIEW_HOURS. */

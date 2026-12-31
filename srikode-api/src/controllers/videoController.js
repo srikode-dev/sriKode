@@ -69,10 +69,10 @@ export const toggleVideoHidden = async (req, res) => {
     const { id } = req.params;
     const { isHidden } = req.body;
 
-    if (isHidden === undefined) {
+    if (typeof isHidden !== "boolean") {
       return res.status(400).json({
         success: false,
-        message: "isHidden property is required"
+        message: "isHidden must be true or false"
       });
     }
 

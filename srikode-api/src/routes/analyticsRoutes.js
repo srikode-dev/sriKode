@@ -3,6 +3,27 @@ import { getAdminAnalytics, getBadges } from "../controllers/analyticsController
 import { recordHit, recordEngagement, recordBotHit, getTraffic } from "../controllers/trafficController.js";
 import { beaconLimiter } from "../middlewares/rateLimiter.js";
 import { isAuthenticated, authorizeRoles } from "../middlewares/auth.js";
+import crypto from "node:crypto";
+import { BOT_LOG_SECRET } from "../config/envConfig.js";
+import logger from "../config/logger.js";
+
+// Bot visits are logged by the website's own server, which sends the shared BOT_LOG_SECRET.
+// Anyone else gets 401, so the bot numbers can't be flooded with made-up visits.
+// (Until BOT_LOG_SECRET is set on both projects the route stays open, so nothing breaks meanwhile.)
+let warnedNoBotSecret = false;
+const fromWebsiteServer = (req, res, next) => {
+  if (!BOT_LOG_SECRET) {
+    if (!warnedNoBotSecret) {
+      logger.warn("BOT_LOG_SECRET is not set: /analytics/bot accepts any caller. Set it on the API and the website.");
+      warnedNoBotSecret = true;
+    }
+    return next();
+  }
+  const given = Buffer.from(String(req.get("x-bot-log-secret") || ""));
+  const expected = Buffer.from(BOT_LOG_SECRET);
+  if (given.length === expected.length && crypto.timingSafeEqual(given, expected)) return next();
+  return res.status(401).json({ success: false, message: "Not allowed" });
+};
 
 const router = express.Router();
 
@@ -44,7 +65,7 @@ const beaconBody = express.text({ type: "text/plain", limit: "4kb" });
  */
 router.post("/hit", beaconLimiter, beaconBody, recordHit);
 router.post("/engage", beaconLimiter, beaconBody, recordEngagement);
-router.post("/bot", beaconBody, recordBotHit);
+router.post("/bot", fromWebsiteServer, beaconBody, recordBotHit);
 
 // Protect all routes below with auth & admin authorization
 router.use(isAuthenticated, authorizeRoles("admin"));

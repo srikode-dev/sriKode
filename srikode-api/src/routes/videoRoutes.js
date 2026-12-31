@@ -6,8 +6,11 @@ import {
   toggleVideoHidden
 } from "../controllers/videoController.js";
 import { isAuthenticated, authorizeRoles } from "../middlewares/auth.js";
+import { validId } from "../middlewares/validId.js";
 
 const router = express.Router();
+// Every :id in these routes is a database id; malformed ones get a 400 before any lookup
+router.param("id", validId);
 
 // --- PUBLIC ROUTES ---
 
