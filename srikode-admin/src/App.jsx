@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { useEffect } from "react";
+import { lazy, useEffect } from "react";
 import { Toaster } from "sonner";
 import ConfirmHost from "./components/ui/ConfirmHost.jsx";
 
@@ -7,31 +7,31 @@ import ConfirmHost from "./components/ui/ConfirmHost.jsx";
 import Layout from "./components/Layout.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 
-// Pages
+// Pages: each one is downloaded only when it is first opened, so the admin starts faster
 import Login from "./pages/Login.jsx";
-import Dashboard from "./pages/Dashboard.jsx";
-import Analytics from "./pages/Analytics.jsx";
-import Blogs from "./pages/Blogs.jsx";
-import BlogEditor from "./pages/BlogEditor.jsx";
-import BulkImport from "./pages/BulkImport.jsx";
-import ImageStudio from "./pages/ImageStudio.jsx";
-import Social from "./pages/Social.jsx";
-import Videos from "./pages/Videos.jsx";
-import NewsletterHub from "./pages/NewsletterHub.jsx";
-import Inbox from "./pages/Inbox.jsx";
-import Security from "./pages/Security.jsx";
-import MyProfile from "./pages/MyProfile.jsx";
-import CmsFestivals from "./pages/cms/CmsFestivals.jsx";
-import ContentCheck from "./pages/ContentCheck.jsx";
-import Calendar from "./pages/Calendar.jsx";
+const Dashboard = lazy(() => import("./pages/Dashboard.jsx"));
+const Analytics = lazy(() => import("./pages/Analytics.jsx"));
+const Blogs = lazy(() => import("./pages/Blogs.jsx"));
+const BlogEditor = lazy(() => import("./pages/BlogEditor.jsx"));
+const BulkImport = lazy(() => import("./pages/BulkImport.jsx"));
+const ImageStudio = lazy(() => import("./pages/ImageStudio.jsx"));
+const Social = lazy(() => import("./pages/Social.jsx"));
+const Videos = lazy(() => import("./pages/Videos.jsx"));
+const NewsletterHub = lazy(() => import("./pages/NewsletterHub.jsx"));
+const Inbox = lazy(() => import("./pages/Inbox.jsx"));
+const Security = lazy(() => import("./pages/Security.jsx"));
+const MyProfile = lazy(() => import("./pages/MyProfile.jsx"));
+const CmsFestivals = lazy(() => import("./pages/cms/CmsFestivals.jsx"));
+const ContentCheck = lazy(() => import("./pages/ContentCheck.jsx"));
+const Calendar = lazy(() => import("./pages/Calendar.jsx"));
 
 // CMS Individual Section Pages
-import CmsStats from "./pages/cms/CmsStats.jsx";
-import CmsAds from "./pages/cms/CmsAds.jsx";
-import CmsSocialCard from "./pages/cms/CmsSocialCard.jsx";
-import CmsContact from "./pages/cms/CmsContact.jsx";
-import CmsTheme from "./pages/cms/CmsTheme.jsx";
-import CmsProfile from "./pages/cms/CmsProfile.jsx";
+const CmsStats = lazy(() => import("./pages/cms/CmsStats.jsx"));
+const CmsAds = lazy(() => import("./pages/cms/CmsAds.jsx"));
+const CmsSocialCard = lazy(() => import("./pages/cms/CmsSocialCard.jsx"));
+const CmsContact = lazy(() => import("./pages/cms/CmsContact.jsx"));
+const CmsTheme = lazy(() => import("./pages/cms/CmsTheme.jsx"));
+const CmsProfile = lazy(() => import("./pages/cms/CmsProfile.jsx"));
 
 // Store check auth trigger
 import useAuthStore from "./store/authStore.js";

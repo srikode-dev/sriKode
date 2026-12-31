@@ -7,7 +7,7 @@ import { forgetUnsentShares } from "../services/social/index.js";
 const UPCOMING = { isPublished: false, $or: [{ scheduledAt: { $ne: null } }, { pausedScheduleAt: { $ne: null } }] };
 
 // Strips Mongo-only fields (_id etc.) from content blocks so the backup re-imports cleanly
-const cleanBlocks = (blocks = []) => blocks.map(({ _id, ...rest }) => rest); // eslint-disable-line no-unused-vars
+const cleanBlocks = (blocks = []) => blocks.map(({ _id, ...rest }) => rest);
 
 /** Admin: counts for the Start Fresh panel. */
 export const getUpcomingSummary = async (req, res) => {

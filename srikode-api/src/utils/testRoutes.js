@@ -1,7 +1,6 @@
 import connectDb from "../config/db.js";
 import Blog from "../models/Blog.js";
 import Video from "../models/Video.js";
-import Contact from "../models/Contact.js";
 
 const PORT = 5000;
 const BASE_URL = `http://localhost:${PORT}/api/v1`;

@@ -11,20 +11,14 @@ import { RESEND_FROM_EMAIL } from "../config/envConfig.js";
  * @returns {Promise<Object>} Resend response details
  */
 export const sendMail = async ({ to, subject, html }) => {
-  try {
-    const fromEmail = RESEND_FROM_EMAIL || "onboarding@resend.dev";
-    
-    const response = await resend.emails.send({
-      from: `Srikode <${fromEmail}>`,
-      to,
-      subject,
-      html,
-    });
-
-    return response;
-  } catch (error) {
-    throw error;
-  }
+  const fromEmail = RESEND_FROM_EMAIL || "onboarding@resend.dev";
+  // Errors are passed on to the caller as they are
+  return resend.emails.send({
+    from: `Srikode <${fromEmail}>`,
+    to,
+    subject,
+    html,
+  });
 };
 
 /**

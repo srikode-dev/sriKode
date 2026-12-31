@@ -3,7 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import swaggerUi from "swagger-ui-express";
-import logger, { logStream } from "./config/logger.js";
+import { logStream } from "./config/logger.js";
 import { API_VERSION } from "./config/envConfig.js";
 import corsOptions from "./config/cors.js";
 import swaggerSpec from "./config/swagger.js";
