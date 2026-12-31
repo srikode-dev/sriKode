@@ -11,19 +11,38 @@ export const metadata = {
   },
 };
 
-import { getVideos } from "@/lib/api";
+import { getVideos, getCmsConfig, getAllBlogs } from "@/lib/api";
+import { parseYouTube } from "@/lib/youtube";
+
+const DEFAULT_CHANNEL = "https://www.youtube.com/@srikode";
 
 // Enable dynamic revalidation for YouTube feeds updates
 export const revalidate = 300; // 5 minutes
 
 export default async function VideosPage() {
   let dbVideos = [];
+  let cms = null;
+  let posts = [];
   try {
-    const res = await getVideos();
+    const [res, config, blogsRes] = await Promise.all([getVideos(), getCmsConfig(), getAllBlogs().catch(() => ({ blogs: [] }))]);
     dbVideos = res.videos || [];
+    cms = config;
+    posts = blogsRes?.blogs || [];
   } catch (error) {
     console.error("Failed to load videos in Next.js SSR page: ", error);
   }
+
+  // Which post each video belongs to (the video link saved on the post in the admin)
+  const guides = {};
+  for (const p of posts) {
+    const v = parseYouTube(p.videoUrl);
+    if (v && !guides[v.id]) guides[v.id] = { slug: p.slug, title: p.title };
+  }
+
+  // Channel link and subscriber count come from the admin (Site Settings → Social Card / About)
+  const youtubeLink = (cms?.socialCard?.links || []).find((l) => /youtu/i.test(`${l.platform} ${l.href}`));
+  const channelUrl = youtubeLink?.href || cms?.about?.youtubeUrl || DEFAULT_CHANNEL;
+  const subscribers = String(youtubeLink?.count || "").trim();
 
   const totalViews = dbVideos.reduce((acc, v) => {
     const viewsStr = String(v.viewCount || "0").replace(/K/gi, "").replace(/M/gi, "");
@@ -37,7 +56,7 @@ export default async function VideosPage() {
     ? `${(totalViews / 1000000).toFixed(1)}M+` 
     : totalViews >= 1000 
       ? `${Math.round(totalViews / 1000)}K+` 
-      : `${totalViews}+`;
+      : `${Math.round(totalViews)}`;
 
   return (
     <div className="py-10">
@@ -52,7 +71,7 @@ export default async function VideosPage() {
             </p>
           </div>
           <a
-            href="https://youtube.com"
+            href={channelUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="flex w-fit items-center gap-2 rounded-full bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-650"
@@ -63,11 +82,12 @@ export default async function VideosPage() {
         </div>
 
         {/* Channel stats strip */}
-        <div className="mb-10 grid grid-cols-3 divide-x divide-sk-border overflow-hidden rounded-xl border border-sk-border bg-sk-bg-card shadow-sm">
+        <div className={`mb-10 grid ${subscribers ? "grid-cols-3" : "grid-cols-2"} divide-x divide-sk-border overflow-hidden rounded-xl border border-sk-border bg-sk-bg-card shadow-sm`}>
           {[
-            { label: "Total Videos", value: `${dbVideos.length}+` },
+            { label: "Videos", value: `${dbVideos.length}` },
             { label: "Total Views", value: formattedViews },
-            { label: "Subscribers", value: "1K+" },
+            // Shown only when the real number is filled in the admin
+            ...(subscribers ? [{ label: "Subscribers", value: subscribers }] : []),
           ].map(({ label, value }) => (
             <div key={label} className="flex flex-col items-center py-5">
               <span className="text-2xl font-extrabold" style={{ color: "var(--sk-text)" }}>{value}</span>
@@ -77,7 +97,7 @@ export default async function VideosPage() {
         </div>
 
         {/* Client-side filter + grid */}
-        <VideoFilter videos={dbVideos} />
+        <VideoFilter videos={dbVideos} guides={guides} />
       </Container>
     </div>
   );

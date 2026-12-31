@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { formatDate } from "@/data";
 import { Fragment } from "react";
-import { getBlogs, getCmsConfig, adsenseFrom } from "@/lib/api";
+import { getAllBlogs, getCmsConfig, adsenseFrom } from "@/lib/api";
 import { adSpot } from "@/lib/ads";
 import AdSpot from "@/components/shared/AdSpot";
 import Container from "@/components/shared/Container";
@@ -33,7 +33,7 @@ function buildCategories(blogs) {
 
 export async function generateStaticParams() {
   try {
-    const res = await getBlogs({ limit: 100 });
+    const res = await getAllBlogs();
     const categories = buildCategories(res.blogs || []);
     return categories.map((cat) => ({ slug: cat.slug }));
   } catch {
@@ -44,7 +44,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   try {
-    const res = await getBlogs({ limit: 100 });
+    const res = await getAllBlogs();
     const categories = buildCategories(res.blogs || []);
     const cat = categories.find((c) => c.slug === slug);
     if (!cat) return {};
@@ -68,7 +68,7 @@ export default async function CategoryPage({ params }) {
   let sidebarSponsor = null;
   let sidebarAd = { adClient: null };
   try {
-    const [res, cms] = await Promise.all([getBlogs({ limit: 100 }), getCmsConfig().catch(() => null)]);
+    const [res, cms] = await Promise.all([getAllBlogs(), getCmsConfig().catch(() => null)]);
     dbBlogs = res.blogs || [];
     feedAd = adSpot(cms, "feed");
     // Same sidebar ad as the home page

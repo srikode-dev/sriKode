@@ -204,7 +204,20 @@ export const updateCmsConfig = async (req, res) => {
     if (newsletter !== undefined) updatePayload.newsletter = newsletter;
     if (about !== undefined) updatePayload.about = about;
     if (contact !== undefined) updatePayload.contact = contact;
-    if (theme !== undefined) updatePayload.theme = theme;
+    if (theme !== undefined) {
+      // Theme colours go straight into the site's CSS, so only real colour codes (#RGB, #RRGGBB, #RRGGBBAA) are accepted
+      const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+      if (!theme || typeof theme !== "object") return res.status(400).json({ success: false, message: "Theme colours are missing." });
+      const clean = {};
+      for (const key of ["primaryColor", "primaryHover", "primaryLight", "primaryText", "accentColor"]) {
+        if (theme[key] === undefined || theme[key] === "") continue;
+        if (typeof theme[key] !== "string" || !HEX.test(theme[key].trim())) {
+          return res.status(400).json({ success: false, message: `"${theme[key]}" isn't a colour code. Use one like #2563eb.` });
+        }
+        clean[key] = theme[key].trim();
+      }
+      updatePayload.theme = clean;
+    }
     if (festive !== undefined) {
       const err = applyFestive(festive, updatePayload);
       if (err) return res.status(400).json({ success: false, message: err });

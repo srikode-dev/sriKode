@@ -32,8 +32,11 @@ import {
 import { checkDraft, checkOverview } from "../controllers/contentCheckController.js";
 import { isAuthenticated, authorizeRoles } from "../middlewares/auth.js";
 import { publishScheduledMiddleware } from "../services/scheduleService.js";
+import { validId } from "../middlewares/validId.js";
 
 const router = express.Router();
+// Every :id in these routes is a database id; malformed ones get a 400 before any lookup
+router.param("id", validId);
 
 // In-memory upload for server-side WebP conversion. 4MB stays under Vercel's 4.5MB body limit.
 const imageUpload = multer({
@@ -55,8 +58,8 @@ const handleImageUpload = (req, res, next) => {
   });
 };
 
-// Publish any scheduled posts that are due before serving public or admin reads
-router.use(publishScheduledMiddleware);
+// Posts whose time has come are published by publishScheduledMiddleware, which runs on the public
+// reading routes below and, after the login check, on the admin routes (not for unauthenticated admin calls)
 
 // --- PUBLIC ROUTES ---
 
@@ -90,7 +93,7 @@ router.use(publishScheduledMiddleware);
  *       200:
  *         description: Paginated list of published blogs
  */
-router.get("/", getAllBlogsPublic);
+router.get("/", publishScheduledMiddleware, getAllBlogsPublic);
 
 /**
  * @swagger
@@ -102,7 +105,7 @@ router.get("/", getAllBlogsPublic);
  *       200:
  *         description: List of featured published blogs
  */
-router.get("/featured", getFeaturedBlogs);
+router.get("/featured", publishScheduledMiddleware, getFeaturedBlogs);
 
 /**
  * @swagger
@@ -133,7 +136,7 @@ router.get("/featured", getFeaturedBlogs);
  *       404:
  *         description: Blog not found
  */
-router.get("/post/:slug", getBlogBySlug); // /api/v1/blogs/post/:slug
+router.get("/post/:slug", publishScheduledMiddleware, getBlogBySlug); // /api/v1/blogs/post/:slug
 
 /**
  * @swagger
@@ -162,7 +165,7 @@ router.post("/post/:slug/helpful", voteLimiter, voteHelpful);
 
 // --- ADMIN ROUTES ---
 // Protect all routes below with Authentication and Role Check
-router.use(isAuthenticated, authorizeRoles("admin"));
+router.use(isAuthenticated, authorizeRoles("admin"), publishScheduledMiddleware);
 
 /**
  * @swagger

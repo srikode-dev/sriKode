@@ -15,7 +15,8 @@ The repository is structured as a monorepo containing three distinct application
 ### Frontend (srikode-fe)
 - **Framework:** Next.js (App Router)
 - **Styling:** Tailwind CSS
-- **Animations:** Framer Motion
+- **Smooth scrolling:** Lenis
+- **Code highlighting:** Prism
 - **Icons:** Lucide React
 - **Deployment:** Vercel
 
@@ -25,13 +26,15 @@ The repository is structured as a monorepo containing three distinct application
 - **Database:** MongoDB (Mongoose)
 - **Media Storage:** ImageKit
 - **Security:** Helmet, express-rate-limit, express-mongo-sanitize, hpp, xss-sanitizer
-- **Monitoring:** Sentry (Error Tracking), Winston (Logging)
+- **Email:** Resend
+- **Logging:** Winston
 - **Deployment:** Vercel (Serverless Functions)
 
 ### Admin (srikode-admin)
 - **Framework:** React + Vite
 - **Routing:** React Router v7
 - **State Management:** Zustand
+- **Charts:** Recharts, react-simple-maps
 - **Deployment:** Vercel
 
 ---
@@ -74,18 +77,36 @@ CLIENT_URLS=http://localhost:3000,http://localhost:5173
 IMAGEKIT_PUBLIC_KEY=your_imagekit_public_key
 IMAGEKIT_PRIVATE_KEY=your_imagekit_private_key
 IMAGEKIT_URL_ENDPOINT=your_imagekit_url_endpoint
-SENTRY_DSN=your_sentry_dsn
+ADMIN_EMAIL=you@example.com
+ADMIN_PASSWORD_HASH=bcrypt_hash_of_your_admin_password
+APP_URL=http://localhost:3000
+RESEND_API_KEY=your_resend_key
+RESEND_FROM_EMAIL=hello@yourdomain.com
+YOUTUBE_API_KEY=your_youtube_key
+YOUTUBE_CHANNEL_ID=your_channel_id
+# Optional
+BOT_LOG_SECRET=same_value_as_the_website   # protects the bot-visit log
+API_DOCS=on                                 # show /api-docs in production too
+CRON_SECRET=secret_for_scheduled_jobs
+SOCIAL_SECRET_KEY=key_for_stored_social_tokens
 ```
 
 **srikode-fe/.env:**
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+# Optional
+NEXT_PUBLIC_ADSENSE_CLIENT_ID=ca-pub-xxxxxxxx
+BOT_LOG_SECRET=same_value_as_the_api
 ```
 
 **srikode-admin/.env:**
 ```env
 VITE_API_URL=http://localhost:5000/api/v1
+VITE_CLIENT_URL=http://localhost:3000   # the public website, used for post links and previews
 ```
+
+In production the API refuses to start without `JWT_SECRET` and `MONGO_URI`.
 
 ### 4. Running the Applications
 
@@ -110,13 +131,23 @@ pnpm dev:admin # or: cd srikode-admin && pnpm dev
 
 - **Frontend:** `http://localhost:3000`
 - **Admin:** `http://localhost:5173`
-- **API:** `http://localhost:5000`
+- **API:** `http://localhost:5000` (API docs at `/api-docs` locally)
+
+### 5. Checks before committing
+
+```bash
+cd srikode-api && pnpm lint && pnpm test   # lint + quick tests (no database needed)
+cd ../srikode-fe && pnpm lint
+cd ../srikode-admin && pnpm lint
+```
 
 ---
 
 ## 🚀 Deployment (Vercel)
 
 This monorepo is optimized for deployment on Vercel using a **Production Branch** strategy. 
+
+Day-to-day work goes on `main`. Vercel only deploys the `production` branch, so a release is: merge `main` into `production` and push it. Deploy the API and admin together when a change touches both.
 
 1. Push your code to the `production` branch on GitHub.
 2. In Vercel, create 3 separate projects connected to the same GitHub repository.
@@ -136,8 +167,9 @@ This monorepo is optimized for deployment on Vercel using a **Production Branch*
 - **Graceful Shutdown:** The API correctly handles `SIGTERM` and `SIGINT` signals to close MongoDB connections gracefully outside of Vercel.
 - **XSS & NoSQL Injection Protection:** Aggressive input sanitization middlewares on all API routes.
 - **Rate Limiting:** Prevents brute-force and DDoS attacks.
-- **Sentry Integration:** Tracks crashes and runtime errors globally.
-- **Content Security Policy (CSP):** Next.js headers strictly control resource loading origins.
+- **Content Security Policy (CSP):** The website (Next.js headers) and the admin (`vercel.json`) both control which sources can load.
+- **Safe input:** Post fields are allow-listed, ids are checked before reaching the database, and form fields have length limits.
+- **Signed links:** Preview and newsletter links are signed and expire.
 
 ---
 

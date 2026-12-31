@@ -1,5 +1,6 @@
 import Comment from "../models/Comment.js";
 import Blog from "../models/Blog.js";
+import { checkForm } from "../utils/formCheck.js";
 import logger from "../config/logger.js";
 import { sendCommentThankYouEmail } from "../services/resendService.js";
 
@@ -39,12 +40,8 @@ export const submitComment = async (req, res) => {
     const { slug } = req.params;
     const { name, email, text } = req.body;
 
-    if (!name || !email || !text) {
-      return res.status(400).json({
-        success: false,
-        message: "Name, email, and comment text are required"
-      });
-    }
+    const problem = checkForm({ name, email, text });
+    if (problem) return res.status(400).json({ success: false, message: problem });
 
     const blog = await Blog.findOne({ slug, isPublished: true });
 
@@ -54,13 +51,13 @@ export const submitComment = async (req, res) => {
 
     const newComment = await Comment.create({
       blogId: blog._id,
-      name,
-      email,
-      text,
+      name: name.trim(),
+      email: email.trim(),
+      text: text.trim(),
       isApproved: false // Always default to false for admin review
     });
 
-    logger.info(`New guest comment submitted on blog: "${blog.title}" by ${name} (${email})`);
+    logger.info(`New guest comment submitted on blog: "${blog.title}" (id ${newComment._id})`);
 
     // Dispatch thank you email notification asynchronously
     sendCommentThankYouEmail(email, name, blog.title);
@@ -119,10 +116,10 @@ export const toggleCommentApproval = async (req, res) => {
     const { id } = req.params;
     const { isApproved } = req.body;
 
-    if (isApproved === undefined) {
+    if (typeof isApproved !== "boolean") {
       return res.status(400).json({
         success: false,
-        message: "isApproved parameter is required"
+        message: "isApproved must be true or false"
       });
     }
 

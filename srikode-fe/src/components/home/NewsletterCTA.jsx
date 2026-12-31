@@ -4,21 +4,25 @@ import { useState } from "react";
 import { Send, CheckCircle } from "lucide-react";
 import { subscribeNewsletter } from "@/lib/api";
 import FormGuard, { readFormGuard, resetFormGuard } from "@/components/shared/FormGuard";
+import FormError, { failMessage } from "@/components/shared/FormError";
 
 export default function NewsletterCTA({ data }) {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [doneMessage, setDoneMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const heading = data?.heading || "Never Miss a Tutorial";
   const subtitle = data?.subheading || data?.subtitle || "Get the latest web development tutorials, projects and tips delivered straight to your inbox. No spam — ever.";
   const buttonText = data?.buttonText || "Subscribe";
-  const disclaimer = data?.disclaimer || "Join 10,000+ developers learning with SriKode. Unsubscribe anytime.";
+  // No made-up reader numbers: the admin can write its own line in the newsletter settings
+  const disclaimer = data?.disclaimer || "Free, no spam. Unsubscribe anytime.";
   const badge = data?.badge;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError("");
     if (!email.trim()) return;
     const formEl = e.currentTarget;
 
@@ -31,10 +35,10 @@ export default function NewsletterCTA({ data }) {
         setSubmitted(true);
         setEmail("");
       } else {
-        alert(res.message || "Failed to subscribe.");
+        setFormError(res.message || "That didn't work. Please try again.");
       }
     } catch (error) {
-      alert("Failed to subscribe. Please verify network connection.");
+      setFormError(failMessage(error, "That didn't work. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -140,6 +144,7 @@ export default function NewsletterCTA({ data }) {
             </button>
           </form>
         )}
+        <FormError message={formError} className="mx-auto mt-3 max-w-md" />
 
         <p
           className="mt-4 text-xs"

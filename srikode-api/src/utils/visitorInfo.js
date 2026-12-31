@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { isbot } from "isbot";
-import { JWT_SECRET } from "../config/envConfig.js";
+import { SIGNING_SECRET } from "../config/envConfig.js";
 
 /**
  * Helpers for the traffic analytics: who is a bot (and which kind), what device a reader uses,
@@ -141,7 +141,7 @@ export const istDay = (d = new Date()) => new Date(d.getTime() + 330 * 60000).to
  */
 export const visitorHash = (ip, ua, day) =>
   crypto
-    .createHmac("sha256", `${JWT_SECRET || "srikode"}:visit:${day}`)
+    .createHmac("sha256", `${SIGNING_SECRET}:visit:${day}`)
     .update(`${ip || ""}|${ua || ""}`)
     .digest("base64url")
     .slice(0, 22);

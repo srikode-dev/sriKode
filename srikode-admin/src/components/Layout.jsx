@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, PanelLeftClose, PanelLeftOpen, Search, ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import useAuthStore from "../store/authStore.js";
 import AppVersion from "./AppVersion.jsx";
 import { SidebarNav, SidebarNavCollapsed } from "./SidebarNav.jsx";
@@ -9,6 +9,15 @@ import CommandPalette from "./CommandPalette.jsx";
 import HeaderClock from "./HeaderClock.jsx";
 import { openSearch } from "../utils/search.js";
 import AccountMenu from "./AccountMenu.jsx";
+
+function PageLoading() {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-live="polite">
+      <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-slate-200 border-t-blue-600" />
+      <span className="sr-only">Loading…</span>
+    </div>
+  );
+}
 
 export default function Layout() {
   const { user, logout, refreshUser } = useAuthStore();
@@ -203,7 +212,10 @@ export default function Layout() {
         {/* Router Outlet content injection */}
         <main className="flex-1 overflow-y-auto px-3 py-4 sm:p-5 xl:px-6">
           <div key={location.pathname} className="sk-up">
-            <Outlet />
+            {/* Pages load on first visit; a light placeholder shows for that moment */}
+            <Suspense fallback={<PageLoading />}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
         <CommandPalette />

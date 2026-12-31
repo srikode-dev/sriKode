@@ -1,5 +1,6 @@
 import Contact from "../models/Contact.js";
 import { sendContactEmail } from "../services/resendService.js";
+import { checkForm } from "../utils/formCheck.js";
 import logger from "../config/logger.js";
 
 /**
@@ -9,23 +10,19 @@ export const submitContact = async (req, res) => {
   try {
     const { name, email, subject, message } = req.body;
 
-    if (!name || !email || !subject || !message) {
-      return res.status(400).json({
-        success: false,
-        message: "All fields (name, email, subject, message) are required"
-      });
-    }
+    const problem = checkForm({ name, email, subject, message });
+    if (problem) return res.status(400).json({ success: false, message: problem });
 
     // Save submission to database
     const contact = await Contact.create({
-      name,
-      email,
-      subject,
-      message,
+      name: name.trim(),
+      email: email.trim(),
+      subject: subject.trim(),
+      message: message.trim(),
       isRead: false
     });
 
-    logger.info(`New contact submission from: ${name} (${email}) - Subject: ${subject}`);
+    logger.info(`New contact message received (id ${contact._id})`);
 
     // Asynchronously send email notification to admin via Resend
     // (We do not await this block synchronously to ensure immediate user response)
@@ -68,10 +65,10 @@ export const markContactAsRead = async (req, res) => {
     const { id } = req.params;
     const { isRead } = req.body;
 
-    if (isRead === undefined) {
+    if (typeof isRead !== "boolean") {
       return res.status(400).json({
         success: false,
-        message: "isRead parameter is required"
+        message: "isRead must be true or false"
       });
     }
 

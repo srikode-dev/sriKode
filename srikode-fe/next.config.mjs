@@ -36,7 +36,8 @@ const CSP = [
   // Ads serve images from many hosts, so any https image is allowed
   "img-src 'self' blob: data: https:",
   "font-src 'self' data:",
-  `connect-src 'self' http://localhost:5000 https://sri-kode.vercel.app ${API_ORIGIN} ${GOOGLE_ADS.join(" ")} https://*.google.com`,
+  // The local API address is only allowed while developing, never on the live site
+  `connect-src 'self' ${process.env.NODE_ENV !== "production" ? "http://localhost:5000 " : ""}https://sri-kode.vercel.app ${API_ORIGIN} ${GOOGLE_ADS.join(" ")} https://*.google.com`,
   // Post videos (YouTube) and ad frames
   `frame-src https://www.youtube.com https://www.youtube-nocookie.com ${GOOGLE_ADS.join(" ")} https://www.google.com https://tpc.googlesyndication.com`,
   "object-src 'none'",

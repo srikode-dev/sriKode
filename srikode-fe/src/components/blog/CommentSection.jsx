@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Send, CheckCircle } from "lucide-react";
 import { getComments, submitComment } from "@/lib/api";
 import FormGuard, { readFormGuard, resetFormGuard } from "@/components/shared/FormGuard";
+import FormError, { failMessage } from "@/components/shared/FormError";
 
 function Comment({ comment }) {
   const avatar = comment.name ? comment.name.charAt(0).toUpperCase() : "?";
@@ -41,6 +42,7 @@ export default function CommentSection({ blogId, slug }) {
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState("");
   const [fetching, setFetching] = useState(true);
 
   useEffect(() => {
@@ -61,6 +63,7 @@ export default function CommentSection({ blogId, slug }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError("");
     if (!name.trim() || !email.trim() || !message.trim()) return;
     const formEl = e.currentTarget;
     
@@ -72,10 +75,10 @@ export default function CommentSection({ blogId, slug }) {
         setSubmitted(true);
         setMessage("");
       } else {
-        alert(res.message || "Failed to post comment.");
+        setFormError(res.message || "Your comment couldn't be posted. Please try again.");
       }
     } catch (error) {
-      alert("Error posting comment. Please try again.");
+      setFormError(failMessage(error, "Your comment couldn't be posted. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -168,6 +171,7 @@ export default function CommentSection({ blogId, slug }) {
                 className="w-full resize-none rounded-lg border border-sk-border-strong bg-sk-bg px-4 py-2.5 text-sm text-sk-text outline-none placeholder:text-sk-text-faint focus:border-sk-primary focus:ring-2 focus:ring-sk-primary/20 transition-all duration-200"
               />
             </div>
+            <FormError message={formError} />
             <div className="flex items-center justify-between gap-3">
               <p className="text-xs text-sk-text-faint">
                 Your email won&apos;t be published. No registration needed.

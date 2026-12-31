@@ -5,8 +5,9 @@
   "type": "module",
   "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "nodemon server.js"
+    "test": "node --test \"test/**/*.test.js\"",
+    "dev": "nodemon server.js",
+    "lint": "eslint ."
   },
   "keywords": [],
   "author": "",
@@ -37,13 +38,16 @@
     "winston": "^3.19.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.1",
     "nodemon": "^3.1.14"
   },
   "pnpm": {
     "overrides": {
       "uuid": "^11.1.1",
       "sanitize-html": "^2.19.0",
-      "swagger-jsdoc>glob": "^14.0.6",
+      "swagger-jsdoc>glob": "^15.0.20",
       "axios": "^1.20.0",
       "follow-redirects": "^1.16.2",
       "ip-address": "^10.7.4",
@@ -51,7 +55,9 @@
       "semver": "^7.8.6",
       "brace-expansion": "^5.0.12",
       "sanitize-html>htmlparser2": "^10.1.0",
-      "nodemon>minimatch": "^11.0.8"
+      "nodemon>minimatch": "^11.0.31",
+      "@isaacs/nonrecursive-glob-match": "^1.1.14",
+      "@apidevtools/json-schema-ref-parser>js-yaml": "^4.3.3"
     }
   },
   "engines": {

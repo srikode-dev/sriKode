@@ -8,8 +8,11 @@ import {
 import { isAuthenticated, authorizeRoles } from "../middlewares/auth.js";
 import { contactLimiter } from "../middlewares/rateLimiter.js";
 import { humanCheck } from "../middlewares/humanCheck.js";
+import { validId } from "../middlewares/validId.js";
 
 const router = express.Router();
+// Every :id in these routes is a database id; malformed ones get a 400 before any lookup
+router.param("id", validId);
 
 // --- PUBLIC ROUTES ---
 

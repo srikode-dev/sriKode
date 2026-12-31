@@ -7,7 +7,7 @@ import {
   Eye, ChevronRight, ExternalLink, Code2, Play, Sparkles
 } from "lucide-react";
 import { formatDate } from "@/data";
-import { getBlogs, getBlogBySlug, getCmsConfig, adsenseFrom, authorFor } from "@/lib/api";
+import { getAllBlogs, getBlogBySlug, getCmsConfig, adsenseFrom, authorFor } from "@/lib/api";
 import { adSpot, wordCount, LONG_POST_WORDS } from "@/lib/ads";
 import AdSpot from "@/components/shared/AdSpot";
 import Container from "@/components/shared/Container";
@@ -28,10 +28,12 @@ import HelpfulVote from "@/components/blog/HelpfulVote";
 import PathNav from "@/components/blog/PathNav";
 import { pathFor } from "@/lib/paths";
 import { SITE_URL } from "@/lib/site";
+import { parseYouTube } from "@/lib/youtube";
+import YouTubePlayer from "@/components/shared/YouTubePlayer";
 
 export async function generateStaticParams() {
   try {
-    const res = await getBlogs({ limit: 100 });
+    const res = await getAllBlogs();
     return res.blogs?.map((b) => ({ slug: b.slug })) || [];
   } catch (error) {
     console.error("Error generating static params for blogs: ", error);
@@ -103,7 +105,7 @@ export default async function BlogDetailPage({ params, searchParams }) {
     const res = await getBlogBySlug(slug, isPreview, clientHeaders);
     blog = res.blog;
 
-    const listRes = await getBlogs({ limit: 100 });
+    const listRes = await getAllBlogs();
     dbBlogs = listRes.blogs || [];
 
     const currentIndex = dbBlogs.findIndex((b) => b.slug === slug);
@@ -131,6 +133,8 @@ export default async function BlogDetailPage({ params, searchParams }) {
   const adUnit = (key) => (ads.enabled && ads.slots[key] ? { adClient: ads.client, adSlot: ads.slots[key] } : { adClient: null });
   const author = authorFor(blog, cmsConfig);
   const headerSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'header' || s.slot === 'all')));
+  const showHeaderSponsor = blog.adsEnabled !== false && Boolean(headerSponsor);
+  const postVideo = parseYouTube(blog.videoUrl);
   const inArticleSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'inArticle' || s.slot === 'all')));
   const preCommentsSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'footer' || s.slot === 'all')));
   const sidebarSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'sidebar' || s.slot === 'all')));
@@ -211,7 +215,7 @@ export default async function BlogDetailPage({ params, searchParams }) {
             <span className="text-sk-text-muted line-clamp-1 max-w-[200px] sm:max-w-xs">{blog.title}</span>
           </nav>
 
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-6 items-center">
+          <div className={`grid grid-cols-1 gap-6 items-center ${showHeaderSponsor ? "lg:grid-cols-[1fr_300px]" : ""}`}>
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
                 <span className="inline-block rounded-full bg-sk-primary-light px-3 py-1 text-[11px] font-black uppercase tracking-wider text-sk-primary-text border border-sk-primary/20">
@@ -234,8 +238,8 @@ export default async function BlogDetailPage({ params, searchParams }) {
               </h1>
             </div>
 
-            {/* Top-Right Ad Banner / Featured Sponsor slot */}
-            {blog.adsEnabled !== false && (
+            {/* Top-right sponsor: only when one is set up in the admin */}
+            {showHeaderSponsor && (
               <aside className="hidden lg:block">
                 <AdBanner slot="header" customSponsor={headerSponsor} />
               </aside>
@@ -318,24 +322,19 @@ export default async function BlogDetailPage({ params, searchParams }) {
                 </aside>
               )}
 
-              {/* Optional Video Walkthrough Section */}
-              {blog.videoUrl && (
+              {/* The post's YouTube video (Shorts play in a tall player) */}
+              {postVideo && (
                 <section className="mt-12 space-y-4">
                   <h3 className="text-lg font-extrabold text-sk-text flex items-center gap-2">
                     <Play className="text-red-500" size={20} fill="currentColor" />
-                    Video Walkthrough Tutorial
+                    {postVideo.isShort ? "Watch the short video" : "Video walkthrough"}
                   </h3>
-                  <div className="overflow-hidden rounded-xl border border-sk-border">
-                    <div className="relative aspect-video">
-                      <iframe
-                        src={blog.videoUrl.replace("watch?v=", "embed/")}
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                        className="absolute inset-0 h-full w-full"
-                        title="Walkthrough video"
-                      />
-                    </div>
-                  </div>
+                  <YouTubePlayer id={postVideo.id} isShort={postVideo.isShort} title={`Video: ${blog.title}`} />
+                  <p className="text-center text-xs text-sk-text-faint">
+                    <a href={postVideo.watch} target="_blank" rel="noopener noreferrer" className="font-semibold text-sk-primary hover:underline">
+                      Watch on YouTube
+                    </a>
+                  </p>
                 </section>
               )}
 

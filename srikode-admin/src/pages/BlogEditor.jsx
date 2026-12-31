@@ -39,6 +39,7 @@ import { toast } from "sonner";
 import axiosInstance from "../api/axiosInstance.js";
 import ContentCheckReport from "../components/ContentCheckReport.jsx";
 import { getClientBaseUrl, slugify } from "../utils/urlHelper.js";
+import { parseYouTube } from "../utils/youtube.js";
 
 export default function BlogEditor() {
   const { id } = useParams();
@@ -63,6 +64,7 @@ export default function BlogEditor() {
   const [githubUrl, setGithubUrl] = useState("");
   const [liveUrl, setLiveUrl] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
+  const videoInfo = parseYouTube(videoUrl);
   
   // Cover Image
   const [coverImage, setCoverImage] = useState("");
@@ -1738,9 +1740,18 @@ export default function BlogEditor() {
                 type="url"
                 value={videoUrl}
                 onChange={(e) => setVideoUrl(e.target.value)}
-                placeholder="https://youtube.com/watch?v=..."
-                className="mt-2 block w-full rounded-xl border border-slate-200 py-2.5 px-3.5 text-xs text-slate-700 outline-none focus:border-blue-500"
+                placeholder="Paste a YouTube video or Shorts link"
+                className={`mt-2 block w-full rounded-xl border py-2.5 px-3.5 text-xs text-slate-700 outline-none focus:border-blue-500 ${videoUrl.trim() && !videoInfo ? "border-rose-300" : "border-slate-200"}`}
               />
+              {videoUrl.trim() && (
+                <p className={`mt-1.5 text-[11px] font-semibold ${videoInfo ? "text-emerald-600" : "text-rose-600"}`}>
+                  {videoInfo
+                    ? videoInfo.isShort
+                      ? "Short video: shows in a tall, phone-shaped player at the end of the post."
+                      : "Video: shows in a wide player at the end of the post."
+                    : "This isn't a YouTube link, so it won't show on the post."}
+                </p>
+              )}
             </div>
           </div>
 

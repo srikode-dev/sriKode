@@ -1,49 +1,20 @@
-import Link from "next/link";
+"use client";
+
 import Image from "next/image";
 import { Play, Clock, Eye } from "lucide-react";
+import { useCallback, useState } from "react";
 import Container from "@/components/shared/Container";
+import VideoPlayerModal from "@/components/videos/VideoPlayerModal";
 
-const videos = [
-  {
-    id: "v1",
-    title: "Build a Responsive Navigation Bar in HTML CSS & JavaScript",
-    thumbnail: "https://picsum.photos/seed/vid1/640/360",
-    duration: "12:34",
-    views: "24K",
-    url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-    category: "HTML & CSS",
-  },
-  {
-    id: "v2",
-    title: "Create a Beautiful Login Form with HTML CSS & JavaScript",
-    thumbnail: "https://picsum.photos/seed/vid2/640/360",
-    duration: "18:20",
-    views: "18K",
-    url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-    category: "JavaScript",
-  },
-  {
-    id: "v3",
-    title: "Build a Full Stack Todo App with React & Node.js",
-    thumbnail: "https://picsum.photos/seed/vid3/640/360",
-    duration: "42:10",
-    views: "31K",
-    url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-    category: "React",
-  },
-];
-
-function VideoCard({ video }) {
-  const url = video.url || (video.youtubeId ? `https://www.youtube.com/watch?v=${video.youtubeId}` : "#");
+function VideoCard({ video, onPlay }) {
   const views = video.views || video.viewCount || "0";
   const category = video.category || "YouTube";
 
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group flex w-full flex-col overflow-hidden rounded-xl border border-(--sk-border) bg-(--sk-bg-card) shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+    <button
+      type="button"
+      onClick={() => onPlay(video)}
+      className="group flex w-full cursor-pointer flex-col text-left overflow-hidden rounded-xl border border-(--sk-border) bg-(--sk-bg-card) shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
     >
       {/* Thumbnail */}
       <div className="relative aspect-video overflow-hidden">
@@ -86,12 +57,16 @@ function VideoCard({ video }) {
           </span>
         </div>
       </div>
-    </a>
+    </button>
   );
 }
 
 export default function LatestVideos({ videos = [], channelUrl }) {
+  const [playing, setPlaying] = useState(null);
+  const close = useCallback(() => setPlaying(null), []);
   if (!videos || videos.length === 0) return null;
+  // Normal videos first; Shorts only fill in when there are not enough of them
+  const shown = [...videos.filter((v) => !v.isShort), ...videos.filter((v) => v.isShort)].slice(0, videos.length);
 
   return (
     <section className="py-8 sm:py-14 bg-(--sk-bg-subtle) border-t border-(--sk-border)">
@@ -118,13 +93,14 @@ export default function LatestVideos({ videos = [], channelUrl }) {
         {/* Grid */}
         {/* Phones: swipe sideways; larger screens: grid */}
         <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 lg:grid-cols-3">
-          {videos.map((video) => (
+          {shown.map((video) => (
             <div key={video._id || video.id} className="flex w-[80%] shrink-0 snap-start sm:w-auto">
-              <VideoCard video={video} />
+              <VideoCard video={video} onPlay={setPlaying} />
             </div>
           ))}
         </div>
       </Container>
+      <VideoPlayerModal video={playing} onClose={close} />
     </section>
   );
 }

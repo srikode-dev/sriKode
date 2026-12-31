@@ -5,12 +5,14 @@ import { Mail, Send, CheckCircle, Copy, Check, PenLine, Clock, ArrowRight } from
 import { FaGithub, FaYoutube, FaTwitter, FaLinkedin } from "react-icons/fa";
 import { submitContact, getCmsConfig } from "@/lib/api";
 import FormGuard, { readFormGuard, resetFormGuard } from "@/components/shared/FormGuard";
+import FormError, { failMessage } from "@/components/shared/FormError";
 import Container from "@/components/shared/Container";
 
 export default function ContactUsPage() {
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState("");
   const [errors, setErrors] = useState({});
   const [cmsContact, setCmsContact] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -40,6 +42,7 @@ export default function ContactUsPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError("");
     const errs = validate();
     if (Object.keys(errs).length > 0) { setErrors(errs); return; }
     const formEl = e.currentTarget;
@@ -52,10 +55,10 @@ export default function ContactUsPage() {
         setSubmitted(true);
         setForm({ name: "", email: "", subject: "", message: "" });
       } else {
-        alert(res.message || "Failed to submit query.");
+        setFormError(res.message || "Your message couldn't be sent. Please try again.");
       }
     } catch (error) {
-      alert("Failed to send message. Please verify network connection.");
+      setFormError(failMessage(error, "Your message couldn't be sent. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -253,6 +256,7 @@ export default function ContactUsPage() {
                   {errors.message && <p className="mt-1 text-xs text-red-500">{errors.message}</p>}
                 </div>
 
+                <FormError message={formError} />
                 <div className="flex flex-col-reverse items-center gap-3 sm:flex-row sm:justify-between">
                   <p className="text-xs text-sk-text-faint">Your details are only used to reply to you.</p>
                   <button

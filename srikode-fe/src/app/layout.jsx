@@ -49,20 +49,12 @@ export const metadata = {
     siteName: "SriKode",
     title: "SriKode — Web Development Tutorials & Guides",
     description: "Learn HTML, CSS, JavaScript, React, Next.js, and modern full-stack web development through step-by-step practical guides.",
-    images: [
-      {
-        url: "https://picsum.photos/seed/srikode-og/1200/630",
-        width: 1200,
-        height: 630,
-        alt: "SriKode",
-      },
-    ],
+    // The share picture comes from app/opengraph-image.jsx (posts use their own cover)
   },
   twitter: {
     card: "summary_large_image",
     title: "SriKode — Web Development Tutorials & Guides",
     description: "Learn HTML, CSS, JavaScript, React, Next.js, and modern full-stack web development through step-by-step practical guides.",
-    images: ["https://picsum.photos/seed/srikode-og/1200/630"],
     creator: "@srikode",
   },
   robots: {
@@ -100,10 +92,12 @@ export default async function RootLayout({ children }) {
   // Festival greeting bar: festivals and their dates are set in the admin (Site Settings → Festivals)
   const festival = festiveOn ? activeEvent(festiveEvents) : null;
 
-  const primaryColor = theme?.primaryColor || "#2563eb";
-  const primaryHover = theme?.primaryHover || "#1d4ed8";
-  const primaryLight = theme?.primaryLight || "#eff6ff";
-  const primaryText = theme?.primaryText || "#1d4ed8";
+  // Colours are written into the page's CSS: anything that isn't a plain colour code uses the default
+  const hex = (v, fallback) => (typeof v === "string" && /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(v.trim()) ? v.trim() : fallback);
+  const primaryColor = hex(theme?.primaryColor, "#2563eb");
+  const primaryHover = hex(theme?.primaryHover, "#1d4ed8");
+  const primaryLight = hex(theme?.primaryLight, "#eff6ff");
+  const primaryText = hex(theme?.primaryText, "#1d4ed8");
 
   return (
     <html

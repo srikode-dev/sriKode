@@ -3,7 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import swaggerUi from "swagger-ui-express";
-import logger, { logStream } from "./config/logger.js";
+import { logStream } from "./config/logger.js";
 import { API_VERSION } from "./config/envConfig.js";
 import corsOptions from "./config/cors.js";
 import swaggerSpec from "./config/swagger.js";
@@ -16,6 +16,8 @@ import { APP_URL } from "./config/envConfig.js";
 import { globalLimiter, readLimiter } from "./middlewares/rateLimiter.js";
 const app = express();
 const apiVersion = API_VERSION;
+
+const showApiDocs = process.env.NODE_ENV !== "production" || process.env.API_DOCS === "on";
 
 // Trust reverse proxy (Vercel, Cloudflare, Nginx, AWS)
 // One proxy hop (Vercel), which sets X-Forwarded-For itself, so req.ip is the real visitor IP
@@ -73,8 +75,7 @@ app.get("/", (req, res) => {
     version: `api/${apiVersion}`,
     status: "🟢 I am Online",
     docs: `Use /api/${apiVersion}/ to access the API endpoints.`,
-    swaggerDocs: "/api-docs",
-    openApiSpec: "/api-docs.json",
+    ...(showApiDocs ? { swaggerDocs: "/api-docs", openApiSpec: "/api-docs.json" } : {}),
     author: {
       name: "SriKode",
       website: APP_URL || "https://srikode.srikantsahu.in",
@@ -84,19 +85,22 @@ app.get("/", (req, res) => {
   });
 });
 
-// Swagger OpenAPI JSON & Interactive UI
-app.get("/api-docs.json", (req, res) => {
-  res.setHeader("Content-Type", "application/json");
-  res.send(swaggerSpec);
-});
-app.use(
-  "/api-docs",
-  swaggerUi.serve,
-  swaggerUi.setup(swaggerSpec, {
-    explorer: true,
-    customSiteTitle: "SriKode API Docs",
-  })
-);
+// Swagger OpenAPI JSON & Interactive UI: on your own machine only. On the live server it would
+// list every admin route for anyone; set API_DOCS=on there to show it anyway.
+if (showApiDocs) {
+  app.get("/api-docs.json", (req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    res.send(swaggerSpec);
+  });
+  app.use(
+    "/api-docs",
+    swaggerUi.serve,
+    swaggerUi.setup(swaggerSpec, {
+      explorer: true,
+      customSiteTitle: "SriKode API Docs",
+    })
+  );
+}
 
 // api routes
 app.use(`/api/${apiVersion}`, router);

@@ -3,6 +3,8 @@
 import React, { useMemo, useState } from "react";
 import Image from "next/image";
 import { Info, AlertTriangle, Lightbulb, Check, Copy } from "lucide-react";
+import { parseYouTube } from "@/lib/youtube";
+import YouTubePlayer from "@/components/shared/YouTubePlayer";
 import Prism from "prismjs";
 import "prismjs/themes/prism-tomorrow.css";
 import "prismjs/components/prism-javascript";
@@ -550,20 +552,12 @@ function renderBlock(block, i, toc) {
             );
           case "divider":
             return <hr key={i} className="my-8 border-sk-border" />;
-          case "video":
-            return (
-              <div key={i} className="my-8 overflow-hidden rounded-xl border border-sk-border">
-                <div className="relative aspect-video">
-                  <iframe
-                    src={block.url.replace("watch?v=", "embed/")}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    className="absolute inset-0 h-full w-full"
-                    title="Embedded video"
-                  />
-                </div>
-              </div>
-            );
+          case "video": {
+            // Only real YouTube links are embedded; an empty or odd link is skipped instead of breaking the page
+            const v = parseYouTube(block.url);
+            if (!v) return null;
+            return <YouTubePlayer key={i} id={v.id} isShort={v.isShort} title={block.caption || "Embedded video"} className="my-8" />;
+          }
           default:
             return null;
         }

@@ -80,6 +80,9 @@ export default function Videos() {
                 <span className="absolute bottom-2 right-2 rounded bg-black/80 px-2 py-0.5 text-xs font-semibold text-white tracking-wider">
                   {video.duration}
                 </span>
+                {video.isShort && (
+                  <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">Short</span>
+                )}
                 
                 {/* Visibility overlay indicator */}
                 {video.isHidden && (

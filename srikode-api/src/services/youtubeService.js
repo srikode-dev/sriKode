@@ -19,6 +19,33 @@ const formatDuration = (isoDuration) => {
   return `${minutes}:${pad(seconds)}`;
 };
 
+// Length of a video in seconds, from YouTube's ISO 8601 duration (PT1M5S -> 65)
+const durationSeconds = (isoDuration = "") => {
+  const m = String(isoDuration).match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return 0;
+  return (parseInt(m[1] || 0) * 3600) + (parseInt(m[2] || 0) * 60) + parseInt(m[3] || 0);
+};
+
+/**
+ * Is this upload a YouTube Short? The API has no flag for it, so: a Short is a tall
+ * (portrait) video of 3 minutes or less. The shape comes from the player size YouTube reports.
+ * If the size is missing, ask youtube.com/shorts/<id> (Shorts open there, other videos are
+ * redirected), and as a last resort look for "#shorts" in the title or description.
+ */
+const detectShort = async (youtubeId, seconds, text, player) => {
+  if (!seconds || seconds > 180) return false;
+  const w = Number(player?.embedWidth), h = Number(player?.embedHeight);
+  if (w > 0 && h > 0) return h > w;
+  try {
+    const res = await fetch(`https://www.youtube.com/shorts/${youtubeId}`, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(4000) });
+    if (res.status === 200) return true;
+    if (res.status >= 300 && res.status < 400) return false;
+  } catch {
+    // network trouble: use the fallback below
+  }
+  return /#shorts?\b/i.test(text);
+};
+
 // Helper to format YouTube view counts into readable strings (e.g., 25000 -> "25K")
 const formatViews = (viewsNum) => {
   if (!viewsNum) return "0";
@@ -68,7 +95,7 @@ export const syncYouTubeVideos = async () => {
     // Step 2: Extract video IDs to query details (duration and views)
     const videoIds = items.map(item => item.contentDetails.videoId).join(",");
 
-    const videosDetailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics,snippet&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+    const videosDetailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics,snippet,player&maxWidth=1080&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
     
     const detailsResponse = await fetch(videosDetailsUrl);
     const detailsData = await detailsResponse.json();
@@ -80,7 +107,13 @@ export const syncYouTubeVideos = async () => {
 
     const detailsList = detailsData.items || [];
 
-    // Step 3: Write or update entries in database cache
+    // Step 3: find which uploads are Shorts (checked side by side, so a sync stays quick)
+    const shortFlags = new Map(await Promise.all(detailsList.map(async (item) => [
+      item.id,
+      await detectShort(item.id, durationSeconds(item.contentDetails?.duration), `${item.snippet?.title || ""} ${item.snippet?.description || ""}`, item.player),
+    ])));
+
+    // Step 4: Write or update entries in database cache
     let upsertCount = 0;
     const now = new Date();
 
@@ -96,6 +129,7 @@ export const syncYouTubeVideos = async () => {
 
       const durationRaw = item.contentDetails.duration;
       const duration = formatDuration(durationRaw);
+      const isShort = shortFlags.get(youtubeId) === true;
 
       const viewsRaw = item.statistics.viewCount;
       const viewCount = formatViews(viewsRaw);
@@ -111,6 +145,7 @@ export const syncYouTubeVideos = async () => {
             duration,
             viewCount,
             publishedAt,
+            isShort,
             syncedAt: now
           }
         },
