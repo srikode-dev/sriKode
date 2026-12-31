@@ -1,5 +1,5 @@
 import HomeSection from "@/components/home";
-import { getBlogs, getVideos, getCmsConfig } from "@/lib/api";
+import { getAllBlogs, getVideos, getCmsConfig } from "@/lib/api";
 
 export const revalidate = 60; // Revalidate layout feeds every 60 seconds
 
@@ -16,7 +16,7 @@ export default async function Home() {
 
   try {
     const [blogsRes, videosRes, cmsRes] = await Promise.allSettled([
-      getBlogs({ limit: 100 }), // all posts: the newest for the page, all of them for learning paths
+      getAllBlogs(), // all posts: the newest for the page, all of them for learning paths
       getVideos(),
       getCmsConfig(),
     ]);

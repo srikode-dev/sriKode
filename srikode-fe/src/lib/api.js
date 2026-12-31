@@ -81,6 +81,25 @@ export async function getFeaturedBlogs() {
 }
 
 /**
+ * Fetch every published blog (the server sends at most 100 per page, so this
+ * asks for the remaining pages too). Same shape as getBlogs: { blogs, total }.
+ */
+export async function getAllBlogs() {
+  const PAGE = 100;
+  const first = await getBlogs({ limit: PAGE });
+  const blogs = [...(first?.blogs || [])];
+  const total = first?.total || blogs.length;
+  const pages = Math.ceil(total / PAGE);
+  if (pages > 1) {
+    const rest = await Promise.all(
+      Array.from({ length: pages - 1 }, (_, i) => getBlogs({ page: i + 2, limit: PAGE }).catch(() => ({ blogs: [] })))
+    );
+    rest.forEach((r) => blogs.push(...(r?.blogs || [])));
+  }
+  return { ...first, blogs, total, count: blogs.length, page: 1, pages: 1 };
+}
+
+/**
  * Fetch single blog post by its slug (views are counted separately, by TrafficTracker).
  * `preview` is the signed preview token from the admin for unpublished posts.
  */
@@ -159,7 +178,10 @@ function plainText(v) {
 
 export async function getCmsConfig() {
   try {
-    const res = await fetchJson("/cms", { cache: "no-store" });
+    // Cached for a minute on the live site, so pages can be served from the cache
+    // instead of asking the server on every visit. Changes in the admin show within a minute.
+    const isDev = process.env.NODE_ENV !== "production";
+    const res = await fetchJson("/cms", isDev ? { cache: "no-store" } : { next: { revalidate: 60 } });
     return plainText(res?.config || res?.data || null);
   } catch (error) {
     console.error("Failed to load CMS config:", error.message);

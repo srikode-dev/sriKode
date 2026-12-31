@@ -4,7 +4,7 @@ import { ArrowRight, BookOpen, Eye, Layers, CalendarDays, Wrench, Rocket, Messag
 import { FaGithub, FaYoutube, FaTwitter, FaLinkedin } from "react-icons/fa";
 import Container from "@/components/shared/Container";
 import TimelineSection from "@/components/about/TimelineSection";
-import { getBlogs, getCmsConfig } from "@/lib/api";
+import { getAllBlogs, getCmsConfig } from "@/lib/api";
 import { categorySlug } from "@/lib/paths";
 
 export const metadata = {
@@ -60,7 +60,7 @@ function SectionTitle({ children, note }) {
 }
 
 export default async function AboutPage() {
-  const [blogsRes, cmsRes] = await Promise.allSettled([getBlogs({ limit: 100 }), getCmsConfig()]);
+  const [blogsRes, cmsRes] = await Promise.allSettled([getAllBlogs(), getCmsConfig()]);
 
   const blogs = blogsRes.status === "fulfilled" ? blogsRes.value?.blogs || [] : [];
   const cms = cmsRes.status === "fulfilled" ? cmsRes.value : null;
@@ -102,10 +102,11 @@ export default async function AboutPage() {
         : defaultTechStack;
 
   const socials = [
-    { icon: FaGithub, label: "GitHub", href: cmsAbout?.githubUrl || "https://github.com" },
-    { icon: FaYoutube, label: "YouTube", href: cmsAbout?.youtubeUrl || "https://youtube.com" },
-    { icon: FaTwitter, label: "Twitter", href: cmsAbout?.twitterUrl || "https://twitter.com" },
-    { icon: FaLinkedin, label: "LinkedIn", href: cmsAbout?.linkedinUrl || "https://linkedin.com" },
+    // Same SriKode accounts as the Contact page when the admin leaves a link empty
+    { icon: FaGithub, label: "GitHub", href: cmsAbout?.githubUrl || "https://github.com/srikode-dev" },
+    { icon: FaYoutube, label: "YouTube", href: cmsAbout?.youtubeUrl || "https://www.youtube.com/@srikode" },
+    { icon: FaTwitter, label: "X (Twitter)", href: cmsAbout?.twitterUrl || "https://x.com/srikode_dev" },
+    { icon: FaLinkedin, label: "LinkedIn", href: cmsAbout?.linkedinUrl || "https://www.linkedin.com/company/srikode" },
   ];
 
   const stats = [

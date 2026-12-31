@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Link from "next/link";
 import { ArrowUpRight, Zap, Sparkles } from "lucide-react";
 
 /**
@@ -34,13 +33,20 @@ export default function AdBanner({
     }
   }, [adClient, adSlot]);
 
+  // Nothing set up for this spot (no AdSense unit, no sponsor): show nothing rather than a made-up ad
+  if (!isAdsense && !customSponsor) return null;
+
+  // Sponsor links to other sites open in a new tab and are marked as sponsored; links inside SriKode stay in the same tab
+  const href = customSponsor?.link || customSponsor?.targetUrl || "/blogs";
+  const linkProps = /^https?:\/\//i.test(href) ? { target: "_blank", rel: "sponsored noopener noreferrer" } : {};
+
   // Header compact ad/sponsor card
   if (slot === "header") {
     return (
       <div className={`relative overflow-hidden rounded-2xl border border-dashed border-sk-border bg-sk-bg-card p-3.5 shadow-2xs text-left ${className}`}>
         <div className="flex items-center justify-between mb-2">
           <span className="text-[10px] font-bold tracking-widest text-sk-text-faint uppercase">
-            {customSponsor?.badge || "Featured Sponsor"}
+            {customSponsor?.badge || "Sponsored"}
           </span>
           <span className="flex h-4 w-4 items-center justify-center rounded-full bg-blue-500/10 text-sk-primary">
             <Zap size={10} />
@@ -52,20 +58,19 @@ export default function AdBanner({
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-sk-text truncate">
-              {customSponsor?.title || "Master Modern Full-Stack"}
+              {customSponsor?.title || "Our sponsor"}
             </p>
             <p className="text-[11px] text-sk-text-muted truncate">
-              {customSponsor?.desc || customSponsor?.description || "Explore SriKode dev guides & starter code"}
+              {customSponsor?.desc || customSponsor?.description || ""}
             </p>
           </div>
         </div>
         <a
-          href={customSponsor?.link || customSponsor?.targetUrl || "/blogs"}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={href}
+          {...linkProps}
           className="mt-2.5 flex items-center justify-between rounded-lg bg-sk-bg-subtle px-3 py-1.5 text-[11px] font-bold text-sk-primary hover:bg-sk-primary-light transition"
         >
-          <span>{customSponsor?.cta || customSponsor?.ctaText || "Explore Free Tutorials"}</span>
+          <span>{customSponsor?.cta || customSponsor?.ctaText || "Learn more"}</span>
           <ArrowUpRight size={12} />
         </a>
       </div>
@@ -78,7 +83,7 @@ export default function AdBanner({
       <div className={`relative overflow-hidden rounded-2xl border border-dashed border-sk-border bg-sk-bg-card p-4 shadow-xs text-center lg:p-5 ${className}`}>
         <div className="mb-2 flex items-center justify-between lg:mb-3">
           <span className="text-[10px] font-bold tracking-widest text-sk-text-faint uppercase">
-            {isAdsense ? "Advertisement" : customSponsor?.badge || "Sponsor"}
+            {isAdsense ? "Advertisement" : customSponsor?.badge || "Sponsored"}
           </span>
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/10 text-amber-500">
             <Zap size={11} />
@@ -104,19 +109,18 @@ export default function AdBanner({
             </div>
             <div className="min-w-0">
               <h4 className="text-sm font-extrabold text-sk-text">
-                {customSponsor?.title || "Supercharge Your Dev Stack"}
+                {customSponsor?.title || "Our sponsor"}
               </h4>
               <p className="mt-1 text-xs text-sk-text-muted leading-relaxed">
-                {customSponsor?.desc || customSponsor?.description || "High-performance React & Next.js starter templates built for production."}
+                {customSponsor?.desc || customSponsor?.description || ""}
               </p>
             </div>
             <a
-              href={customSponsor?.link || customSponsor?.targetUrl || "/blogs"}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={href}
+              {...linkProps}
               className="col-span-2 inline-flex items-center justify-center gap-1.5 w-full rounded-xl bg-sk-primary px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-sk-primary-hover transition active:scale-[0.98]"
             >
-              <span>{customSponsor?.cta || customSponsor?.ctaText || "Explore SriKode Pro"}</span>
+              <span>{customSponsor?.cta || customSponsor?.ctaText || "Learn more"}</span>
               <ArrowUpRight size={13} />
             </a>
           </div>
@@ -130,7 +134,7 @@ export default function AdBanner({
     <div className={`my-6 overflow-hidden rounded-2xl border border-dashed border-sk-border bg-gradient-to-r from-sk-bg-subtle/70 via-sk-bg-card to-sk-bg-subtle/70 p-4 sm:my-8 sm:p-6 shadow-xs ${className}`}>
       <div className="mb-2 flex items-center justify-between">
         <span className="text-[10px] font-bold tracking-widest text-sk-text-faint uppercase">
-          {isAdsense ? "Advertisement" : customSponsor?.badge || "Advertisement"}
+          {isAdsense ? "Advertisement" : customSponsor?.badge || "Sponsored"}
         </span>
         {/* AdSense forbids wording that encourages clicks next to real ads */}
         {!isAdsense && (
@@ -159,21 +163,20 @@ export default function AdBanner({
             </div>
             <div>
               <p className="text-sm font-extrabold text-sk-text">
-                {customSponsor?.title || "SriKode Developer Hub • Master Modern Web Tech"}
+                {customSponsor?.title || "Our sponsor"}
               </p>
               <p className="text-xs text-sk-text-muted mt-0.5">
-                {customSponsor?.desc || customSponsor?.description || "Explore source code, full-stack video guides, and production architecture."}
+                {customSponsor?.desc || customSponsor?.description || ""}
               </p>
             </div>
           </div>
 
           <a
-            href={customSponsor?.link || customSponsor?.targetUrl || "/blogs"}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={href}
+            {...linkProps}
             className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-sk-primary px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-sk-primary-hover transition active:scale-[0.98]"
           >
-            <span>{customSponsor?.cta || customSponsor?.ctaText || "Browse Free Code"}</span>
+            <span>{customSponsor?.cta || customSponsor?.ctaText || "Learn more"}</span>
             <ArrowUpRight size={14} />
           </a>
         </div>

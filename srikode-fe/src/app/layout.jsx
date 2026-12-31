@@ -49,20 +49,12 @@ export const metadata = {
     siteName: "SriKode",
     title: "SriKode — Web Development Tutorials & Guides",
     description: "Learn HTML, CSS, JavaScript, React, Next.js, and modern full-stack web development through step-by-step practical guides.",
-    images: [
-      {
-        url: "https://picsum.photos/seed/srikode-og/1200/630",
-        width: 1200,
-        height: 630,
-        alt: "SriKode",
-      },
-    ],
+    // The share picture comes from app/opengraph-image.jsx (posts use their own cover)
   },
   twitter: {
     card: "summary_large_image",
     title: "SriKode — Web Development Tutorials & Guides",
     description: "Learn HTML, CSS, JavaScript, React, Next.js, and modern full-stack web development through step-by-step practical guides.",
-    images: ["https://picsum.photos/seed/srikode-og/1200/630"],
     creator: "@srikode",
   },
   robots: {

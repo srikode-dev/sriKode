@@ -1,5 +1,5 @@
 import { SITE_URL } from "@/lib/site";
-import { getBlogs } from "@/lib/api";
+import { getAllBlogs } from "@/lib/api";
 
 export default async function sitemap() {
   const baseUrl = SITE_URL;
@@ -23,7 +23,7 @@ export default async function sitemap() {
   }));
 
   // Fetch blogs
-  const res = await getBlogs({ limit: 100 }).catch(() => ({ blogs: [] }));
+  const res = await getAllBlogs().catch(() => ({ blogs: [] }));
   const blogs = res.blogs || [];
 
   // Dynamic category routes

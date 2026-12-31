@@ -7,7 +7,7 @@ import {
   Eye, ChevronRight, ExternalLink, Code2, Play, Sparkles
 } from "lucide-react";
 import { formatDate } from "@/data";
-import { getBlogs, getBlogBySlug, getCmsConfig, adsenseFrom, authorFor } from "@/lib/api";
+import { getAllBlogs, getBlogBySlug, getCmsConfig, adsenseFrom, authorFor } from "@/lib/api";
 import { adSpot, wordCount, LONG_POST_WORDS } from "@/lib/ads";
 import AdSpot from "@/components/shared/AdSpot";
 import Container from "@/components/shared/Container";
@@ -31,7 +31,7 @@ import { SITE_URL } from "@/lib/site";
 
 export async function generateStaticParams() {
   try {
-    const res = await getBlogs({ limit: 100 });
+    const res = await getAllBlogs();
     return res.blogs?.map((b) => ({ slug: b.slug })) || [];
   } catch (error) {
     console.error("Error generating static params for blogs: ", error);
@@ -103,7 +103,7 @@ export default async function BlogDetailPage({ params, searchParams }) {
     const res = await getBlogBySlug(slug, isPreview, clientHeaders);
     blog = res.blog;
 
-    const listRes = await getBlogs({ limit: 100 });
+    const listRes = await getAllBlogs();
     dbBlogs = listRes.blogs || [];
 
     const currentIndex = dbBlogs.findIndex((b) => b.slug === slug);
@@ -131,6 +131,7 @@ export default async function BlogDetailPage({ params, searchParams }) {
   const adUnit = (key) => (ads.enabled && ads.slots[key] ? { adClient: ads.client, adSlot: ads.slots[key] } : { adClient: null });
   const author = authorFor(blog, cmsConfig);
   const headerSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'header' || s.slot === 'all')));
+  const showHeaderSponsor = blog.adsEnabled !== false && Boolean(headerSponsor);
   const inArticleSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'inArticle' || s.slot === 'all')));
   const preCommentsSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'footer' || s.slot === 'all')));
   const sidebarSponsor = mapSponsor(sponsors.find(s => s.isActive && (s.slot === 'sidebar' || s.slot === 'all')));
@@ -211,7 +212,7 @@ export default async function BlogDetailPage({ params, searchParams }) {
             <span className="text-sk-text-muted line-clamp-1 max-w-[200px] sm:max-w-xs">{blog.title}</span>
           </nav>
 
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-6 items-center">
+          <div className={`grid grid-cols-1 gap-6 items-center ${showHeaderSponsor ? "lg:grid-cols-[1fr_300px]" : ""}`}>
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
                 <span className="inline-block rounded-full bg-sk-primary-light px-3 py-1 text-[11px] font-black uppercase tracking-wider text-sk-primary-text border border-sk-primary/20">
@@ -234,8 +235,8 @@ export default async function BlogDetailPage({ params, searchParams }) {
               </h1>
             </div>
 
-            {/* Top-Right Ad Banner / Featured Sponsor slot */}
-            {blog.adsEnabled !== false && (
+            {/* Top-right sponsor: only when one is set up in the admin */}
+            {showHeaderSponsor && (
               <aside className="hidden lg:block">
                 <AdBanner slot="header" customSponsor={headerSponsor} />
               </aside>
