@@ -30,3 +30,5 @@ doc
 # Local data & reference files
 data_blogs.txt
 srikode-api/referencebefolderstructure.zip
+.blogs
+.test-report
